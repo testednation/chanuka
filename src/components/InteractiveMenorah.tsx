@@ -13,19 +13,26 @@ import {
   Type,
 } from 'lucide-react';
 import {
-  CHABAD_LAWS,
   HEBREW_FONTS,
   HebrewFontId,
-  MAOZ_TZUR,
   NUSACH_CONFIGS,
   NUSACH_ORDER,
   NusachId,
-  PSALM_30,
   SiteFontId,
 } from '../data/chanukahData';
 import { ChapterId } from '../data/siteNavigation';
 import { BlessingCardStudio } from './BlessingCardStudio';
 import { useLanguage } from '../i18n/LanguageContext';
+import {
+  getLocalizedBlessings,
+  getLocalizedCardCopy,
+  getLocalizedChabadLaws,
+  getLocalizedHaneirot,
+  getLocalizedLightingSteps,
+  getLocalizedMaozTzur,
+  getLocalizedNusachInfo,
+  getLocalizedPsalm30,
+} from '../i18n/liturgyTranslations';
 
 interface InteractiveMenorahProps {
   sectionView?: 'all' | 'menorah' | 'siddur' | 'card';
@@ -79,7 +86,7 @@ export function InteractiveMenorah({
   onPreviewHebrewFont,
   onOpenFontStudio,
 }: InteractiveMenorahProps) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [night, setNight] = useState<number>(1);
   const [nusach, setNusach] = useState<NusachId>('chabad');
   const [shamashLit, setShamashLit] = useState<boolean>(false);
@@ -202,7 +209,17 @@ export function InteractiveMenorah({
   const currentStepNumber = !shamashLit ? 1 : litSlots.length === 0 ? 2 : allCandlesLit ? 4 : 3;
 
   const activeNusach = NUSACH_CONFIGS[nusach];
-  const visibleBlessings = activeNusach.blessings.filter(
+  const localizedNusach = getLocalizedNusachInfo(nusach, lang);
+  const localizedBlessings = getLocalizedBlessings(nusach, lang);
+  const localizedHaneirot = getLocalizedHaneirot(nusach, lang);
+  const localizedPsalm30 = getLocalizedPsalm30(lang);
+  const localizedMaozTzur = getLocalizedMaozTzur(lang);
+  const localizedLaws = getLocalizedChabadLaws(lang);
+  const localizedSteps = getLocalizedLightingSteps(lang);
+  const cardCopy = getLocalizedCardCopy(lang);
+  const hasSeparateTranslation = lang !== 'he';
+
+  const visibleBlessings = localizedBlessings.filter(
     (b) => !b.onlyNightOne || includeShehecheyanu
   );
 
@@ -233,7 +250,7 @@ export function InteractiveMenorah({
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8 sm:mb-10">
           <div className="max-w-2xl">
             <p className="text-[11px] sm:text-xs font-medium tracking-widest uppercase text-[#57534E] mb-2.5 sm:mb-3">
-              {t.menorah.kickerPrefix} · {activeNusach.label}
+              {t.menorah.kickerPrefix} · {localizedNusach.label}
             </p>
             <h2
               id="candle-guide-heading"
@@ -255,10 +272,10 @@ export function InteractiveMenorah({
               <div
                 className="grid grid-cols-2 sm:inline-flex sm:flex-wrap items-center gap-1 p-1 bg-[#EFEAE0] rounded-xl sm:rounded-lg border border-[#E2DBD0]"
                 role="group"
-                aria-label="Select Nusach tradition"
+                aria-label={t.menorah.selectNusach}
               >
                 {NUSACH_ORDER.map((id) => {
-                  const cfg = NUSACH_CONFIGS[id];
+                  const cfgInfo = getLocalizedNusachInfo(id, lang);
                   const active = nusach === id;
                   return (
                     <button
@@ -272,7 +289,7 @@ export function InteractiveMenorah({
                       }`}
                       aria-pressed={active}
                     >
-                      {cfg.shortLabel}
+                      {cfgInfo.shortLabel}
                     </button>
                   );
                 })}
@@ -995,64 +1012,40 @@ export function InteractiveMenorah({
                   </div>
 
                   <ol className="space-y-4">
-                    {[
-                      {
-                        step: 1,
-                        title: 'Prepare & Light the Shamash',
-                        desc: `Set ${night} ${
-                          night === 1 ? 'candle' : 'candles'
-                        } starting from the far right, plus the raised center Shamash. Light the Shamash first.`,
-                        done: shamashLit,
-                      },
-                      {
-                        step: 2,
-                        title: `Recite the ${includeShehecheyanu ? 'Three' : 'Two'} Blessings`,
-                        desc: includeShehecheyanu
-                          ? 'Holding the lit Shamash, recite Lehadlik Ner Chanukah, She’asah Nissim, and Shehecheyanu.'
-                          : 'Holding the lit Shamash, recite Lehadlik Ner Chanukah and She’asah Nissim.',
-                        done: litSlots.length > 0,
-                      },
-                      {
-                        step: 3,
-                        title: 'Kindle Left to Right',
-                        desc: `Light the newest candle on the left first, then move rightward across all ${night} ${
-                          night === 1 ? 'branch' : 'branches'
-                        }.`,
-                        done: allCandlesLit,
-                      },
-                      {
-                        step: 4,
-                        title: 'Sing Haneirot Halalu & Sit by the Lights',
-                        desc: 'Place the Shamash in its center cup, recite Haneirot Halalu, sing Maoz Tzur, and enjoy 30 minutes of candlelight.',
-                        done: allCandlesLit,
-                      },
-                    ].map((item) => {
-                      const isCurrent = currentStepNumber === item.step && !allCandlesLit;
+                    {localizedSteps.map((stepObj, idx) => {
+                      const stepNum = idx + 1;
+                      const done =
+                        stepNum === 1
+                          ? shamashLit
+                          : stepNum === 2
+                          ? litSlots.length > 0
+                          : allCandlesLit;
+                      const isCurrent = currentStepNumber === stepNum && !allCandlesLit;
                       return (
                         <li
-                          key={item.step}
+                          key={stepObj.num}
                           className={`pb-4 border-b border-[#EFEAE0] last:border-b-0 last:pb-0 transition-opacity ${
-                            item.done ? 'opacity-85' : 'opacity-100'
+                            done ? 'opacity-85' : 'opacity-100'
                           }`}
                         >
                           <div className="flex items-start gap-3">
                             <span
                               className={`mt-0.5 w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold shrink-0 tabular-nums ${
-                                item.done
+                                done
                                   ? 'bg-[#1D3B6E] text-[#F9F6F0]'
                                   : isCurrent
                                   ? 'bg-[#D98218] text-white'
                                   : 'bg-[#EFEAE0] text-[#57534E]'
                               }`}
                             >
-                              {item.done ? <Check className="w-3.5 h-3.5" /> : item.step}
+                              {done ? <Check className="w-3.5 h-3.5" /> : stepNum}
                             </span>
                             <div>
                               <h3 className="text-sm font-semibold text-[#1C1917] font-sans">
-                                {item.title}
+                                {stepObj.title}
                               </h3>
                               <p className="mt-1 text-sm text-[#57534E] leading-relaxed">
-                                {item.desc}
+                                {stepObj.text}
                               </p>
                             </div>
                           </div>
@@ -1063,24 +1056,29 @@ export function InteractiveMenorah({
 
                   {/* Quick Blessing Preview + Link to Full Text */}
                   <div className="pt-4 border-t border-[#E2DBD0] space-y-3">
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-medium text-[#57534E]">
-                        First Blessing ({activeNusach.label})
+                        {cardCopy.firstBlessingPrefix} ({localizedNusach.label})
                       </span>
                       <button
                         type="button"
                         onClick={() => setActiveTab('blessings')}
-                        className="text-xs font-medium text-[#1D3B6E] hover:underline cursor-pointer"
+                        className="text-xs font-medium text-[#1D3B6E] hover:underline cursor-pointer shrink-0"
                       >
                         {t.menorah.viewAllBlessings}
                       </button>
                     </div>
-                    <p className="font-hebrew text-lg leading-loose text-[#1C1917]">
-                      {activeNusach.blessings[0].hebrew}
+                    <p className="font-hebrew text-lg leading-loose text-[#1C1917]" dir="rtl">
+                      {localizedBlessings[0].hebrew}
                     </p>
-                    <p className="text-xs text-[#57534E] italic leading-relaxed">
-                      {activeNusach.blessings[0].transliteration}
+                    <p className="text-xs text-[#57534E] italic leading-relaxed" dir="ltr">
+                      {localizedBlessings[0].transliteration}
                     </p>
+                    {localizedBlessings[0].translation && (
+                      <p className="text-xs text-[#44403C] leading-relaxed">
+                        {localizedBlessings[0].translation}
+                      </p>
+                    )}
                   </div>
 
                   {/* Shehecheyanu Option for Nights 2-8 */}
@@ -1103,22 +1101,25 @@ export function InteractiveMenorah({
                 <div className="space-y-6">
                   <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#EFEAE0]">
                     <span className="text-xs font-medium text-[#57534E]">
-                      Display Format
+                      {t.menorah.displayAll}
                     </span>
                     <div className="inline-flex p-0.5 bg-[#EFEAE0] rounded-md text-xs">
                       {(
                         [
-                          { id: 'all', label: 'All' },
-                          { id: 'hebrew', label: 'Hebrew' },
-                          { id: 'english', label: 'English' },
-                        ] as const
+                          { id: 'all', label: t.menorah.displayAll },
+                          { id: 'hebrew', label: t.menorah.displayHebrew },
+                          ...(hasSeparateTranslation
+                            ? [{ id: 'english' as const, label: t.menorah.displayEnglish }]
+                            : []),
+                        ] as Array<{ id: 'all' | 'hebrew' | 'english'; label: string }>
                       ).map((opt) => (
                         <button
                           key={opt.id}
                           type="button"
                           onClick={() => setBlessingLang(opt.id)}
                           className={`px-2.5 py-1 rounded font-medium cursor-pointer transition-colors ${
-                            blessingLang === opt.id
+                            (blessingLang === opt.id ||
+                              (!hasSeparateTranslation && blessingLang === 'english' && opt.id === 'all'))
                               ? 'bg-white text-[#1C1917] shadow-xs'
                               : 'text-[#57534E] hover:text-[#1C1917]'
                           }`}
@@ -1129,102 +1130,113 @@ export function InteractiveMenorah({
                     </div>
                   </div>
 
-                  {visibleBlessings.map((blessing, idx) => (
-                    <div
-                      key={blessing.id}
-                      className="pb-5 border-b border-[#EFEAE0] space-y-2.5"
-                    >
-                      <div className="flex items-baseline justify-between gap-2">
-                        <h3 className="text-base font-serif font-medium text-[#1C1917]">
-                          0{idx + 1}. {blessing.title}
-                        </h3>
-                        <span className="text-xs text-[#57534E]">
-                          {blessing.onlyNightOne ? 'Night 1' : 'All Nights'}
-                        </span>
+                  {visibleBlessings.map((blessing, idx) => {
+                    const effectiveView =
+                      !hasSeparateTranslation && blessingLang === 'english' ? 'all' : blessingLang;
+                    return (
+                      <div
+                        key={blessing.id}
+                        className="pb-5 border-b border-[#EFEAE0] space-y-2.5"
+                      >
+                        <div className="flex items-baseline justify-between gap-2">
+                          <h3 className="text-base font-serif font-medium text-[#1C1917]">
+                            0{idx + 1}. {blessing.title}
+                          </h3>
+                          <span className="text-xs text-[#57534E] shrink-0">
+                            {blessing.nightRule}
+                          </span>
+                        </div>
+                        {(effectiveView === 'all' || effectiveView === 'hebrew') && (
+                          <p className="font-hebrew text-xl leading-loose text-[#1C1917]" dir="rtl">
+                            {blessing.hebrew}
+                          </p>
+                        )}
+                        {effectiveView === 'all' && (
+                          <p className="text-xs text-[#57534E] italic leading-relaxed" dir="ltr">
+                            {blessing.transliteration}
+                          </p>
+                        )}
+                        {(effectiveView === 'all' || effectiveView === 'english') &&
+                          blessing.translation && (
+                            <p className="text-sm text-[#44403C] leading-relaxed">
+                              {blessing.translation}
+                            </p>
+                          )}
                       </div>
-                      {(blessingLang === 'all' || blessingLang === 'hebrew') && (
-                        <p className="font-hebrew text-xl leading-loose text-[#1C1917]">
-                          {blessing.hebrew}
-                        </p>
-                      )}
-                      {blessingLang === 'all' && (
-                        <p className="text-xs text-[#57534E] italic leading-relaxed">
-                          {blessing.transliteration}
-                        </p>
-                      )}
-                      {(blessingLang === 'all' || blessingLang === 'english') && (
-                        <p className="text-sm text-[#44403C] leading-relaxed">
-                          {blessing.english}
-                        </p>
-                      )}
-                    </div>
-                  ))}
+                    );
+                  })}
 
                   {/* Haneirot Halalu */}
                   <div className="pb-5 border-b border-[#EFEAE0] space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
                       <h3 className="text-base font-serif font-medium text-[#1C1917]">
-                        {activeNusach.haneirotHalalu.title} ({activeNusach.shortLabel})
+                        {localizedHaneirot.title} ({localizedNusach.shortLabel})
                       </h3>
                       <button
                         type="button"
                         onClick={() => onPlayTrack('haneirot-halalu')}
-                        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1D3B6E] hover:underline cursor-pointer"
+                        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1D3B6E] hover:underline cursor-pointer shrink-0"
                       >
                         <Music className="w-3.5 h-3.5" />
-                        Play Melody
+                        {cardCopy.playMelody}
                       </button>
                     </div>
-                    {(blessingLang === 'all' || blessingLang === 'hebrew') && (
-                      <p className="font-hebrew text-lg leading-loose text-[#1C1917]">
-                        {activeNusach.haneirotHalalu.hebrew}
+                    {(blessingLang === 'all' ||
+                      blessingLang === 'hebrew' ||
+                      !hasSeparateTranslation) && (
+                      <p className="font-hebrew text-lg leading-loose text-[#1C1917]" dir="rtl">
+                        {localizedHaneirot.hebrew}
                       </p>
                     )}
                     {blessingLang === 'all' && (
-                      <p className="text-xs text-[#57534E] italic leading-relaxed">
-                        {activeNusach.haneirotHalalu.transliteration}
+                      <p className="text-xs text-[#57534E] italic leading-relaxed" dir="ltr">
+                        {localizedHaneirot.transliteration}
                       </p>
                     )}
-                    {(blessingLang === 'all' || blessingLang === 'english') && (
-                      <p className="text-sm text-[#44403C] leading-relaxed">
-                        {activeNusach.haneirotHalalu.english}
-                      </p>
-                    )}
+                    {(blessingLang === 'all' || blessingLang === 'english') &&
+                      localizedHaneirot.translation && (
+                        <p className="text-sm text-[#44403C] leading-relaxed">
+                          {localizedHaneirot.translation}
+                        </p>
+                      )}
                   </div>
 
                   {/* Maoz Tzur */}
                   <div className="space-y-4">
                     <div className="flex items-center justify-between gap-2">
                       <h3 className="text-base font-serif font-medium text-[#1C1917]">
-                        {MAOZ_TZUR.title}
+                        {localizedMaozTzur.title}
                       </h3>
                       <button
                         type="button"
                         onClick={() => onPlayTrack('maoz-tzur')}
-                        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1D3B6E] hover:underline cursor-pointer"
+                        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1D3B6E] hover:underline cursor-pointer shrink-0"
                       >
                         <Music className="w-3.5 h-3.5" />
-                        Play Melody
+                        {cardCopy.playMelody}
                       </button>
                     </div>
-                    {MAOZ_TZUR.stanzas.map((stanza) => (
+                    {localizedMaozTzur.stanzas.map((stanza) => (
                       <div key={stanza.label} className="space-y-2">
                         <p className="text-xs font-medium text-[#57534E]">{stanza.label}</p>
-                        {(blessingLang === 'all' || blessingLang === 'hebrew') && (
-                          <p className="font-hebrew text-lg leading-loose text-[#1C1917]">
+                        {(blessingLang === 'all' ||
+                          blessingLang === 'hebrew' ||
+                          !hasSeparateTranslation) && (
+                          <p className="font-hebrew text-lg leading-loose text-[#1C1917]" dir="rtl">
                             {stanza.hebrew}
                           </p>
                         )}
                         {blessingLang === 'all' && (
-                          <p className="text-xs text-[#57534E] italic leading-relaxed">
+                          <p className="text-xs text-[#57534E] italic leading-relaxed" dir="ltr">
                             {stanza.transliteration}
                           </p>
                         )}
-                        {(blessingLang === 'all' || blessingLang === 'english') && (
-                          <p className="text-sm text-[#44403C] leading-relaxed">
-                            {stanza.english}
-                          </p>
-                        )}
+                        {(blessingLang === 'all' || blessingLang === 'english') &&
+                          stanza.translation && (
+                            <p className="text-sm text-[#44403C] leading-relaxed">
+                              {stanza.translation}
+                            </p>
+                          )}
                       </div>
                     ))}
                   </div>
@@ -1237,24 +1249,26 @@ export function InteractiveMenorah({
                   <div className="p-4 rounded-xl bg-[#F9F6F0] border border-[#E2DBD0] space-y-2">
                     <div className="flex items-baseline justify-between gap-2">
                       <p className="text-xs font-semibold text-[#1D3B6E]">
-                        {activeNusach.label} Key Customs
+                        {localizedNusach.label}
                       </p>
-                      <span className="font-hebrew text-sm text-[#57534E]">
+                      <span className="font-hebrew text-sm text-[#57534E]" dir="rtl">
                         {activeNusach.hebrewLabel}
                       </span>
                     </div>
                     <p className="text-xs text-[#44403C] leading-relaxed">
-                      <strong className="text-[#1C1917]">Nusach Text:</strong> {activeNusach.customSummary}
+                      {localizedNusach.customSummary}
                     </p>
                     <p className="text-xs text-[#44403C] leading-relaxed">
-                      <strong className="text-[#1C1917]">Who Lights:</strong> {activeNusach.householdRule}
+                      <strong className="text-[#1C1917]">{cardCopy.householdCustomLabel}:</strong>{' '}
+                      {localizedNusach.householdRule}
                     </p>
                     <p className="text-xs text-[#44403C] leading-relaxed">
-                      <strong className="text-[#1C1917]">Timing:</strong> {activeNusach.lightingTimeNote}
+                      <strong className="text-[#1C1917]">{cardCopy.timingLabel}:</strong>{' '}
+                      {localizedNusach.lightingTimeNote}
                     </p>
                   </div>
 
-                  {CHABAD_LAWS.map((law, idx) => (
+                  {localizedLaws.map((law, idx) => (
                     <article
                       key={law.id}
                       className="pb-5 border-b border-[#EFEAE0] last:border-b-0 last:pb-0"
@@ -1278,7 +1292,7 @@ export function InteractiveMenorah({
         </>
         )}
 
-        {/* Complete Side-by-Side Hebrew & English Candle Lighting Siddur Guide */}
+        {/* Complete Side-by-Side Hebrew & Translated Candle Lighting Siddur Guide */}
         {showSiddur && (
         <div
           id="blessings-guide"
@@ -1287,7 +1301,7 @@ export function InteractiveMenorah({
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 mb-8">
             <div className="max-w-2xl">
               <p className="text-xs font-medium tracking-widest uppercase text-[#57534E] mb-2">
-                {t.menorah.siddurKicker} · {activeNusach.label}
+                {t.menorah.siddurKicker} · {localizedNusach.label}
               </p>
               <h3 className="text-2xl lg:text-3xl font-serif font-medium text-[#1C1917] tracking-tight">
                 {t.menorah.siddurHeading}
@@ -1302,10 +1316,10 @@ export function InteractiveMenorah({
               <div
                 className="grid grid-cols-2 sm:inline-flex sm:flex-wrap items-center p-1 bg-[#EFEAE0] rounded-xl sm:rounded-lg border border-[#E2DBD0] gap-1"
                 role="group"
-                aria-label="Choose Siddur Nusach"
+                aria-label={t.menorah.selectNusach}
               >
                 {NUSACH_ORDER.map((id) => {
-                  const cfg = NUSACH_CONFIGS[id];
+                  const cfgInfo = getLocalizedNusachInfo(id, lang);
                   const active = nusach === id;
                   return (
                     <button
@@ -1318,31 +1332,34 @@ export function InteractiveMenorah({
                           : 'text-[#57534E] hover:text-[#1C1917]'
                       }`}
                     >
-                      {cfg.shortLabel}
+                      {cfgInfo.shortLabel}
                     </button>
                   );
                 })}
               </div>
 
-              {/* Language Switcher */}
+              {/* Language Display Switcher */}
               <div
-                className="grid grid-cols-3 sm:inline-flex items-center p-1 bg-[#EFEAE0] rounded-xl sm:rounded-lg border border-[#E2DBD0] gap-1 sm:gap-0"
+                className={`grid ${hasSeparateTranslation ? 'grid-cols-3' : 'grid-cols-2'} sm:inline-flex items-center p-1 bg-[#EFEAE0] rounded-xl sm:rounded-lg border border-[#E2DBD0] gap-1 sm:gap-0`}
                 role="group"
                 aria-label="Language view for blessings and prayers"
               >
                 {(
                   [
-                    { id: 'all', mobileLabel: t.menorah.displayAll, label: t.menorah.displayAll },
-                    { id: 'hebrew', mobileLabel: t.menorah.displayHebrew, label: t.menorah.displayHebrew },
-                    { id: 'english', mobileLabel: t.menorah.displayEnglish, label: t.menorah.displayEnglish },
-                  ] as const
+                    { id: 'all', label: t.menorah.displayAll },
+                    { id: 'hebrew', label: t.menorah.displayHebrew },
+                    ...(hasSeparateTranslation
+                      ? [{ id: 'english' as const, label: t.menorah.displayEnglish }]
+                      : []),
+                  ] as Array<{ id: 'all' | 'hebrew' | 'english'; label: string }>
                 ).map((opt) => (
                   <button
                     key={opt.id}
                     type="button"
                     onClick={() => setBlessingLang(opt.id)}
                     className={`px-2.5 sm:px-3 min-h-[40px] sm:min-h-0 py-1.5 text-xs font-medium rounded-lg sm:rounded-md transition-colors whitespace-nowrap cursor-pointer touch-manipulation ${
-                      blessingLang === opt.id
+                      (blessingLang === opt.id ||
+                        (!hasSeparateTranslation && blessingLang === 'english' && opt.id === 'all'))
                         ? 'bg-white text-[#1D3B6E] shadow-xs'
                         : 'text-[#57534E] hover:text-[#1C1917]'
                     }`}
@@ -1374,7 +1391,7 @@ export function InteractiveMenorah({
             </div>
           </div>
 
-          {/* Clean Single-Row Prayer Filter & Style Link (Zero Wall-of-Text Clutter) */}
+          {/* Clean Single-Row Prayer Filter & Style Link */}
           <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#E2DBD0]">
             <div
               className="flex items-center gap-1 overflow-x-auto no-scrollbar p-1 bg-[#EFEAE0] rounded-lg border border-[#E2DBD0]"
@@ -1383,11 +1400,11 @@ export function InteractiveMenorah({
             >
               {(
                 [
-                  { id: 'blessings', label: '01. Blessings' },
-                  { id: 'haneirot', label: '02. Haneirot Halalu' },
-                  ...(activeNusach.showPsalm30 ? [{ id: 'psalm30', label: 'Psalm 30' }] : []),
-                  { id: 'maoz', label: '03. Maoz Tzur' },
-                  { id: 'all', label: 'View All' },
+                  { id: 'blessings', label: cardCopy.tabBlessings },
+                  { id: 'haneirot', label: cardCopy.tabHaneirot },
+                  ...(activeNusach.showPsalm30 ? [{ id: 'psalm30', label: cardCopy.tabPsalm30 }] : []),
+                  { id: 'maoz', label: cardCopy.tabMaoz },
+                  { id: 'all', label: cardCopy.tabAll },
                 ] as Array<{ id: 'blessings' | 'haneirot' | 'psalm30' | 'maoz' | 'all'; label: string }>
               ).map((tab) => {
                 const active =
@@ -1431,163 +1448,184 @@ export function InteractiveMenorah({
               <div className="px-4 sm:px-6 py-4 bg-[#F9F6F0]/70 border-b border-[#E2DBD0] flex flex-wrap items-baseline justify-between gap-2">
                 <div>
                   <h4 className="text-base sm:text-lg font-serif font-medium text-[#1C1917]">
-                    01. Candle Lighting Blessings ({activeNusach.label})
+                    01. {cardCopy.blessingsHeading} ({localizedNusach.label})
                   </h4>
                   <p className="text-xs text-[#57534E]">
-                    Recited while holding the lit Shamash before kindling the Chanukah candles
+                    {cardCopy.blessingsSubheading}
                   </p>
                 </div>
-                <span className="font-hebrew text-base text-[#1D3B6E]">
+                <span className="font-hebrew text-base text-[#1D3B6E]" dir="rtl">
                   {activeNusach.hebrewLabel}
                 </span>
               </div>
 
               <div className="divide-y divide-[#EFEAE0]">
-                {activeNusach.blessings.map((blessing, idx) => (
-                  <div
-                    key={`full-${nusach}-${blessing.id}`}
-                    className="p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start"
-                  >
-                    <div className="lg:col-span-3">
-                      <p className="text-xs font-medium text-[#B86F14]">
-                        Blessing {idx + 1}
-                      </p>
-                      <h5 className="text-base font-serif font-medium text-[#1C1917] mt-0.5">
-                        {blessing.subtitle}
-                      </h5>
-                      <p className="text-xs text-[#57534E] mt-1">
-                        {blessing.nightRule}
-                      </p>
-                    </div>
+                {localizedBlessings.map((blessing, idx) => {
+                  const effectiveView =
+                    !hasSeparateTranslation && blessingLang === 'english' ? 'all' : blessingLang;
+                  const showTranslationCol =
+                    Boolean(blessing.translation) &&
+                    (effectiveView === 'all' || effectiveView === 'english');
+                  return (
+                    <div
+                      key={`full-${nusach}-${blessing.id}`}
+                      className="p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start"
+                    >
+                      <div className="lg:col-span-3">
+                        <p className="text-xs font-medium text-[#B86F14]">
+                          {cardCopy.blessingNum(idx + 1)}
+                        </p>
+                        <h5 className="text-base font-serif font-medium text-[#1C1917] mt-0.5">
+                          {blessing.subtitle}
+                        </h5>
+                        <p className="text-xs text-[#57534E] mt-1">
+                          {blessing.nightRule}
+                        </p>
+                      </div>
 
-                    <div className="lg:col-span-9 grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
-                      {(blessingLang === 'all' || blessingLang === 'hebrew') && (
-                        <div className={blessingLang === 'hebrew' ? 'md:col-span-2' : ''}>
-                          <p className="font-hebrew text-lg sm:text-2xl leading-[1.95] sm:leading-[2] text-[#1C1917]">
-                            {blessing.hebrew}
-                          </p>
-                          {blessingLang === 'all' && (
-                            <p className="mt-2.5 text-xs text-[#57534E] italic leading-relaxed">
-                              {blessing.transliteration}
+                      <div className="lg:col-span-9 grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+                        {(effectiveView === 'all' || effectiveView === 'hebrew') && (
+                          <div className={!showTranslationCol ? 'md:col-span-2' : ''}>
+                            <p className="font-hebrew text-lg sm:text-2xl leading-[1.95] sm:leading-[2] text-[#1C1917]" dir="rtl">
+                              {blessing.hebrew}
                             </p>
-                          )}
-                        </div>
-                      )}
-                      {(blessingLang === 'all' || blessingLang === 'english') && (
-                        <div className={blessingLang === 'english' ? 'md:col-span-2' : ''}>
-                          <p className="text-sm sm:text-base text-[#292524] leading-relaxed">
-                            {blessing.english}
-                          </p>
-                          {blessingLang === 'english' && (
-                            <p className="mt-2 text-xs text-[#57534E] italic leading-relaxed">
-                              {blessing.transliteration}
+                            {effectiveView === 'all' && (
+                              <p className="mt-2.5 text-xs text-[#57534E] italic leading-relaxed" dir="ltr">
+                                {blessing.transliteration}
+                              </p>
+                            )}
+                          </div>
+                        )}
+                        {showTranslationCol && (
+                          <div className={effectiveView === 'english' ? 'md:col-span-2' : ''}>
+                            <p className="text-sm sm:text-base text-[#292524] leading-relaxed">
+                              {blessing.translation}
                             </p>
-                          )}
-                        </div>
-                      )}
+                            {effectiveView === 'english' && (
+                              <p className="mt-2 text-xs text-[#57534E] italic leading-relaxed" dir="ltr">
+                                {blessing.transliteration}
+                              </p>
+                            )}
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
             )}
 
             {/* Part 2: Haneirot Halalu */}
-            {(siddurPrayerTab === 'all' || siddurPrayerTab === 'haneirot') && (
-            <div className="bg-white rounded-2xl border border-[#E2DBD0] overflow-hidden">
-              <div className="px-6 py-4 bg-[#F9F6F0]/70 border-b border-[#E2DBD0] flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h4 className="text-lg font-serif font-medium text-[#1C1917]">
-                    02. Haneirot Halalu — These Sacred Lights ({activeNusach.shortLabel})
-                  </h4>
-                  <p className="text-xs text-[#57534E]">
-                    {activeNusach.haneirotHalalu.subtitle}
-                  </p>
+            {(siddurPrayerTab === 'all' || siddurPrayerTab === 'haneirot') && (() => {
+              const effectiveView =
+                !hasSeparateTranslation && blessingLang === 'english' ? 'all' : blessingLang;
+              const showTranslationCol =
+                Boolean(localizedHaneirot.translation) &&
+                (effectiveView === 'all' || effectiveView === 'english');
+              return (
+              <div className="bg-white rounded-2xl border border-[#E2DBD0] overflow-hidden">
+                <div className="px-6 py-4 bg-[#F9F6F0]/70 border-b border-[#E2DBD0] flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h4 className="text-lg font-serif font-medium text-[#1C1917]">
+                      02. {cardCopy.haneirotHeading} ({localizedNusach.shortLabel})
+                    </h4>
+                    <p className="text-xs text-[#57534E]">
+                      {localizedHaneirot.subtitle}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-4">
+                    <span className="font-hebrew text-base text-[#1D3B6E]" dir="rtl">הַנֵּרוֹת הַלָּלוּ</span>
+                    <button
+                      type="button"
+                      onClick={() => onPlayTrack('haneirot-halalu')}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-[#1D3B6E] text-[#F9F6F0] hover:bg-[#13284D] transition-colors whitespace-nowrap cursor-pointer"
+                    >
+                      <Music className="w-3.5 h-3.5" />
+                      {cardCopy.playMelody}
+                    </button>
+                  </div>
                 </div>
-                <div className="flex items-center gap-4">
-                  <span className="font-hebrew text-base text-[#1D3B6E]">הַנֵּרוֹת הַלָּלוּ</span>
-                  <button
-                    type="button"
-                    onClick={() => onPlayTrack('haneirot-halalu')}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-[#1D3B6E] text-[#F9F6F0] hover:bg-[#13284D] transition-colors whitespace-nowrap cursor-pointer"
-                  >
-                    <Music className="w-3.5 h-3.5" />
-                    Play Melody
-                  </button>
-                </div>
-              </div>
 
-              <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-8">
-                {(blessingLang === 'all' || blessingLang === 'hebrew') && (
-                  <div className={blessingLang === 'hebrew' ? 'md:col-span-2' : ''}>
-                    <p className="font-hebrew text-xl leading-[2.05] text-[#1C1917]">
-                      {activeNusach.haneirotHalalu.hebrew}
-                    </p>
-                    {blessingLang === 'all' && (
-                      <p className="mt-3 text-xs text-[#57534E] italic leading-relaxed">
-                        {activeNusach.haneirotHalalu.transliteration}
+                <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-8">
+                  {(effectiveView === 'all' || effectiveView === 'hebrew') && (
+                    <div className={!showTranslationCol ? 'md:col-span-2' : ''}>
+                      <p className="font-hebrew text-xl leading-[2.05] text-[#1C1917]" dir="rtl">
+                        {localizedHaneirot.hebrew}
                       </p>
-                    )}
-                  </div>
-                )}
-                {(blessingLang === 'all' || blessingLang === 'english') && (
-                  <div className={blessingLang === 'english' ? 'md:col-span-2' : ''}>
-                    <p className="text-sm sm:text-base text-[#292524] leading-[1.85]">
-                      {activeNusach.haneirotHalalu.english}
-                    </p>
-                    {blessingLang === 'english' && (
-                      <p className="mt-3 text-xs text-[#57534E] italic leading-relaxed">
-                        {activeNusach.haneirotHalalu.transliteration}
+                      {effectiveView === 'all' && (
+                        <p className="mt-3 text-xs text-[#57534E] italic leading-relaxed" dir="ltr">
+                          {localizedHaneirot.transliteration}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                  {showTranslationCol && (
+                    <div className={effectiveView === 'english' ? 'md:col-span-2' : ''}>
+                      <p className="text-sm sm:text-base text-[#292524] leading-[1.85]">
+                        {localizedHaneirot.translation}
                       </p>
-                    )}
-                  </div>
-                )}
+                      {effectiveView === 'english' && (
+                        <p className="mt-3 text-xs text-[#57534E] italic leading-relaxed" dir="ltr">
+                          {localizedHaneirot.transliteration}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
-            )}
+              );
+            })()}
 
             {/* Optional Part 2b: Psalm 30 (Mizmor Shir Chanukat HaBayit) for Sephardi & Yemenite */}
             {activeNusach.showPsalm30 &&
-              (siddurPrayerTab === 'all' || siddurPrayerTab === 'psalm30') && (
+              (siddurPrayerTab === 'all' || siddurPrayerTab === 'psalm30') && (() => {
+              const effectiveView =
+                !hasSeparateTranslation && blessingLang === 'english' ? 'all' : blessingLang;
+              const showTranslationCol =
+                Boolean(localizedPsalm30.translation) &&
+                (effectiveView === 'all' || effectiveView === 'english');
+              return (
               <div className="bg-white rounded-2xl border border-[#E2DBD0] overflow-hidden">
                 <div className="px-6 py-4 bg-[#F9F6F0]/70 border-b border-[#E2DBD0] flex flex-wrap items-baseline justify-between gap-2">
                   <div>
                     <h4 className="text-lg font-serif font-medium text-[#1C1917]">
-                      Mizmor Shir Chanukat HaBayit (Psalm 30)
+                      {cardCopy.psalm30Heading}
                     </h4>
-                    <p className="text-xs text-[#57534E]">{PSALM_30.subtitle}</p>
+                    <p className="text-xs text-[#57534E]">{localizedPsalm30.subtitle}</p>
                   </div>
-                  <span className="font-hebrew text-base text-[#1D3B6E]">מִזְמוֹר שִׁיר חֲנֻכַּת הַבַּיִת</span>
+                  <span className="font-hebrew text-base text-[#1D3B6E]" dir="rtl">מִזְמוֹר שִׁיר חֲנֻכַּת הַבַּיִת</span>
                 </div>
 
                 <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-8">
-                  {(blessingLang === 'all' || blessingLang === 'hebrew') && (
-                    <div className={blessingLang === 'hebrew' ? 'md:col-span-2' : ''}>
-                      <p className="font-hebrew text-xl leading-[2.05] text-[#1C1917]">
-                        {PSALM_30.hebrew}
+                  {(effectiveView === 'all' || effectiveView === 'hebrew') && (
+                    <div className={!showTranslationCol ? 'md:col-span-2' : ''}>
+                      <p className="font-hebrew text-xl leading-[2.05] text-[#1C1917]" dir="rtl">
+                        {localizedPsalm30.hebrew}
                       </p>
-                      {blessingLang === 'all' && (
-                        <p className="mt-3 text-xs text-[#57534E] italic leading-relaxed">
-                          {PSALM_30.transliteration}
+                      {effectiveView === 'all' && (
+                        <p className="mt-3 text-xs text-[#57534E] italic leading-relaxed" dir="ltr">
+                          {localizedPsalm30.transliteration}
                         </p>
                       )}
                     </div>
                   )}
-                  {(blessingLang === 'all' || blessingLang === 'english') && (
-                    <div className={blessingLang === 'english' ? 'md:col-span-2' : ''}>
+                  {showTranslationCol && (
+                    <div className={effectiveView === 'english' ? 'md:col-span-2' : ''}>
                       <p className="text-sm sm:text-base text-[#292524] leading-[1.85]">
-                        {PSALM_30.english}
+                        {localizedPsalm30.translation}
                       </p>
-                      {blessingLang === 'english' && (
-                        <p className="mt-3 text-xs text-[#57534E] italic leading-relaxed">
-                          {PSALM_30.transliteration}
+                      {effectiveView === 'english' && (
+                        <p className="mt-3 text-xs text-[#57534E] italic leading-relaxed" dir="ltr">
+                          {localizedPsalm30.transliteration}
                         </p>
                       )}
                     </div>
                   )}
                 </div>
               </div>
-            )}
+              );
+            })()}
 
             {/* Part 3: Complete Maoz Tzur (All 6 Stanzas) */}
             {(siddurPrayerTab === 'all' || siddurPrayerTab === 'maoz') && (
@@ -1595,59 +1633,66 @@ export function InteractiveMenorah({
               <div className="px-6 py-4 bg-[#F9F6F0]/70 border-b border-[#E2DBD0] flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h4 className="text-lg font-serif font-medium text-[#1C1917]">
-                    03. Maoz Tzur — Mighty Rock of My Salvation
+                    03. {cardCopy.maozHeading}
                   </h4>
                   <p className="text-xs text-[#57534E]">
-                    {MAOZ_TZUR.subtitle}
+                    {localizedMaozTzur.subtitle}
                   </p>
                 </div>
                 <div className="flex items-center gap-4">
-                  <span className="font-hebrew text-base text-[#1D3B6E]">מָעוֹז צוּר</span>
+                  <span className="font-hebrew text-base text-[#1D3B6E]" dir="rtl">מָעוֹז צוּר</span>
                   <button
                     type="button"
                     onClick={() => onPlayTrack('maoz-tzur')}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-[#1D3B6E] text-[#F9F6F0] hover:bg-[#13284D] transition-colors whitespace-nowrap cursor-pointer"
                   >
                     <Music className="w-3.5 h-3.5" />
-                    Play Maoz Tzur
+                    {cardCopy.playMaozTzur}
                   </button>
                 </div>
               </div>
 
               <div className="divide-y divide-[#EFEAE0]">
-                {MAOZ_TZUR.stanzas.map((stanza, idx) => (
-                  <div key={stanza.label} className="p-6 space-y-3">
-                    <p className="text-xs font-medium text-[#B86F14]">
-                      0{idx + 1} · {stanza.label}
-                    </p>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
-                      {(blessingLang === 'all' || blessingLang === 'hebrew') && (
-                        <div className={blessingLang === 'hebrew' ? 'md:col-span-2' : ''}>
-                          <p className="font-hebrew text-xl leading-[2] text-[#1C1917]">
-                            {stanza.hebrew}
-                          </p>
-                          {blessingLang === 'all' && (
-                            <p className="mt-2.5 text-xs text-[#57534E] italic leading-relaxed">
-                              {stanza.transliteration}
+                {localizedMaozTzur.stanzas.map((stanza, idx) => {
+                  const effectiveView =
+                    !hasSeparateTranslation && blessingLang === 'english' ? 'all' : blessingLang;
+                  const showTranslationCol =
+                    Boolean(stanza.translation) &&
+                    (effectiveView === 'all' || effectiveView === 'english');
+                  return (
+                    <div key={stanza.label} className="p-6 space-y-3">
+                      <p className="text-xs font-medium text-[#B86F14]">
+                        0{idx + 1} · {stanza.label}
+                      </p>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+                        {(effectiveView === 'all' || effectiveView === 'hebrew') && (
+                          <div className={!showTranslationCol ? 'md:col-span-2' : ''}>
+                            <p className="font-hebrew text-xl leading-[2] text-[#1C1917]" dir="rtl">
+                              {stanza.hebrew}
                             </p>
-                          )}
-                        </div>
-                      )}
-                      {(blessingLang === 'all' || blessingLang === 'english') && (
-                        <div className={blessingLang === 'english' ? 'md:col-span-2' : ''}>
-                          <p className="text-sm sm:text-base text-[#292524] leading-[1.8]">
-                            {stanza.english}
-                          </p>
-                          {blessingLang === 'english' && (
-                            <p className="mt-2.5 text-xs text-[#57534E] italic leading-relaxed">
-                              {stanza.transliteration}
+                            {effectiveView === 'all' && (
+                              <p className="mt-2.5 text-xs text-[#57534E] italic leading-relaxed" dir="ltr">
+                                {stanza.transliteration}
+                              </p>
+                            )}
+                          </div>
+                        )}
+                        {showTranslationCol && (
+                          <div className={effectiveView === 'english' ? 'md:col-span-2' : ''}>
+                            <p className="text-sm sm:text-base text-[#292524] leading-[1.8]">
+                              {stanza.translation}
                             </p>
-                          )}
-                        </div>
-                      )}
+                            {effectiveView === 'english' && (
+                              <p className="mt-2.5 text-xs text-[#57534E] italic leading-relaxed" dir="ltr">
+                                {stanza.transliteration}
+                              </p>
+                            )}
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
             )}

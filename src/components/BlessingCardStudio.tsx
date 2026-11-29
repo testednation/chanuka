@@ -12,18 +12,27 @@ import {
   HEBREW_FONT_ORDER,
   HebrewFontId,
   HebrewFontOption,
-  MAOZ_TZUR,
   NUSACH_CONFIGS,
   NUSACH_ORDER,
   NusachConfig,
   NusachId,
-  PSALM_30,
   SITE_FONTS,
   SITE_FONT_ORDER,
   SiteFontId,
   SiteFontOption,
 } from '../data/chanukahData';
 import { useLanguage } from '../i18n/LanguageContext';
+import { SITE_LANGUAGES, SITE_LANG_ORDER, SiteLangId } from '../i18n/translations';
+import {
+  getLocalizedBlessings,
+  getLocalizedCardCopy,
+  getLocalizedHaneirot,
+  getLocalizedLightingSteps,
+  getLocalizedMaozTzur,
+  getLocalizedNusachInfo,
+  getLocalizedPsalm30,
+} from '../i18n/liturgyTranslations';
+import { CountryFlag } from './LanguageSwitcher';
 
 type CardThemeId = 'archival' | 'midnight' | 'inksaver';
 type CardLangMode = 'full' | 'bilingual' | 'hebrew';
@@ -137,6 +146,7 @@ interface CardFaceSpec {
 
 interface CardBuildOptions {
   nusachConfig: NusachConfig;
+  cardLang: SiteLangId;
   siteFont: SiteFontOption;
   hebrewFont: HebrewFontOption;
   theme: CardThemePalette;
@@ -147,38 +157,16 @@ interface CardBuildOptions {
   dedication: string;
 }
 
-const LIGHTING_INSTRUCTIONS_STEPS = [
-  {
-    num: '1',
-    title: 'Place Candles Right to Left',
-    text: 'Set 1 candle on the far right for Night 1, adding one candle to the left each night up to 8, plus the raised center Shamash.',
-  },
-  {
-    num: '2',
-    title: 'Light Shamash & Recite Blessings',
-    text: 'Kindle the Shamash first. Holding it, recite Blessings 1 & 2 every night (add Blessing 3, Shehecheyanu, on Night 1 or your first night lighting this year).',
-  },
-  {
-    num: '3',
-    title: 'Kindle Left to Right',
-    text: 'Light the newest (leftmost) candle first, proceeding rightward across all candles. Return the Shamash to its elevated holder.',
-  },
-  {
-    num: '4',
-    title: 'After-Lighting & 30 Minutes',
-    text: 'Recite Haneirot Halalu after kindling the first flame, sing Maoz Tzur, and sit peacefully beside the lights for 30 minutes.',
-  },
-];
-
-function getSelectedMaozStanzas(maozOption: MaozOption) {
+function getSelectedMaozStanzas(maozOption: MaozOption, cardLang: SiteLangId) {
+  const localizedMaoz = getLocalizedMaozTzur(cardLang);
   if (maozOption === 'none') return [];
-  if (maozOption === 'stanza1') return [MAOZ_TZUR.stanzas[0]];
-  if (maozOption === 'stanzas1and5') return [MAOZ_TZUR.stanzas[0], MAOZ_TZUR.stanzas[4]];
-  return MAOZ_TZUR.stanzas;
+  if (maozOption === 'stanza1') return [localizedMaoz.stanzas[0]];
+  if (maozOption === 'stanzas1and5') return [localizedMaoz.stanzas[0], localizedMaoz.stanzas[4]];
+  return localizedMaoz.stanzas;
 }
 
 function getSelectedBlessings(options: CardBuildOptions) {
-  return options.nusachConfig.blessings.filter((b) =>
+  return getLocalizedBlessings(options.nusachConfig.id, options.cardLang).filter((b) =>
     b.onlyNightOne ? options.includeShehecheyanu : options.includeCoreBlessings
   );
 }
@@ -273,11 +261,18 @@ async function renderCardFaceToPngBlob(
   const innerMargin = 80;
   const contentX = 132;
   const contentW = width - contentX * 2;
-  const { theme, nusachConfig, siteFont, hebrewFont, langMode, maozOption, dedication } = options;
-  const displayFam = siteFont.displayFamily;
-  const bodyFam = siteFont.bodyFamily;
+  const { theme, nusachConfig, cardLang, siteFont, hebrewFont, langMode, maozOption, dedication } = options;
+  const copy = getLocalizedCardCopy(cardLang);
+  const nusachInfo = getLocalizedNusachInfo(nusachConfig.id, cardLang);
+  const localizedSteps = getLocalizedLightingSteps(cardLang);
+  const localizedHaneirot = getLocalizedHaneirot(nusachConfig.id, cardLang);
+  const localizedPsalm30 = getLocalizedPsalm30(cardLang);
+  const localizedMaoz = getLocalizedMaozTzur(cardLang);
+  const isRtlCard = cardLang === 'he';
+  const displayFam = isRtlCard ? hebrewFont.canvasFamily : siteFont.displayFamily;
+  const bodyFam = isRtlCard ? hebrewFont.canvasFamily : siteFont.bodyFamily;
   const selectedBlessings = getSelectedBlessings(options);
-  const selectedMaoz = getSelectedMaozStanzas(maozOption);
+  const selectedMaoz = getSelectedMaozStanzas(maozOption, cardLang);
 
   const measureCanvas = document.createElement('canvas');
   measureCanvas.width = width;
@@ -415,22 +410,34 @@ async function renderCardFaceToPngBlob(
     const headingY = y + 10;
     if (!dryRun) {
       ctx.save();
-      ctx.direction = 'ltr';
-      ctx.textAlign = 'left';
-      ctx.font = `600 19px ${bodyFam}`;
-      ctx.fillStyle = theme.accentColor;
-      ctx.fillText(numLabel.toUpperCase(), contentX, headingY);
-
-      ctx.font = `600 32px ${displayFam}`;
-      ctx.fillStyle = theme.titleColor;
-      ctx.fillText(title, contentX, headingY + 40);
-
-      if (hebrewRight) {
+      if (isRtlCard) {
         ctx.direction = 'rtl';
         ctx.textAlign = 'right';
-        ctx.font = `600 31px ${hebrewFont.canvasFamily}`;
+        ctx.font = `600 19px ${bodyFam}`;
         ctx.fillStyle = theme.accentColor;
-        ctx.fillText(hebrewRight, contentX + contentW, headingY + 38);
+        ctx.fillText(numLabel, contentX + contentW, headingY);
+
+        ctx.font = `600 32px ${displayFam}`;
+        ctx.fillStyle = theme.titleColor;
+        ctx.fillText(title, contentX + contentW, headingY + 40);
+      } else {
+        ctx.direction = 'ltr';
+        ctx.textAlign = 'left';
+        ctx.font = `600 19px ${bodyFam}`;
+        ctx.fillStyle = theme.accentColor;
+        ctx.fillText(numLabel.toUpperCase(), contentX, headingY);
+
+        ctx.font = `600 32px ${displayFam}`;
+        ctx.fillStyle = theme.titleColor;
+        ctx.fillText(title, contentX, headingY + 40);
+
+        if (hebrewRight) {
+          ctx.direction = 'rtl';
+          ctx.textAlign = 'right';
+          ctx.font = `600 31px ${hebrewFont.canvasFamily}`;
+          ctx.fillStyle = theme.accentColor;
+          ctx.fillText(hebrewRight, contentX + contentW, headingY + 38);
+        }
       }
 
       ctx.strokeStyle = theme.divider;
@@ -512,19 +519,21 @@ async function renderCardFaceToPngBlob(
 
       if (!dryRun) {
         ctx.save();
-        ctx.direction = 'ltr';
+        ctx.direction = isRtlCard ? 'rtl' : 'ltr';
         ctx.textAlign = 'center';
-        ctx.font = `600 52px ${displayFam}`;
+        ctx.font = `600 50px ${displayFam}`;
         ctx.fillStyle = theme.titleColor;
-        ctx.fillText('Chanukah Candle Lighting Guide', width / 2, y);
+        ctx.fillText(copy.cardMainTitle, width / 2, y);
         ctx.restore();
       }
       y += 42;
 
-      const subtitle = `${nusachConfig.label}  ·  ${nusachConfig.hebrewLabel}`;
+      const subtitle = isRtlCard
+        ? nusachConfig.hebrewLabel
+        : `${nusachInfo.label}  ·  ${nusachConfig.hebrewLabel}`;
       if (!dryRun) {
         ctx.save();
-        ctx.direction = 'ltr';
+        ctx.direction = isRtlCard ? 'rtl' : 'ltr';
         ctx.textAlign = 'center';
         ctx.font = `500 24px ${bodyFam}`;
         ctx.fillStyle = theme.mutedColor;
@@ -543,17 +552,23 @@ async function renderCardFaceToPngBlob(
       // Compact Back-of-Card Masthead
       if (!dryRun) {
         ctx.save();
-        ctx.direction = 'ltr';
-        ctx.textAlign = 'left';
+        ctx.direction = isRtlCard ? 'rtl' : 'ltr';
+        ctx.textAlign = isRtlCard ? 'right' : 'left';
         ctx.font = `600 28px ${displayFam}`;
         ctx.fillStyle = theme.titleColor;
-        ctx.fillText(face.sideTitle || 'Chanukah Guide · Side 2', contentX, y + 22);
+        ctx.fillText(
+          face.sideTitle || copy.side2Title,
+          isRtlCard ? contentX + contentW : contentX,
+          y + 22
+        );
 
-        ctx.direction = 'rtl';
-        ctx.textAlign = 'right';
-        ctx.font = `600 28px ${hebrewFont.canvasFamily}`;
-        ctx.fillStyle = theme.accentColor;
-        ctx.fillText(nusachConfig.hebrewLabel, contentX + contentW, y + 22);
+        if (!isRtlCard) {
+          ctx.direction = 'rtl';
+          ctx.textAlign = 'right';
+          ctx.font = `600 28px ${hebrewFont.canvasFamily}`;
+          ctx.fillStyle = theme.accentColor;
+          ctx.fillText(nusachConfig.hebrewLabel, contentX + contentW, y + 22);
+        }
 
         ctx.strokeStyle = theme.borderInner;
         ctx.lineWidth = 2;
@@ -570,8 +585,8 @@ async function renderCardFaceToPngBlob(
       hebrewFont.id === 'bellefair' || hebrewFont.id === 'suez' ? '400' : '600';
     const hebrewBlessingFont = `${hebrewWeight} 35px ${hebrewFont.canvasFamily}`;
     const hebrewPrayerFont = `${hebrewWeight} 32px ${hebrewFont.canvasFamily}`;
-    const translitFont = `italic 20px ${bodyFam}`;
-    const englishFont = `400 22px ${bodyFam}`;
+    const translitFont = `italic 20px ${siteFont.bodyFamily}`;
+    const translationFont = `400 22px ${bodyFam}`;
 
     let sectionCounter = 0;
 
@@ -580,21 +595,22 @@ async function renderCardFaceToPngBlob(
       subtitle: string | undefined,
       hebrew: string,
       transliteration: string,
-      english: string,
+      translation: string,
       isLast: boolean,
       fontStr: string
     ) => {
       if (!dryRun) {
         ctx.save();
-        ctx.direction = 'ltr';
-        ctx.textAlign = 'left';
+        ctx.direction = isRtlCard ? 'rtl' : 'ltr';
+        ctx.textAlign = isRtlCard ? 'right' : 'left';
+        const anchorX = isRtlCard ? contentX + contentW : contentX;
         ctx.font = `700 21px ${bodyFam}`;
         ctx.fillStyle = theme.accentColor;
-        ctx.fillText(title, contentX, y + 18);
+        ctx.fillText(title, anchorX, y + 18);
         if (subtitle) {
           ctx.font = `400 18px ${bodyFam}`;
           ctx.fillStyle = theme.mutedColor;
-          ctx.fillText(subtitle, contentX, y + 44);
+          ctx.fillText(subtitle, anchorX, y + 44);
         }
         ctx.restore();
       }
@@ -630,16 +646,17 @@ async function renderCardFaceToPngBlob(
         y += tLines.length * 28 + 8;
       }
 
-      if (langMode === 'full' || langMode === 'bilingual') {
-        const eLines = wrapLines(ctx, english, contentW, englishFont, false);
+      if ((langMode === 'full' || langMode === 'bilingual') && translation.trim().length > 0) {
+        const eLines = wrapLines(ctx, translation, contentW, translationFont, isRtlCard);
         if (!dryRun) {
           ctx.save();
-          ctx.direction = 'ltr';
-          ctx.textAlign = 'left';
-          ctx.font = englishFont;
+          ctx.direction = isRtlCard ? 'rtl' : 'ltr';
+          ctx.textAlign = isRtlCard ? 'right' : 'left';
+          ctx.font = translationFont;
           ctx.fillStyle = theme.inkColor;
+          const tx = isRtlCard ? contentX + contentW : contentX;
           eLines.forEach((line, idx) => {
-            ctx.fillText(line, contentX, y + 20 + idx * 30);
+            ctx.fillText(line, tx, y + 20 + idx * 30);
           });
           ctx.restore();
         }
@@ -670,8 +687,8 @@ async function renderCardFaceToPngBlob(
           ctx,
           dryRun,
           y,
-          `Part 0${sectionCounter}`,
-          'Candle Lighting Instructions',
+          `0${sectionCounter}`,
+          copy.instructionsHeading,
           'הֲלָכוֹת וְסֵדֶר הַהַדְלָקָה'
         );
 
@@ -681,39 +698,49 @@ async function renderCardFaceToPngBlob(
         const stepBodyFont = `400 20px ${bodyFam}`;
 
         for (let row = 0; row < 2; row++) {
-          const leftStep = LIGHTING_INSTRUCTIONS_STEPS[row * 2];
-          const rightStep = LIGHTING_INSTRUCTIONS_STEPS[row * 2 + 1];
-          const leftLines = wrapLines(ctx, leftStep.text, colW - 44, stepBodyFont, false);
-          const rightLines = wrapLines(ctx, rightStep.text, colW - 44, stepBodyFont, false);
+          const leftStep = localizedSteps[row * 2];
+          const rightStep = localizedSteps[row * 2 + 1];
+          const leftLines = wrapLines(ctx, leftStep.text, colW - 44, stepBodyFont, isRtlCard);
+          const rightLines = wrapLines(ctx, rightStep.text, colW - 44, stepBodyFont, isRtlCard);
           const rowLines = Math.max(leftLines.length, rightLines.length);
           const rowHeight = 40 + rowLines * 29 + 18;
 
           if (!dryRun) {
-            [
-              { step: leftStep, lines: leftLines, x: contentX },
-              { step: rightStep, lines: rightLines, x: contentX + colW + colGap },
-            ].forEach(({ step, lines, x }) => {
+            const pairItems = isRtlCard
+              ? [
+                  { step: leftStep, lines: leftLines, x: contentX + colW + colGap },
+                  { step: rightStep, lines: rightLines, x: contentX },
+                ]
+              : [
+                  { step: leftStep, lines: leftLines, x: contentX },
+                  { step: rightStep, lines: rightLines, x: contentX + colW + colGap },
+                ];
+            pairItems.forEach(({ step, lines, x }) => {
               ctx.save();
+              const badgeCx = isRtlCard ? x + colW - 15 : x + 15;
+              const textAnchorX = isRtlCard ? x + colW - 42 : x + 42;
+
               ctx.fillStyle = theme.accentColor;
               ctx.beginPath();
-              ctx.arc(x + 15, y + 14, 15, 0, Math.PI * 2);
+              ctx.arc(badgeCx, y + 14, 15, 0, Math.PI * 2);
               ctx.fill();
 
               ctx.fillStyle = theme.bg;
               ctx.direction = 'ltr';
               ctx.textAlign = 'center';
-              ctx.font = `700 18px ${bodyFam}`;
-              ctx.fillText(step.num, x + 15, y + 20);
+              ctx.font = `700 18px ${siteFont.bodyFamily}`;
+              ctx.fillText(step.num, badgeCx, y + 20);
 
-              ctx.textAlign = 'left';
+              ctx.direction = isRtlCard ? 'rtl' : 'ltr';
+              ctx.textAlign = isRtlCard ? 'right' : 'left';
               ctx.fillStyle = theme.titleColor;
               ctx.font = stepTitleFont;
-              ctx.fillText(step.title, x + 42, y + 21);
+              ctx.fillText(step.title, textAnchorX, y + 21);
 
               ctx.fillStyle = theme.inkColor;
               ctx.font = stepBodyFont;
               lines.forEach((line, idx) => {
-                ctx.fillText(line, x + 42, y + 52 + idx * 29);
+                ctx.fillText(line, textAnchorX, y + 52 + idx * 29);
               });
               ctx.restore();
             });
@@ -735,23 +762,31 @@ async function renderCardFaceToPngBlob(
           ctx.fill();
           ctx.stroke();
 
-          ctx.direction = 'ltr';
+          ctx.direction = isRtlCard ? 'rtl' : 'ltr';
           ctx.font = `600 20px ${bodyFam}`;
           ctx.fillStyle = theme.titleColor;
-          ctx.textAlign = 'left';
-          ctx.fillText('← Place Candles: Right to Left (Add 1 Leftward Nightly)', contentX + 24, y + 35);
-          ctx.textAlign = 'right';
+          ctx.textAlign = isRtlCard ? 'right' : 'left';
+          ctx.fillText(
+            copy.placeRightToLeft,
+            isRtlCard ? contentX + contentW - 24 : contentX + 24,
+            y + 35
+          );
+          ctx.textAlign = isRtlCard ? 'left' : 'right';
           ctx.fillStyle = theme.accentColor;
-          ctx.fillText('Kindle: Left to Right (Newest First) →', contentX + contentW - 24, y + 35);
+          ctx.fillText(
+            copy.lightLeftToRight,
+            isRtlCard ? contentX + 24 : contentX + contentW - 24,
+            y + 35
+          );
           ctx.restore();
         }
         y += stripH + 24;
       }
 
       if (sec === 'customs') {
-        const noteText = `${nusachConfig.label} Custom: ${nusachConfig.householdRule} ${nusachConfig.lightingTimeNote}`;
+        const noteText = `${nusachInfo.label} — ${nusachInfo.householdRule} ${nusachInfo.lightingTimeNote}`;
         const noteFont = `500 20px ${bodyFam}`;
-        const noteLines = wrapLines(ctx, noteText, contentW - 48, noteFont, false);
+        const noteLines = wrapLines(ctx, noteText, contentW - 48, noteFont, isRtlCard);
         const boxHeight = noteLines.length * 29 + 34;
 
         if (!dryRun) {
@@ -764,12 +799,13 @@ async function renderCardFaceToPngBlob(
           ctx.fill();
           ctx.stroke();
 
-          ctx.direction = 'ltr';
-          ctx.textAlign = 'left';
+          ctx.direction = isRtlCard ? 'rtl' : 'ltr';
+          ctx.textAlign = isRtlCard ? 'right' : 'left';
           ctx.fillStyle = theme.inkColor;
           ctx.font = noteFont;
+          const nx = isRtlCard ? contentX + contentW - 24 : contentX + 24;
           noteLines.forEach((line, idx) => {
-            ctx.fillText(line, contentX + 24, y + 34 + idx * 29);
+            ctx.fillText(line, nx, y + 34 + idx * 29);
           });
           ctx.restore();
         }
@@ -782,20 +818,18 @@ async function renderCardFaceToPngBlob(
           ctx,
           dryRun,
           y,
-          `Part 0${sectionCounter}`,
-          `Blessings Before Lighting (${nusachConfig.shortLabel})`,
+          `0${sectionCounter}`,
+          `${copy.blessingsHeading} (${nusachInfo.shortLabel})`,
           'בִּרְכוֹת הַהַדְלָקָה'
         );
 
         selectedBlessings.forEach((blessing, bIdx) => {
           renderPrayerBlock(
-            `0${bIdx + 1}. ${blessing.title}  —  ${
-              blessing.onlyNightOne ? '1st Night Only (or First Time This Year)' : 'Every Night'
-            }`,
+            `0${bIdx + 1}. ${blessing.title}  —  ${blessing.nightRule}`,
             undefined,
             blessing.hebrew,
             blessing.transliteration,
-            blessing.english,
+            blessing.translation,
             bIdx === selectedBlessings.length - 1,
             hebrewBlessingFont
           );
@@ -808,16 +842,16 @@ async function renderCardFaceToPngBlob(
           ctx,
           dryRun,
           y,
-          `Part 0${sectionCounter}`,
-          `Haneirot Halalu (${nusachConfig.shortLabel})`,
+          `0${sectionCounter}`,
+          `${localizedHaneirot.title} (${nusachInfo.shortLabel})`,
           'הַנֵּרוֹת הַלָּלוּ'
         );
         renderPrayerBlock(
-          'After Kindling the First Flame',
-          nusachConfig.haneirotHalalu.subtitle,
-          nusachConfig.haneirotHalalu.hebrew,
-          nusachConfig.haneirotHalalu.transliteration,
-          nusachConfig.haneirotHalalu.english,
+          copy.afterLightingLabel,
+          localizedHaneirot.subtitle,
+          localizedHaneirot.hebrew,
+          localizedHaneirot.transliteration,
+          localizedHaneirot.translation,
           true,
           hebrewPrayerFont
         );
@@ -829,41 +863,38 @@ async function renderCardFaceToPngBlob(
           ctx,
           dryRun,
           y,
-          `Part 0${sectionCounter}`,
-          PSALM_30.title,
+          `0${sectionCounter}`,
+          localizedPsalm30.title,
           'מִזְמוֹר שִׁיר חֲנֻכַּת הַבַּיִת'
         );
         renderPrayerBlock(
-          'Psalm 30',
-          PSALM_30.subtitle,
-          PSALM_30.hebrew,
-          PSALM_30.transliteration,
-          PSALM_30.english,
+          copy.tabPsalm30,
+          localizedPsalm30.subtitle,
+          localizedPsalm30.hebrew,
+          localizedPsalm30.transliteration,
+          localizedPsalm30.translation,
           true,
           hebrewPrayerFont
         );
       }
 
       if (sec === 'maoz' && selectedMaoz.length > 0) {
-        const isFullMaoz = selectedMaoz.length === MAOZ_TZUR.stanzas.length;
+        const isFullMaoz = selectedMaoz.length === localizedMaoz.stanzas.length;
         sectionCounter += 1;
         y = drawSectionHeading(
           ctx,
           dryRun,
           y,
-          `Part 0${sectionCounter}`,
-          isFullMaoz
-            ? 'Full Maoz Tzur — All 6 Stanzas'
-            : 'Maoz Tzur — Mighty Rock of My Salvation',
+          `0${sectionCounter}`,
+          isFullMaoz ? copy.maozFullHeading : copy.maozHeading,
           'מָעוֹז צוּר יְשׁוּעָתִי'
         );
 
         if (isFullMaoz) {
-          // Balanced 2-column editorial layout (3 rows x 2 stanzas) so all 6 stanzas fit gracefully
           const colGap = 42;
           const colW = (contentW - colGap) / 2;
           const compactHebFont = `${hebrewWeight} 25px ${hebrewFont.canvasFamily}`;
-          const compactTranslitFont = `italic 17px ${bodyFam}`;
+          const compactTranslitFont = `italic 17px ${siteFont.bodyFamily}`;
           const compactEngFont = `400 18.5px ${bodyFam}`;
           const compactLabelFont = `700 18px ${bodyFam}`;
 
@@ -876,8 +907,8 @@ async function renderCardFaceToPngBlob(
                   ? wrapLines(ctx, stanza.transliteration, colW, compactTranslitFont, false)
                   : [];
               const eLines =
-                langMode !== 'hebrew'
-                  ? wrapLines(ctx, stanza.english, colW, compactEngFont, false)
+                langMode !== 'hebrew' && stanza.translation.trim().length > 0
+                  ? wrapLines(ctx, stanza.translation, colW, compactEngFont, isRtlCard)
                   : [];
 
               let h = 30 + hebLines.length * 38 + 8;
@@ -890,15 +921,16 @@ async function renderCardFaceToPngBlob(
 
             if (!dryRun) {
               colMetrics.forEach((m, colIdx) => {
-                const colX = contentX + colIdx * (colW + colGap);
+                const visualColIdx = isRtlCard ? 1 - colIdx : colIdx;
+                const colX = contentX + visualColIdx * (colW + colGap);
                 let cy = y;
 
                 ctx.save();
-                ctx.direction = 'ltr';
-                ctx.textAlign = 'left';
+                ctx.direction = isRtlCard ? 'rtl' : 'ltr';
+                ctx.textAlign = isRtlCard ? 'right' : 'left';
                 ctx.font = compactLabelFont;
                 ctx.fillStyle = theme.accentColor;
-                ctx.fillText(m.stanza.label, colX, cy + 16);
+                ctx.fillText(m.stanza.label, isRtlCard ? colX + colW : colX, cy + 16);
                 cy += 30;
 
                 ctx.direction = 'rtl';
@@ -922,12 +954,13 @@ async function renderCardFaceToPngBlob(
                 }
 
                 if (m.eLines.length > 0) {
-                  ctx.direction = 'ltr';
-                  ctx.textAlign = 'left';
+                  ctx.direction = isRtlCard ? 'rtl' : 'ltr';
+                  ctx.textAlign = isRtlCard ? 'right' : 'left';
                   ctx.font = compactEngFont;
                   ctx.fillStyle = theme.inkColor;
+                  const ex = isRtlCard ? colX + colW : colX;
                   m.eLines.forEach((line, idx) => {
-                    ctx.fillText(line, colX, cy + 16 + idx * 25);
+                    ctx.fillText(line, ex, cy + 16 + idx * 25);
                   });
                 }
                 ctx.restore();
@@ -959,7 +992,7 @@ async function renderCardFaceToPngBlob(
               undefined,
               stanza.hebrew,
               stanza.transliteration,
-              stanza.english,
+              stanza.translation,
               idx === selectedMaoz.length - 1,
               hebrewPrayerFont
             );
@@ -979,7 +1012,7 @@ async function renderCardFaceToPngBlob(
       ctx.lineTo(contentX + contentW, footerY - 22);
       ctx.stroke();
 
-      ctx.direction = 'ltr';
+      ctx.direction = isRtlCard ? 'rtl' : 'ltr';
       ctx.textAlign = 'center';
 
       if (face.footerNote) {
@@ -988,19 +1021,23 @@ async function renderCardFaceToPngBlob(
         ctx.fillText(face.footerNote, width / 2, footerY + 12);
         ctx.font = `500 18px ${bodyFam}`;
         ctx.fillStyle = theme.mutedColor;
-        ctx.fillText(`Ohr Chanukah · ${nusachConfig.label} · Side 1 (Front)`, width / 2, footerY + 44);
+        ctx.fillText(
+          `${copy.frontFooterNote} · ${nusachInfo.label} · ${SITE_LANGUAGES[cardLang].nativeName}`,
+          width / 2,
+          footerY + 44
+        );
       } else if (face.showDedicationFooter) {
         ctx.font = `600 22px ${displayFam}`;
         ctx.fillStyle = theme.titleColor;
-        const footerMain = dedication.trim()
-          ? dedication.trim()
-          : 'Chanukah Sameach  ·  A Little Light Dispels Much Darkness';
+        const footerMain = dedication.trim() ? dedication.trim() : copy.backFooterNote;
         ctx.fillText(footerMain, width / 2, footerY + 12);
 
         ctx.font = `500 18px ${bodyFam}`;
         ctx.fillStyle = theme.mutedColor;
         ctx.fillText(
-          `Ohr Chanukah · ${nusachConfig.label}${face.sideId === 'back' ? ' · Side 2 (Back)' : ''}`,
+          `${nusachInfo.label} · ${SITE_LANGUAGES[cardLang].nativeName}${
+            face.sideId === 'back' ? ` · ${copy.side2Title}` : ''
+          }`,
           width / 2,
           footerY + 44
         );
@@ -1036,9 +1073,17 @@ function escapeHtml(str: string): string {
 }
 
 function buildStandaloneHtmlCard(faces: CardFaceSpec[], options: CardBuildOptions): string {
-  const { theme, nusachConfig, siteFont, hebrewFont, langMode, maozOption, dedication } = options;
+  const { theme, nusachConfig, cardLang, siteFont, hebrewFont, langMode, maozOption, dedication } =
+    options;
+  const copy = getLocalizedCardCopy(cardLang);
+  const nusachInfo = getLocalizedNusachInfo(nusachConfig.id, cardLang);
+  const localizedSteps = getLocalizedLightingSteps(cardLang);
+  const localizedHaneirot = getLocalizedHaneirot(nusachConfig.id, cardLang);
+  const localizedPsalm30 = getLocalizedPsalm30(cardLang);
+  const localizedMaoz = getLocalizedMaozTzur(cardLang);
+  const isRtlCard = cardLang === 'he';
   const selectedBlessings = getSelectedBlessings(options);
-  const selectedMaoz = getSelectedMaozStanzas(maozOption);
+  const selectedMaoz = getSelectedMaozStanzas(maozOption, cardLang);
 
   const renderFaceHtml = (face: CardFaceSpec): string => {
     const sectionsHtml = face.sections
@@ -1047,12 +1092,13 @@ function buildStandaloneHtmlCard(faces: CardFaceSpec[], options: CardBuildOption
           return `
             <section class="section">
               <div class="sec-head">
-                <h2>Candle Lighting Instructions</h2>
-                <span class="heb-label">הֲלָכוֹת וְסֵדֶר הַהַדְלָקָה</span>
+                <h2>${escapeHtml(copy.instructionsHeading)}</h2>
+                ${!isRtlCard ? '<span class="heb-label">הֲלָכוֹת וְסֵדֶר הַהַדְלָקָה</span>' : ''}
               </div>
               <div class="steps-grid">
-                ${LIGHTING_INSTRUCTIONS_STEPS.map(
-                  (s) => `
+                ${localizedSteps
+                  .map(
+                    (s) => `
                   <div class="step">
                     <span class="step-num">${s.num}</span>
                     <div>
@@ -1061,7 +1107,8 @@ function buildStandaloneHtmlCard(faces: CardFaceSpec[], options: CardBuildOption
                     </div>
                   </div>
                 `
-                ).join('')}
+                  )
+                  .join('')}
               </div>
             </section>
           `;
@@ -1069,16 +1116,16 @@ function buildStandaloneHtmlCard(faces: CardFaceSpec[], options: CardBuildOption
         if (sec === 'directionStrip') {
           return `
             <div class="dir-strip">
-              <span>← Place Candles: Right to Left</span>
-              <span>Kindle: Left to Right (Newest First) →</span>
+              <span>${escapeHtml(copy.placeRightToLeft)}</span>
+              <span>${escapeHtml(copy.lightLeftToRight)}</span>
             </div>
           `;
         }
         if (sec === 'customs') {
           return `
             <div class="custom-note">
-              <strong>${escapeHtml(nusachConfig.label)} Custom:</strong>
-              ${escapeHtml(nusachConfig.householdRule)} ${escapeHtml(nusachConfig.lightingTimeNote)}
+              <strong>${escapeHtml(nusachInfo.label)}:</strong>
+              ${escapeHtml(nusachInfo.householdRule)} ${escapeHtml(nusachInfo.lightingTimeNote)}
             </div>
           `;
         }
@@ -1086,19 +1133,27 @@ function buildStandaloneHtmlCard(faces: CardFaceSpec[], options: CardBuildOption
           return `
             <section class="section">
               <div class="sec-head">
-                <h2>Blessings Before Lighting (${escapeHtml(nusachConfig.shortLabel)})</h2>
-                <span class="heb-label">בִּרְכוֹת הַהַדְלָקָה</span>
+                <h2>${escapeHtml(copy.blessingsHeading)} (${escapeHtml(nusachInfo.shortLabel)})</h2>
+                ${!isRtlCard ? '<span class="heb-label">בִּרְכוֹת הַהַדְלָקָה</span>' : ''}
               </div>
               ${selectedBlessings
                 .map(
                   (b, i) => `
                 <div class="prayer">
-                  <div class="prayer-meta">0${i + 1}. ${escapeHtml(b.title)} — ${
-                    b.onlyNightOne ? '1st Night Only' : 'Every Night'
-                  }</div>
-                  <p class="hebrew">${escapeHtml(b.hebrew)}</p>
-                  ${langMode === 'full' ? `<p class="translit">${escapeHtml(b.transliteration)}</p>` : ''}
-                  ${langMode !== 'hebrew' ? `<p class="english">${escapeHtml(b.english)}</p>` : ''}
+                  <div class="prayer-meta">0${i + 1}. ${escapeHtml(b.title)} — ${escapeHtml(
+                    b.nightRule
+                  )}</div>
+                  <p class="hebrew" dir="rtl">${escapeHtml(b.hebrew)}</p>
+                  ${
+                    langMode === 'full'
+                      ? `<p class="translit" dir="ltr">${escapeHtml(b.transliteration)}</p>`
+                      : ''
+                  }
+                  ${
+                    langMode !== 'hebrew' && b.translation
+                      ? `<p class="english">${escapeHtml(b.translation)}</p>`
+                      : ''
+                  }
                 </div>
               `
                 )
@@ -1110,20 +1165,20 @@ function buildStandaloneHtmlCard(faces: CardFaceSpec[], options: CardBuildOption
           return `
             <section class="section">
               <div class="sec-head">
-                <h2>Haneirot Halalu (${escapeHtml(nusachConfig.shortLabel)})</h2>
-                <span class="heb-label">הַנֵּרוֹת הַלָּלוּ</span>
+                <h2>${escapeHtml(localizedHaneirot.title)} (${escapeHtml(nusachInfo.shortLabel)})</h2>
+                ${!isRtlCard ? '<span class="heb-label">הַנֵּרוֹת הַלָּלוּ</span>' : ''}
               </div>
               <div class="prayer">
-                <div class="prayer-sub">${escapeHtml(nusachConfig.haneirotHalalu.subtitle)}</div>
-                <p class="hebrew">${escapeHtml(nusachConfig.haneirotHalalu.hebrew)}</p>
+                <div class="prayer-sub">${escapeHtml(localizedHaneirot.subtitle)}</div>
+                <p class="hebrew" dir="rtl">${escapeHtml(localizedHaneirot.hebrew)}</p>
                 ${
                   langMode === 'full'
-                    ? `<p class="translit">${escapeHtml(nusachConfig.haneirotHalalu.transliteration)}</p>`
+                    ? `<p class="translit" dir="ltr">${escapeHtml(localizedHaneirot.transliteration)}</p>`
                     : ''
                 }
                 ${
-                  langMode !== 'hebrew'
-                    ? `<p class="english">${escapeHtml(nusachConfig.haneirotHalalu.english)}</p>`
+                  langMode !== 'hebrew' && localizedHaneirot.translation
+                    ? `<p class="english">${escapeHtml(localizedHaneirot.translation)}</p>`
                     : ''
                 }
               </div>
@@ -1134,25 +1189,33 @@ function buildStandaloneHtmlCard(faces: CardFaceSpec[], options: CardBuildOption
           return `
             <section class="section">
               <div class="sec-head">
-                <h2>${escapeHtml(PSALM_30.title)}</h2>
-                <span class="heb-label">מִזְמוֹר שִׁיר חֲנֻכַּת הַבַּיִת</span>
+                <h2>${escapeHtml(localizedPsalm30.title)}</h2>
+                ${!isRtlCard ? '<span class="heb-label">מִזְמוֹר שִׁיר חֲנֻכַּת הַבַּיִת</span>' : ''}
               </div>
               <div class="prayer">
-                <div class="prayer-sub">${escapeHtml(PSALM_30.subtitle)}</div>
-                <p class="hebrew">${escapeHtml(PSALM_30.hebrew)}</p>
-                ${langMode === 'full' ? `<p class="translit">${escapeHtml(PSALM_30.transliteration)}</p>` : ''}
-                ${langMode !== 'hebrew' ? `<p class="english">${escapeHtml(PSALM_30.english)}</p>` : ''}
+                <div class="prayer-sub">${escapeHtml(localizedPsalm30.subtitle)}</div>
+                <p class="hebrew" dir="rtl">${escapeHtml(localizedPsalm30.hebrew)}</p>
+                ${
+                  langMode === 'full'
+                    ? `<p class="translit" dir="ltr">${escapeHtml(localizedPsalm30.transliteration)}</p>`
+                    : ''
+                }
+                ${
+                  langMode !== 'hebrew' && localizedPsalm30.translation
+                    ? `<p class="english">${escapeHtml(localizedPsalm30.translation)}</p>`
+                    : ''
+                }
               </div>
             </section>
           `;
         }
         if (sec === 'maoz' && selectedMaoz.length > 0) {
-          const isFullMaoz = selectedMaoz.length === MAOZ_TZUR.stanzas.length;
+          const isFullMaoz = selectedMaoz.length === localizedMaoz.stanzas.length;
           return `
             <section class="section">
               <div class="sec-head">
-                <h2>${isFullMaoz ? 'Full Maoz Tzur — All 6 Stanzas' : 'Maoz Tzur'}</h2>
-                <span class="heb-label">מָעוֹז צוּר יְשׁוּעָתִי</span>
+                <h2>${escapeHtml(isFullMaoz ? copy.maozFullHeading : copy.maozHeading)}</h2>
+                ${!isRtlCard ? '<span class="heb-label">מָעוֹז צוּר יְשׁוּעָתִי</span>' : ''}
               </div>
               <div class="${isFullMaoz ? 'maoz-grid' : ''}">
               ${selectedMaoz
@@ -1160,9 +1223,17 @@ function buildStandaloneHtmlCard(faces: CardFaceSpec[], options: CardBuildOption
                   (stanza) => `
                 <div class="prayer ${isFullMaoz ? 'maoz-compact' : ''}">
                   <div class="prayer-meta">${escapeHtml(stanza.label)}</div>
-                  <p class="hebrew">${escapeHtml(stanza.hebrew)}</p>
-                  ${langMode === 'full' ? `<p class="translit">${escapeHtml(stanza.transliteration)}</p>` : ''}
-                  ${langMode !== 'hebrew' ? `<p class="english">${escapeHtml(stanza.english)}</p>` : ''}
+                  <p class="hebrew" dir="rtl">${escapeHtml(stanza.hebrew)}</p>
+                  ${
+                    langMode === 'full'
+                      ? `<p class="translit" dir="ltr">${escapeHtml(stanza.transliteration)}</p>`
+                      : ''
+                  }
+                  ${
+                    langMode !== 'hebrew' && stanza.translation
+                      ? `<p class="english">${escapeHtml(stanza.translation)}</p>`
+                      : ''
+                  }
                 </div>
               `
                 )
@@ -1179,13 +1250,17 @@ function buildStandaloneHtmlCard(faces: CardFaceSpec[], options: CardBuildOption
       ? `
         <header>
           <p class="heb-title">סֵדֶר הַדְלָקַת נֵרוֹת חֲנֻכָּה</p>
-          <h1>Chanukah Candle Lighting Guide</h1>
-          <p class="subtitle">${escapeHtml(nusachConfig.label)} · ${escapeHtml(nusachConfig.hebrewLabel)}</p>
+          <h1>${escapeHtml(copy.cardMainTitle)}</h1>
+          <p class="subtitle">${
+            isRtlCard
+              ? escapeHtml(nusachConfig.hebrewLabel)
+              : `${escapeHtml(nusachInfo.label)} · ${escapeHtml(nusachConfig.hebrewLabel)}`
+          }</p>
         </header>
       `
       : `
         <header class="compact-head">
-          <h2>${escapeHtml(face.sideTitle || 'Chanukah Guide · Side 2')}</h2>
+          <h2>${escapeHtml(face.sideTitle || copy.side2Title)}</h2>
           <span class="heb-label">${escapeHtml(nusachConfig.hebrewLabel)}</span>
         </header>
       `;
@@ -1194,19 +1269,19 @@ function buildStandaloneHtmlCard(faces: CardFaceSpec[], options: CardBuildOption
       ? `
         <footer>
           <p class="ded">${escapeHtml(face.footerNote)}</p>
-          <p class="meta">Ohr Chanukah · ${escapeHtml(nusachConfig.label)} · Side 1 (Front)</p>
+          <p class="meta">${escapeHtml(copy.frontFooterNote)} · ${escapeHtml(
+          nusachInfo.label
+        )} · ${escapeHtml(SITE_LANGUAGES[cardLang].nativeName)}</p>
         </footer>
       `
       : `
         <footer>
           <p class="ded">${
-            dedication.trim()
-              ? escapeHtml(dedication.trim())
-              : 'Chanukah Sameach · A Little Light Dispels Much Darkness'
+            dedication.trim() ? escapeHtml(dedication.trim()) : escapeHtml(copy.backFooterNote)
           }</p>
-          <p class="meta">Ohr Chanukah · ${escapeHtml(nusachConfig.label)}${
-          face.sideId === 'back' ? ' · Side 2 (Back)' : ''
-        }</p>
+          <p class="meta">${escapeHtml(nusachInfo.label)} · ${escapeHtml(
+          SITE_LANGUAGES[cardLang].nativeName
+        )}${face.sideId === 'back' ? ` · ${escapeHtml(copy.side2Title)}` : ''}</p>
         </footer>
       `;
 
@@ -1222,11 +1297,11 @@ function buildStandaloneHtmlCard(faces: CardFaceSpec[], options: CardBuildOption
   };
 
   return `<!doctype html>
-<html lang="en">
+<html lang="${cardLang}" dir="${isRtlCard ? 'rtl' : 'ltr'}">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Chanukah Blessing Card — ${escapeHtml(nusachConfig.label)}</title>
+  <title>${escapeHtml(copy.cardMainTitle)} — ${escapeHtml(nusachInfo.label)}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=${hebrewFont.googleSpec}&${siteFont.googleSpec}&display=swap" rel="stylesheet" />
@@ -1236,7 +1311,7 @@ function buildStandaloneHtmlCard(faces: CardFaceSpec[], options: CardBuildOption
       margin: 0;
       padding: 24px;
       background: #ece7dc;
-      font-family: ${siteFont.bodyFamily};
+      font-family: ${isRtlCard ? hebrewFont.cssFamily : siteFont.bodyFamily};
       color: ${theme.inkColor};
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
@@ -1253,14 +1328,14 @@ function buildStandaloneHtmlCard(faces: CardFaceSpec[], options: CardBuildOption
     }
     .inner { border: 1px solid ${theme.borderInner}; padding: 28px 34px; }
     header { text-align: center; padding-bottom: 16px; border-bottom: 1px solid ${theme.borderInner}; margin-bottom: 20px; }
-    header.compact-head { display: flex; justify-content: space-between; align-items: baseline; text-align: left; }
-    header.compact-head h2 { font-family: ${siteFont.displayFamily}; font-size: 20px; margin: 0; color: ${theme.titleColor}; }
+    header.compact-head { display: flex; justify-content: space-between; align-items: baseline; text-align: start; }
+    header.compact-head h2 { font-family: ${isRtlCard ? hebrewFont.cssFamily : siteFont.displayFamily}; font-size: 20px; margin: 0; color: ${theme.titleColor}; }
     .heb-title { font-family: ${hebrewFont.cssFamily}; font-size: 28px; font-weight: 700; color: ${theme.accentColor}; direction: rtl; margin: 0 0 6px; }
-    h1 { font-family: ${siteFont.displayFamily}; font-size: 28px; margin: 0 0 6px; color: ${theme.titleColor}; }
+    h1 { font-family: ${isRtlCard ? hebrewFont.cssFamily : siteFont.displayFamily}; font-size: 28px; margin: 0 0 6px; color: ${theme.titleColor}; }
     .subtitle { font-size: 13px; color: ${theme.mutedColor}; margin: 0; }
     .section { margin-bottom: 20px; }
     .sec-head { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid ${theme.divider}; padding-bottom: 6px; margin-bottom: 12px; }
-    .sec-head h2 { font-family: ${siteFont.displayFamily}; font-size: 17px; margin: 0; color: ${theme.titleColor}; }
+    .sec-head h2 { font-family: ${isRtlCard ? hebrewFont.cssFamily : siteFont.displayFamily}; font-size: 17px; margin: 0; color: ${theme.titleColor}; }
     .heb-label { font-family: ${hebrewFont.cssFamily}; font-size: 18px; color: ${theme.accentColor}; direction: rtl; }
     .steps-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 18px; }
     .step { display: flex; gap: 10px; align-items: flex-start; font-size: 12px; line-height: 1.5; }
@@ -1274,7 +1349,7 @@ function buildStandaloneHtmlCard(faces: CardFaceSpec[], options: CardBuildOption
     .prayer-meta { font-size: 12px; font-weight: 700; color: ${theme.accentColor}; margin-bottom: 2px; }
     .prayer-sub { font-size: 11px; color: ${theme.mutedColor}; margin-bottom: 6px; }
     .hebrew { font-family: ${hebrewFont.cssFamily}; font-size: 21px; line-height: 1.9; direction: rtl; text-align: right; margin: 4px 0 6px; color: ${theme.inkColor}; }
-    .translit { font-size: 11.5px; font-style: italic; color: ${theme.mutedColor}; line-height: 1.55; margin: 0 0 6px; }
+    .translit { font-family: ${siteFont.bodyFamily}; font-size: 11.5px; font-style: italic; color: ${theme.mutedColor}; line-height: 1.55; margin: 0 0 6px; direction: ltr; text-align: left; }
     .english { font-size: 12.5px; line-height: 1.6; margin: 0; color: ${theme.inkColor}; }
     .maoz-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 20px; }
     .prayer.maoz-compact { padding: 6px 0; border-bottom: 1px solid ${theme.divider}; }
@@ -1282,7 +1357,7 @@ function buildStandaloneHtmlCard(faces: CardFaceSpec[], options: CardBuildOption
     .prayer.maoz-compact .translit { font-size: 10px; line-height: 1.4; margin: 0 0 4px; }
     .prayer.maoz-compact .english { font-size: 11px; line-height: 1.45; }
     footer { text-align: center; border-top: 1px solid ${theme.borderInner}; padding-top: 14px; margin-top: 14px; }
-    footer .ded { font-family: ${siteFont.displayFamily}; font-size: 14px; color: ${theme.titleColor}; margin: 0 0 4px; }
+    footer .ded { font-family: ${isRtlCard ? hebrewFont.cssFamily : siteFont.displayFamily}; font-size: 14px; color: ${theme.titleColor}; margin: 0 0 4px; }
     footer .meta { font-size: 11px; color: ${theme.mutedColor}; margin: 0; }
     @media print {
       body { padding: 0; background: #fff; }
@@ -1294,8 +1369,8 @@ function buildStandaloneHtmlCard(faces: CardFaceSpec[], options: CardBuildOption
 </head>
 <body>
   <div class="toolbar">
-    <span>${faces.length === 2 ? 'Double-Sided Card (Print Duplex: Page 1 Front · Page 2 Back)' : 'Single-Sided Chanukah Card'}</span>
-    <button class="print-btn" onclick="window.print()">Print / Save as PDF</button>
+    <span>${escapeHtml(copy.cardMainTitle)} · ${escapeHtml(SITE_LANGUAGES[cardLang].nativeName)}</span>
+    <button class="print-btn" onclick="window.print()">Print / PDF</button>
   </div>
   ${faces.map(renderFaceHtml).join('')}
 </body>
@@ -1303,77 +1378,91 @@ function buildStandaloneHtmlCard(faces: CardFaceSpec[], options: CardBuildOption
 }
 
 function buildPlainTextCard(faces: CardFaceSpec[], options: CardBuildOptions): string {
-  const { nusachConfig, langMode, maozOption, dedication } = options;
+  const { nusachConfig, cardLang, langMode, maozOption, dedication } = options;
+  const copy = getLocalizedCardCopy(cardLang);
+  const nusachInfo = getLocalizedNusachInfo(nusachConfig.id, cardLang);
+  const localizedSteps = getLocalizedLightingSteps(cardLang);
+  const localizedHaneirot = getLocalizedHaneirot(nusachConfig.id, cardLang);
+  const localizedPsalm30 = getLocalizedPsalm30(cardLang);
+  const localizedMaoz = getLocalizedMaozTzur(cardLang);
   const selectedBlessings = getSelectedBlessings(options);
-  const selectedMaoz = getSelectedMaozStanzas(maozOption);
+  const selectedMaoz = getSelectedMaozStanzas(maozOption, cardLang);
+
   const parts: string[] = [
-    `CHANUKAH CANDLE LIGHTING GUIDE — ${nusachConfig.label.toUpperCase()}`,
+    `${copy.cardMainTitle.toUpperCase()} — ${nusachInfo.label.toUpperCase()} (${SITE_LANGUAGES[cardLang].nativeName})`,
     `סֵדֶר הַדְלָקַת נֵרוֹת חֲנֻכָּה · ${nusachConfig.hebrewLabel}`,
     '',
   ];
 
   faces.forEach((face) => {
     if (faces.length === 2) {
-      parts.push(face.sideId === 'front' ? '=== SIDE 1 (FRONT) ===' : '=== SIDE 2 (BACK) ===');
+      parts.push(
+        face.sideId === 'front' ? `=== ${copy.side1Title} ===` : `=== ${copy.side2Title} ===`
+      );
       parts.push('');
     }
 
     face.sections.forEach((sec) => {
       if (sec === 'instructions') {
-        parts.push('LIGHTING INSTRUCTIONS');
-        LIGHTING_INSTRUCTIONS_STEPS.forEach((s) => parts.push(`${s.num}. ${s.title}: ${s.text}`));
+        parts.push(copy.instructionsHeading.toUpperCase());
+        localizedSteps.forEach((s) => parts.push(`${s.num}. ${s.title}: ${s.text}`));
         parts.push('');
       }
       if (sec === 'directionStrip') {
-        parts.push('Placement: Right to Left | Lighting: Left to Right (Newest First)');
+        parts.push(`${copy.placeRightToLeft} | ${copy.lightLeftToRight}`);
         parts.push('');
       }
       if (sec === 'customs') {
-        parts.push(`${nusachConfig.label} Custom: ${nusachConfig.householdRule} ${nusachConfig.lightingTimeNote}`);
+        parts.push(`${nusachInfo.label}: ${nusachInfo.householdRule} ${nusachInfo.lightingTimeNote}`);
         parts.push('');
       }
       if (sec === 'blessings' && selectedBlessings.length > 0) {
-        parts.push('BLESSINGS BEFORE LIGHTING');
+        parts.push(copy.blessingsHeading.toUpperCase());
         selectedBlessings.forEach((b, i) => {
-          parts.push(`${i + 1}. ${b.title} (${b.onlyNightOne ? '1st Night Only' : 'Every Night'})`);
+          parts.push(`${i + 1}. ${b.title} (${b.nightRule})`);
           parts.push(b.hebrew);
           if (langMode === 'full') parts.push(b.transliteration);
-          if (langMode !== 'hebrew') parts.push(b.english);
+          if (langMode !== 'hebrew' && b.translation) parts.push(b.translation);
           parts.push('');
         });
       }
       if (sec === 'haneirot') {
-        parts.push(`HANEIROT HALALU (${nusachConfig.shortLabel})`);
-        parts.push(nusachConfig.haneirotHalalu.hebrew);
-        if (langMode === 'full') parts.push(nusachConfig.haneirotHalalu.transliteration);
-        if (langMode !== 'hebrew') parts.push(nusachConfig.haneirotHalalu.english);
+        parts.push(`${localizedHaneirot.title.toUpperCase()} (${nusachInfo.shortLabel})`);
+        parts.push(localizedHaneirot.hebrew);
+        if (langMode === 'full') parts.push(localizedHaneirot.transliteration);
+        if (langMode !== 'hebrew' && localizedHaneirot.translation) {
+          parts.push(localizedHaneirot.translation);
+        }
         parts.push('');
       }
       if (sec === 'psalm30') {
-        parts.push(PSALM_30.title.toUpperCase());
-        parts.push(PSALM_30.hebrew);
-        if (langMode === 'full') parts.push(PSALM_30.transliteration);
-        if (langMode !== 'hebrew') parts.push(PSALM_30.english);
+        parts.push(localizedPsalm30.title.toUpperCase());
+        parts.push(localizedPsalm30.hebrew);
+        if (langMode === 'full') parts.push(localizedPsalm30.transliteration);
+        if (langMode !== 'hebrew' && localizedPsalm30.translation) {
+          parts.push(localizedPsalm30.translation);
+        }
         parts.push('');
       }
       if (sec === 'maoz' && selectedMaoz.length > 0) {
         parts.push(
-          selectedMaoz.length === MAOZ_TZUR.stanzas.length
-            ? 'FULL MAOZ TZUR (ALL 6 STANZAS)'
-            : 'MAOZ TZUR'
+          (selectedMaoz.length === localizedMaoz.stanzas.length
+            ? copy.maozFullHeading
+            : copy.maozHeading
+          ).toUpperCase()
         );
         selectedMaoz.forEach((stanza) => {
           parts.push(stanza.label);
           parts.push(stanza.hebrew);
           if (langMode === 'full') parts.push(stanza.transliteration);
-          if (langMode !== 'hebrew') parts.push(stanza.english);
+          if (langMode !== 'hebrew' && stanza.translation) parts.push(stanza.translation);
           parts.push('');
         });
       }
     });
   });
 
-  parts.push(dedication.trim() || 'Chanukah Sameach · חֲנֻכָּה שָׂמֵחַ');
+  parts.push(dedication.trim() || copy.backFooterNote);
   return parts.join('\n');
 }
 
@@ -1384,18 +1473,27 @@ function CardFacePreview({
   face: CardFaceSpec;
   options: CardBuildOptions;
 }) {
-  const { theme, nusachConfig, siteFont, hebrewFont, langMode, maozOption, dedication } = options;
+  const { theme, nusachConfig, cardLang, siteFont, hebrewFont, langMode, maozOption, dedication } =
+    options;
+  const copy = getLocalizedCardCopy(cardLang);
+  const nusachInfo = getLocalizedNusachInfo(nusachConfig.id, cardLang);
+  const localizedSteps = getLocalizedLightingSteps(cardLang);
+  const localizedHaneirot = getLocalizedHaneirot(nusachConfig.id, cardLang);
+  const localizedPsalm30 = getLocalizedPsalm30(cardLang);
+  const localizedMaoz = getLocalizedMaozTzur(cardLang);
+  const isRtlCard = cardLang === 'he';
   const selectedBlessings = getSelectedBlessings(options);
-  const selectedMaoz = getSelectedMaozStanzas(maozOption);
+  const selectedMaoz = getSelectedMaozStanzas(maozOption, cardLang);
 
   return (
     <div
+      dir={isRtlCard ? 'rtl' : 'ltr'}
       className={`w-full rounded-xl p-2 sm:p-3.5 shadow-sm transition-colors ${siteFont.className} ${hebrewFont.className}`}
       style={{
         backgroundColor: theme.bg,
         border: `2.5px solid ${theme.borderOuter}`,
         color: theme.inkColor,
-        fontFamily: siteFont.bodyFamily,
+        fontFamily: isRtlCard ? hebrewFont.cssFamily : siteFont.bodyFamily,
       }}
     >
       <div
@@ -1421,6 +1519,7 @@ function CardFacePreview({
             <p
               className="font-hebrew text-xl sm:text-2xl font-bold leading-relaxed"
               style={{ color: theme.accentColor }}
+              dir="rtl"
             >
               סֵדֶר הַדְלָקַת נֵרוֹת חֲנֻכָּה
             </p>
@@ -1428,11 +1527,17 @@ function CardFacePreview({
               className="font-serif text-2xl sm:text-3xl font-semibold tracking-tight mt-0.5"
               style={{ color: theme.titleColor }}
             >
-              Chanukah Candle Lighting Guide
+              {copy.cardMainTitle}
             </h4>
             <p className="text-xs sm:text-sm mt-1.5" style={{ color: theme.mutedColor }}>
-              {nusachConfig.label} ·{' '}
-              <span className="font-hebrew">{nusachConfig.hebrewLabel}</span>
+              {isRtlCard ? (
+                <span className="font-hebrew">{nusachConfig.hebrewLabel}</span>
+              ) : (
+                <>
+                  {nusachInfo.label} ·{' '}
+                  <span className="font-hebrew">{nusachConfig.hebrewLabel}</span>
+                </>
+              )}
             </p>
           </div>
         ) : (
@@ -1444,11 +1549,12 @@ function CardFacePreview({
               className="font-serif text-lg sm:text-xl font-semibold"
               style={{ color: theme.titleColor }}
             >
-              {face.sideTitle || 'Chanukah Guide · Side 2'}
+              {face.sideTitle || copy.side2Title}
             </h4>
             <span
               className="font-hebrew text-base sm:text-lg"
               style={{ color: theme.accentColor }}
+              dir="rtl"
             >
               {nusachConfig.hebrewLabel}
             </span>
@@ -1476,17 +1582,20 @@ function CardFacePreview({
                       className="font-serif text-base sm:text-lg font-semibold"
                       style={{ color: theme.titleColor }}
                     >
-                      Candle Lighting Instructions
+                      {copy.instructionsHeading}
                     </h5>
-                    <span
-                      className="font-hebrew text-sm sm:text-base"
-                      style={{ color: theme.accentColor }}
-                    >
-                      הֲלָכוֹת וְסֵדֶר הַהַדְלָקָה
-                    </span>
+                    {!isRtlCard && (
+                      <span
+                        className="font-hebrew text-sm sm:text-base"
+                        style={{ color: theme.accentColor }}
+                        dir="rtl"
+                      >
+                        הֲלָכוֹת וְסֵדֶר הַהַדְלָקָה
+                      </span>
+                    )}
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    {LIGHTING_INSTRUCTIONS_STEPS.map((step) => (
+                    {localizedSteps.map((step) => (
                       <div
                         key={step.num}
                         className="flex items-start gap-2.5 text-xs leading-relaxed"
@@ -1520,12 +1629,8 @@ function CardFacePreview({
                     border: `1px solid ${theme.divider}`,
                   }}
                 >
-                  <span style={{ color: theme.titleColor }}>
-                    ← Place Candles: Right to Left
-                  </span>
-                  <span style={{ color: theme.accentColor }}>
-                    Kindle: Left to Right (Newest First) →
-                  </span>
+                  <span style={{ color: theme.titleColor }}>{copy.placeRightToLeft}</span>
+                  <span style={{ color: theme.accentColor }}>{copy.lightLeftToRight}</span>
                 </div>
               );
             }
@@ -1540,10 +1645,8 @@ function CardFacePreview({
                     border: `1px solid ${theme.divider}`,
                   }}
                 >
-                  <strong style={{ color: theme.titleColor }}>
-                    {nusachConfig.label} Custom:
-                  </strong>{' '}
-                  {nusachConfig.householdRule} {nusachConfig.lightingTimeNote}
+                  <strong style={{ color: theme.titleColor }}>{nusachInfo.label}:</strong>{' '}
+                  {nusachInfo.householdRule} {nusachInfo.lightingTimeNote}
                 </div>
               );
             }
@@ -1559,14 +1662,17 @@ function CardFacePreview({
                       className="font-serif text-base sm:text-lg font-semibold"
                       style={{ color: theme.titleColor }}
                     >
-                      Blessings Before Lighting ({nusachConfig.shortLabel})
+                      {copy.blessingsHeading} ({nusachInfo.shortLabel})
                     </h5>
-                    <span
-                      className="font-hebrew text-sm sm:text-base"
-                      style={{ color: theme.accentColor }}
-                    >
-                      בִּרְכוֹת הַהַדְלָקָה
-                    </span>
+                    {!isRtlCard && (
+                      <span
+                        className="font-hebrew text-sm sm:text-base"
+                        style={{ color: theme.accentColor }}
+                        dir="rtl"
+                      >
+                        בִּרְכוֹת הַהַדְלָקָה
+                      </span>
+                    )}
                   </div>
                   <div className="space-y-4">
                     {selectedBlessings.map((blessing, idx) => (
@@ -1588,23 +1694,24 @@ function CardFacePreview({
                             0{idx + 1}. {blessing.title}
                           </span>
                           <span className="text-[11px]" style={{ color: theme.mutedColor }}>
-                            {blessing.onlyNightOne ? '1st Night Only' : 'Every Night'}
+                            {blessing.nightRule}
                           </span>
                         </div>
-                        <p className="font-hebrew text-lg sm:text-xl leading-[1.95] text-right">
+                        <p className="font-hebrew text-lg sm:text-xl leading-[1.95] text-right" dir="rtl">
                           {blessing.hebrew}
                         </p>
                         {langMode === 'full' && (
                           <p
-                            className="text-[11px] sm:text-xs italic leading-relaxed mt-1.5"
-                            style={{ color: theme.mutedColor }}
+                            className="text-[11px] sm:text-xs italic leading-relaxed mt-1.5 text-left"
+                            style={{ color: theme.mutedColor, fontFamily: siteFont.bodyFamily }}
+                            dir="ltr"
                           >
                             {blessing.transliteration}
                           </p>
                         )}
-                        {langMode !== 'hebrew' && (
+                        {langMode !== 'hebrew' && blessing.translation && (
                           <p className="text-xs sm:text-[13px] leading-relaxed mt-1">
-                            {blessing.english}
+                            {blessing.translation}
                           </p>
                         )}
                       </div>
@@ -1625,32 +1732,36 @@ function CardFacePreview({
                       className="font-serif text-base sm:text-lg font-semibold"
                       style={{ color: theme.titleColor }}
                     >
-                      Haneirot Halalu ({nusachConfig.shortLabel})
+                      {localizedHaneirot.title} ({nusachInfo.shortLabel})
                     </h5>
-                    <span
-                      className="font-hebrew text-sm sm:text-base"
-                      style={{ color: theme.accentColor }}
-                    >
-                      הַנֵּרוֹת הַלָּלוּ
-                    </span>
+                    {!isRtlCard && (
+                      <span
+                        className="font-hebrew text-sm sm:text-base"
+                        style={{ color: theme.accentColor }}
+                        dir="rtl"
+                      >
+                        הַנֵּרוֹת הַלָּלוּ
+                      </span>
+                    )}
                   </div>
                   <p className="text-[11px] mb-1.5" style={{ color: theme.mutedColor }}>
-                    {nusachConfig.haneirotHalalu.subtitle}
+                    {localizedHaneirot.subtitle}
                   </p>
-                  <p className="font-hebrew text-base sm:text-lg leading-[1.95] text-right">
-                    {nusachConfig.haneirotHalalu.hebrew}
+                  <p className="font-hebrew text-base sm:text-lg leading-[1.95] text-right" dir="rtl">
+                    {localizedHaneirot.hebrew}
                   </p>
                   {langMode === 'full' && (
                     <p
-                      className="text-[11px] sm:text-xs italic leading-relaxed mt-1.5"
-                      style={{ color: theme.mutedColor }}
+                      className="text-[11px] sm:text-xs italic leading-relaxed mt-1.5 text-left"
+                      style={{ color: theme.mutedColor, fontFamily: siteFont.bodyFamily }}
+                      dir="ltr"
                     >
-                      {nusachConfig.haneirotHalalu.transliteration}
+                      {localizedHaneirot.transliteration}
                     </p>
                   )}
-                  {langMode !== 'hebrew' && (
+                  {langMode !== 'hebrew' && localizedHaneirot.translation && (
                     <p className="text-xs sm:text-[13px] leading-relaxed mt-1">
-                      {nusachConfig.haneirotHalalu.english}
+                      {localizedHaneirot.translation}
                     </p>
                   )}
                 </div>
@@ -1668,32 +1779,36 @@ function CardFacePreview({
                       className="font-serif text-base sm:text-lg font-semibold"
                       style={{ color: theme.titleColor }}
                     >
-                      {PSALM_30.title}
+                      {localizedPsalm30.title}
                     </h5>
-                    <span
-                      className="font-hebrew text-sm sm:text-base"
-                      style={{ color: theme.accentColor }}
-                    >
-                      מִזְמוֹר שִׁיר חֲנֻכַּת הַבַּיִת
-                    </span>
+                    {!isRtlCard && (
+                      <span
+                        className="font-hebrew text-sm sm:text-base"
+                        style={{ color: theme.accentColor }}
+                        dir="rtl"
+                      >
+                        מִזְמוֹר שִׁיר חֲנֻכַּת הַבַּיִת
+                      </span>
+                    )}
                   </div>
                   <p className="text-[11px] mb-1.5" style={{ color: theme.mutedColor }}>
-                    {PSALM_30.subtitle}
+                    {localizedPsalm30.subtitle}
                   </p>
-                  <p className="font-hebrew text-base sm:text-lg leading-[1.95] text-right">
-                    {PSALM_30.hebrew}
+                  <p className="font-hebrew text-base sm:text-lg leading-[1.95] text-right" dir="rtl">
+                    {localizedPsalm30.hebrew}
                   </p>
                   {langMode === 'full' && (
                     <p
-                      className="text-[11px] sm:text-xs italic leading-relaxed mt-1.5"
-                      style={{ color: theme.mutedColor }}
+                      className="text-[11px] sm:text-xs italic leading-relaxed mt-1.5 text-left"
+                      style={{ color: theme.mutedColor, fontFamily: siteFont.bodyFamily }}
+                      dir="ltr"
                     >
-                      {PSALM_30.transliteration}
+                      {localizedPsalm30.transliteration}
                     </p>
                   )}
-                  {langMode !== 'hebrew' && (
+                  {langMode !== 'hebrew' && localizedPsalm30.translation && (
                     <p className="text-xs sm:text-[13px] leading-relaxed mt-1">
-                      {PSALM_30.english}
+                      {localizedPsalm30.translation}
                     </p>
                   )}
                 </div>
@@ -1701,7 +1816,7 @@ function CardFacePreview({
             }
 
             if (sec === 'maoz' && selectedMaoz.length > 0) {
-              const isFullMaoz = selectedMaoz.length === MAOZ_TZUR.stanzas.length;
+              const isFullMaoz = selectedMaoz.length === localizedMaoz.stanzas.length;
               return (
                 <div key="sec-maoz" className="mb-6">
                   <div
@@ -1712,16 +1827,17 @@ function CardFacePreview({
                       className="font-serif text-base sm:text-lg font-semibold"
                       style={{ color: theme.titleColor }}
                     >
-                      {isFullMaoz
-                        ? 'Full Maoz Tzur — All 6 Stanzas'
-                        : 'Maoz Tzur — Mighty Rock of My Salvation'}
+                      {isFullMaoz ? copy.maozFullHeading : copy.maozHeading}
                     </h5>
-                    <span
-                      className="font-hebrew text-sm sm:text-base"
-                      style={{ color: theme.accentColor }}
-                    >
-                      מָעוֹז צוּר
-                    </span>
+                    {!isRtlCard && (
+                      <span
+                        className="font-hebrew text-sm sm:text-base"
+                        style={{ color: theme.accentColor }}
+                        dir="rtl"
+                      >
+                        מָעוֹז צוּר
+                      </span>
+                    )}
                   </div>
                   <div
                     className={
@@ -1756,26 +1872,28 @@ function CardFacePreview({
                               ? 'text-[15px] sm:text-base leading-[1.85]'
                               : 'text-base sm:text-lg leading-[1.95]'
                           }`}
+                          dir="rtl"
                         >
                           {stanza.hebrew}
                         </p>
                         {langMode === 'full' && (
                           <p
-                            className={`italic leading-relaxed mt-1 ${
+                            className={`italic leading-relaxed mt-1 text-left ${
                               isFullMaoz ? 'text-[10.5px] sm:text-[11px]' : 'text-[11px] sm:text-xs'
                             }`}
-                            style={{ color: theme.mutedColor }}
+                            style={{ color: theme.mutedColor, fontFamily: siteFont.bodyFamily }}
+                            dir="ltr"
                           >
                             {stanza.transliteration}
                           </p>
                         )}
-                        {langMode !== 'hebrew' && (
+                        {langMode !== 'hebrew' && stanza.translation && (
                           <p
                             className={`leading-relaxed mt-1 ${
                               isFullMaoz ? 'text-[11.5px] sm:text-xs' : 'text-xs sm:text-[13px]'
                             }`}
                           >
-                            {stanza.english}
+                            {stanza.translation}
                           </p>
                         )}
                       </div>
@@ -1796,14 +1914,11 @@ function CardFacePreview({
         >
           {face.footerNote ? (
             <>
-              <p
-                className="text-xs font-semibold"
-                style={{ color: theme.accentColor }}
-              >
+              <p className="text-xs font-semibold" style={{ color: theme.accentColor }}>
                 {face.footerNote}
               </p>
               <p className="text-[11px] mt-1" style={{ color: theme.mutedColor }}>
-                Ohr Chanukah · {nusachConfig.label} · Side 1 (Front)
+                {copy.frontFooterNote} · {nusachInfo.label} · {SITE_LANGUAGES[cardLang].nativeName}
               </p>
             </>
           ) : (
@@ -1812,13 +1927,11 @@ function CardFacePreview({
                 className="font-serif text-sm font-medium"
                 style={{ color: theme.titleColor }}
               >
-                {dedication.trim()
-                  ? dedication.trim()
-                  : 'Chanukah Sameach · A Little Light Dispels Much Darkness'}
+                {dedication.trim() ? dedication.trim() : copy.backFooterNote}
               </p>
               <p className="text-[11px] mt-1" style={{ color: theme.mutedColor }}>
-                Ohr Chanukah · {nusachConfig.label}
-                {face.sideId === 'back' ? ' · Side 2 (Back)' : ''}
+                {nusachInfo.label} · {SITE_LANGUAGES[cardLang].nativeName}
+                {face.sideId === 'back' ? ` · ${copy.side2Title}` : ''}
               </p>
             </>
           )}
@@ -1840,11 +1953,12 @@ export function BlessingCardStudio({
   onChangeHebrewFont,
   onPreviewHebrewFont,
 }: BlessingCardStudioProps) {
-  const { t } = useLanguage();
+  const { t, lang: siteLang } = useLanguage();
   const [layoutMode, setLayoutMode] = useState<CardLayoutMode>('double');
   const [arrangement, setArrangement] = useState<DoubleSidedArrangement>('classic');
   const [previewSide, setPreviewSide] = useState<'both' | 'front' | 'back'>('both');
   const [themeId, setThemeId] = useState<CardThemeId>('archival');
+  const [cardLangOverride, setCardLangOverride] = useState<SiteLangId | null>(null);
   const [langMode, setLangMode] = useState<CardLangMode>('full');
 
   // Granular item selection toggles
@@ -1864,7 +1978,12 @@ export function BlessingCardStudio({
   const [copiedText, setCopiedText] = useState<boolean>(false);
   const [mobilePanel, setMobilePanel] = useState<'customize' | 'preview'>('customize');
 
+  const cardLang: SiteLangId = cardLangOverride ?? siteLang;
+  const cardCopy = getLocalizedCardCopy(cardLang);
+  const siteCardCopy = getLocalizedCardCopy(siteLang);
   const nusachConfig = NUSACH_CONFIGS[nusach];
+  const localizedNusach = getLocalizedNusachInfo(nusach, cardLang);
+  const previewSpecimenBlessing = getLocalizedBlessings(nusach, cardLang)[0];
   const effectiveSiteFont = SITE_FONTS[previewSiteFont ?? siteFont];
   const effectiveHebrewFont = HEBREW_FONTS[previewHebrewFont ?? hebrewFont];
   const isLivePreviewingFont = previewSiteFont !== null || previewHebrewFont !== null;
@@ -1875,6 +1994,7 @@ export function BlessingCardStudio({
 
   const cardBuildOptions: CardBuildOptions = {
     nusachConfig,
+    cardLang,
     siteFont: effectiveSiteFont,
     hebrewFont: effectiveHebrewFont,
     theme: CARD_THEMES[themeId],
@@ -1923,16 +2043,16 @@ export function BlessingCardStudio({
       return [
         {
           sideId: 'front',
-          sideTitle: 'Side 1 · Front — Blessings & Haneirot Halalu',
+          sideTitle: cardCopy.side1Title,
           showFullMasthead: true,
           showEmblem: includeEmblem,
           sections: pick(['directionStrip', 'blessings', 'haneirot']),
-          footerNote: 'Turn card over for Lighting Instructions, Customs & Songs →',
+          footerNote: cardCopy.turnOverNote,
           showDedicationFooter: false,
         },
         {
           sideId: 'back',
-          sideTitle: 'Lighting Instructions, Customs & Songs',
+          sideTitle: cardCopy.instructionsHeading,
           showFullMasthead: false,
           showEmblem: false,
           sections: pick(['instructions', 'customs', 'psalm30', 'maoz']),
@@ -1945,16 +2065,16 @@ export function BlessingCardStudio({
     return [
       {
         sideId: 'front',
-        sideTitle: 'Side 1 · Front — Instructions & Blessings',
+        sideTitle: cardCopy.side1Title,
         showFullMasthead: true,
         showEmblem: includeEmblem,
         sections: pick(['instructions', 'directionStrip', 'customs', 'blessings']),
-        footerNote: 'Turn card over for Haneirot Halalu & After-Lighting Prayers →',
+        footerNote: cardCopy.turnOverNote,
         showDedicationFooter: false,
       },
       {
         sideId: 'back',
-        sideTitle: 'After-Lighting Prayers & Hymns',
+        sideTitle: cardCopy.afterLightingLabel,
         showFullMasthead: false,
         showEmblem: false,
         sections: pick(['haneirot', 'psalm30', 'maoz']),
@@ -1992,7 +2112,7 @@ export function BlessingCardStudio({
         const suffix = face.sideId === 'single' ? '' : `-${face.sideId}`;
         triggerBlobDownload(
           blob,
-          `ohr-chanukah-card-${nusach}-${hebrewFont}${suffix}.png`
+          `ohr-chanukah-card-${nusach}-${cardLang}-${hebrewFont}${suffix}.png`
         );
         if (i < targetFaces.length - 1) {
           await new Promise((r) => setTimeout(r, 380));
@@ -2014,7 +2134,7 @@ export function BlessingCardStudio({
     const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
     triggerBlobDownload(
       blob,
-      `ohr-chanukah-card-${nusach}-${layoutMode === 'double' ? 'double-sided' : 'single'}.html`
+      `ohr-chanukah-card-${nusach}-${cardLang}-${layoutMode === 'double' ? 'double-sided' : 'single'}.html`
     );
     setExportMessage(
       layoutMode === 'double'
@@ -2181,7 +2301,7 @@ export function BlessingCardStudio({
               </p>
               <div className="grid grid-cols-2 gap-1.5 p-1 bg-[#F9F6F0] rounded-xl border border-[#E2DBD0]">
                 {NUSACH_ORDER.map((id) => {
-                  const cfg = NUSACH_CONFIGS[id];
+                  const cfgInfo = getLocalizedNusachInfo(id, siteLang);
                   const active = nusach === id;
                   return (
                     <button
@@ -2197,10 +2317,98 @@ export function BlessingCardStudio({
                           : 'text-[#44403C] hover:text-[#1C1917] hover:bg-white'
                       }`}
                     >
-                      {cfg.shortLabel}
+                      {cfgInfo.shortLabel}
                     </button>
                   );
                 })}
+              </div>
+            </div>
+
+            {/* 2b. Card Language & Text Format */}
+            <div className="pt-2 border-t border-[#EFEAE0] space-y-3">
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <p className="text-xs font-medium text-[#57534E]">
+                    {siteCardCopy.cardLangControlLabel}
+                  </p>
+                  {cardLangOverride !== null && cardLangOverride !== siteLang && (
+                    <button
+                      type="button"
+                      onClick={() => setCardLangOverride(null)}
+                      className="text-[11px] font-medium text-[#1D3B6E] hover:underline cursor-pointer"
+                    >
+                      {siteCardCopy.cardLangFollowSite} ({SITE_LANGUAGES[siteLang].shortCode})
+                    </button>
+                  )}
+                </div>
+                <div
+                  className="grid grid-cols-5 gap-1 p-1 bg-[#F9F6F0] rounded-xl border border-[#E2DBD0]"
+                  role="group"
+                  aria-label={siteCardCopy.cardLangControlLabel}
+                >
+                  {SITE_LANG_ORDER.map((lid) => {
+                    const meta = SITE_LANGUAGES[lid];
+                    const active = cardLang === lid;
+                    return (
+                      <button
+                        key={`card-lang-${lid}`}
+                        type="button"
+                        onClick={() => setCardLangOverride(lid)}
+                        aria-pressed={active}
+                        title={meta.nativeName}
+                        className={`flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-lg text-[11px] font-medium transition-colors cursor-pointer touch-manipulation ${
+                          active
+                            ? 'bg-[#1D3B6E] text-[#F9F6F0] shadow-xs'
+                            : 'text-[#44403C] hover:text-[#1C1917] hover:bg-white'
+                        }`}
+                      >
+                        <CountryFlag
+                          lang={lid}
+                          className="w-5 h-3.5 rounded-[2px] shrink-0 ring-1 ring-black/15"
+                        />
+                        <span className="leading-none">{meta.shortCode}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="mt-1.5 text-[11px] text-[#57534E]">
+                  {SITE_LANGUAGES[cardLang].nativeName} · {localizedNusach.shortLabel}
+                </p>
+              </div>
+
+              <div>
+                <p className="text-xs font-medium text-[#57534E] mb-1.5">
+                  {t.cardStudio.languagesIncluded}
+                </p>
+                <div className="space-y-1 p-1 bg-[#F9F6F0] rounded-xl border border-[#E2DBD0]">
+                  {(
+                    [
+                      { id: 'full', label: cardCopy.textStyleFull },
+                      ...(cardLang !== 'he'
+                        ? [{ id: 'bilingual' as const, label: cardCopy.textStyleBilingual }]
+                        : []),
+                      { id: 'hebrew', label: cardCopy.textStyleHebrewOnly },
+                    ] as Array<{ id: CardLangMode; label: string }>
+                  ).map((opt) => {
+                    const active =
+                      langMode === opt.id ||
+                      (cardLang === 'he' && langMode === 'bilingual' && opt.id === 'hebrew');
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setLangMode(opt.id)}
+                        className={`w-full py-1.5 px-2.5 text-xs font-medium rounded-lg text-start transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-[#1D3B6E] text-[#F9F6F0]'
+                            : 'text-[#44403C] hover:text-[#1C1917] hover:bg-white'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
 
@@ -2217,6 +2425,7 @@ export function BlessingCardStudio({
 
               {/* Instant Live Font Specimen (visible on both mobile & desktop) */}
               <div
+                dir={cardLang === 'he' ? 'rtl' : 'ltr'}
                 className={`rounded-xl p-3 border transition-colors ${
                   isLivePreviewingFont
                     ? 'border-[#B86F14] bg-[#FBF8F1]'
@@ -2231,26 +2440,29 @@ export function BlessingCardStudio({
                   className="font-serif text-sm font-semibold text-[#1D3B6E] leading-snug"
                   style={{ fontFamily: effectiveSiteFont.displayFamily }}
                 >
-                  Chanukah Candle Lighting Guide
+                  {cardCopy.cardMainTitle}
                 </p>
                 <p
                   className="font-hebrew text-base leading-[1.85] text-[#1C1917] text-right mt-1"
                   style={{ fontFamily: effectiveHebrewFont.cssFamily }}
+                  dir="rtl"
                 >
-                  בָּרוּךְ אַתָּה יְיָ... לְהַדְלִיק נֵר חֲנֻכָּה
+                  {previewSpecimenBlessing.hebrew}
                 </p>
-                <p
-                  className="text-[11px] text-[#44403C] leading-snug mt-1"
-                  style={{ fontFamily: effectiveSiteFont.bodyFamily }}
-                >
-                  Blessed are You, L-rd our G-d, King of the universe...
-                </p>
+                {previewSpecimenBlessing.translation && (
+                  <p
+                    className="text-[11px] text-[#44403C] leading-snug mt-1 line-clamp-2"
+                    style={{ fontFamily: effectiveSiteFont.bodyFamily }}
+                  >
+                    {previewSpecimenBlessing.translation}
+                  </p>
+                )}
               </div>
 
               {/* English Site & Card Font Selector */}
               <div>
                 <span className="block text-[11px] font-medium text-[#57534E] mb-1.5">
-                  English Typography (Updates site &amp; card)
+                  Typography (Updates site &amp; card)
                 </span>
                 <div
                   className="space-y-1.5"
@@ -2364,13 +2576,13 @@ export function BlessingCardStudio({
             <div className="pt-2 border-t border-[#EFEAE0]">
               <p className="text-xs font-medium text-[#57534E] mb-2">{t.cardStudio.cardStyle}</p>
               <div className="space-y-1.5">
-                {(Object.values(CARD_THEMES) as CardThemePalette[]).map((t) => {
-                  const active = themeId === t.id;
+                {(Object.values(CARD_THEMES) as CardThemePalette[]).map((themeItem) => {
+                  const active = themeId === themeItem.id;
                   return (
                     <button
-                      key={t.id}
+                      key={themeItem.id}
                       type="button"
-                      onClick={() => setThemeId(t.id)}
+                      onClick={() => setThemeId(themeItem.id)}
                       className={`w-full flex items-center gap-3 p-2 rounded-xl border text-left transition-colors cursor-pointer ${
                         active
                           ? 'border-[#1D3B6E] bg-[#F9F6F0]'
@@ -2380,49 +2592,22 @@ export function BlessingCardStudio({
                       <span
                         className="w-7 h-7 rounded-md shrink-0 border"
                         style={{
-                          backgroundColor: t.bg,
-                          borderColor: t.borderOuter,
-                          boxShadow: `inset 0 0 0 3px ${t.borderInner}`,
+                          backgroundColor: themeItem.bg,
+                          borderColor: themeItem.borderOuter,
+                          boxShadow: `inset 0 0 0 3px ${themeItem.borderInner}`,
                         }}
                       />
                       <span className="min-w-0">
                         <span className="block text-xs font-semibold text-[#1C1917]">
-                          {t.label}
+                          {themeItem.label}
                         </span>
                         <span className="block text-[11px] text-[#57534E] truncate">
-                          {t.desc}
+                          {themeItem.desc}
                         </span>
                       </span>
                     </button>
                   );
                 })}
-              </div>
-            </div>
-
-            {/* 5. Languages Included */}
-            <div className="pt-2 border-t border-[#EFEAE0]">
-              <p className="text-xs font-medium text-[#57534E] mb-2">{t.cardStudio.languagesIncluded}</p>
-              <div className="grid grid-cols-3 gap-1 p-1 bg-[#F9F6F0] rounded-xl border border-[#E2DBD0]">
-                {(
-                  [
-                    { id: 'full', label: 'All 3' },
-                    { id: 'bilingual', label: 'Heb + Eng' },
-                    { id: 'hebrew', label: 'Hebrew' },
-                  ] as const
-                ).map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => setLangMode(opt.id)}
-                    className={`py-2 px-2 text-xs font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
-                      langMode === opt.id
-                        ? 'bg-[#1D3B6E] text-[#F9F6F0]'
-                        : 'text-[#44403C] hover:text-[#1C1917] hover:bg-white'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
               </div>
             </div>
 
@@ -2688,16 +2873,15 @@ export function BlessingCardStudio({
           >
             <div className="rounded-2xl bg-[#EFEAE0] border border-[#E2DBD0] p-3.5 sm:p-6 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[#57534E]">
-                <div>
-                  <span className="font-medium text-[#1C1917]">
-                    {isLivePreviewingFont ? 'Live Font Preview' : 'Live Preview'} ·{' '}
-                    {nusachConfig.label} · {effectiveSiteFont.label} ·{' '}
-                    {effectiveHebrewFont.label}
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 font-medium text-[#1C1917]">
+                    <CountryFlag lang={cardLang} className="w-4 h-3 rounded-[2px] ring-1 ring-black/15" />
+                    {SITE_LANGUAGES[cardLang].nativeName}
                   </span>
-                  <span className="block sm:inline sm:ml-2 text-[11px]">
-                    {layoutMode === 'double'
-                      ? 'Double-Sided (2 Pages for Duplex Printing)'
-                      : 'Single-Sided Card'}
+                  <span aria-hidden="true">·</span>
+                  <span className="font-medium text-[#1C1917]">
+                    {localizedNusach.label} · {effectiveSiteFont.label} ·{' '}
+                    {effectiveHebrewFont.label}
                   </span>
                 </div>
 
@@ -2736,9 +2920,7 @@ export function BlessingCardStudio({
                   <div key={face.sideId} className="space-y-2">
                     {layoutMode === 'double' && (
                       <p className="text-xs font-semibold uppercase tracking-wider text-[#57534E]">
-                        {face.sideId === 'front'
-                          ? 'Side 1 — Front of Card'
-                          : 'Side 2 — Back of Card'}
+                        {face.sideId === 'front' ? cardCopy.side1Title : cardCopy.side2Title}
                       </p>
                     )}
                     <CardFacePreview face={face} options={cardBuildOptions} />

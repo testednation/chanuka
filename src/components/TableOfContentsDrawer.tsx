@@ -7,17 +7,24 @@ import {
   getNavigationCopy,
 } from '../data/siteNavigation';
 import {
-  CHABAD_LAWS,
   DAILY_INSIGHTS,
-  MAOZ_TZUR,
   NUSACH_CONFIGS,
   NUSACH_ORDER,
-  PSALM_30,
 } from '../data/chanukahData';
 import { CHABAD_TRACKS } from '../audio/chabadMusicEngine';
 import { YOUTUBE_CHANUKAH_TRACKS } from './ChabadMusicPlayer';
 import { COLORING_WORKSHEETS } from './ColoringWorksheetsArt';
 import { useLanguage } from '../i18n/LanguageContext';
+import {
+  getLocalizedBlessings,
+  getLocalizedCardCopy,
+  getLocalizedChabadLaws,
+  getLocalizedDailyInsight,
+  getLocalizedHaneirot,
+  getLocalizedMaozTzur,
+  getLocalizedNusachInfo,
+  getLocalizedPsalm30,
+} from '../i18n/liturgyTranslations';
 
 interface TableOfContentsDrawerProps {
   isOpen: boolean;
@@ -68,7 +75,7 @@ export function TableOfContentsDrawer({
   onSelectChapter,
   onChangeLayoutMode,
 }: TableOfContentsDrawerProps) {
-  const { lang, langMeta } = useLanguage();
+  const { t, lang, langMeta } = useLanguage();
   const copy = getNavigationCopy(lang);
   const [query, setQuery] = useState<string>('');
   const [highlightedIndex, setHighlightedIndex] = useState<number>(0);
@@ -111,8 +118,13 @@ export function TableOfContentsDrawer({
       });
     }
 
+    const cardCopy = getLocalizedCardCopy(lang);
+    const localizedLaws = getLocalizedChabadLaws(lang);
+    const localizedPsalm30 = getLocalizedPsalm30(lang);
+    const localizedMaoz = getLocalizedMaozTzur(lang);
+
     // 2. Menorah Laws & Customs
-    for (const law of CHABAD_LAWS) {
+    for (const law of localizedLaws) {
       entries.push({
         id: `law-${law.id}`,
         kind: 'content',
@@ -128,18 +140,21 @@ export function TableOfContentsDrawer({
     // 3. Siddur Blessings, Nusach Variants, Haneirot Halalu, Psalm 30, Maoz Tzur
     for (const nId of NUSACH_ORDER) {
       const cfg = NUSACH_CONFIGS[nId];
+      const nInfo = getLocalizedNusachInfo(nId, lang);
+      const nBlessings = getLocalizedBlessings(nId, lang);
+      const nHaneirot = getLocalizedHaneirot(nId, lang);
       entries.push({
         id: `nusach-${nId}`,
         kind: 'content',
         chapterId: 'siddur',
         chapterNumber: chapterNum('siddur'),
         chapterTitle: copy.chapters.siddur.shortTitle,
-        title: `${cfg.label} Blessings & Haneirot Halalu`,
-        subtitle: cfg.customSummary,
+        title: `${nInfo.label} · ${cardCopy.blessingsHeading}`,
+        subtitle: nInfo.customSummary,
         searchBlob: normalizeForSearch(
-          `${cfg.label} ${cfg.shortLabel} ${cfg.hebrewLabel} ${cfg.customSummary} ${cfg.blessings
-            .map((b) => `${b.subtitle} ${b.transliteration} ${b.hebrew}`)
-            .join(' ')} ${cfg.haneirotHalalu.hebrew} ${cfg.haneirotHalalu.transliteration}`
+          `${cfg.label} ${nInfo.label} ${nInfo.shortLabel} ${cfg.hebrewLabel} ${nInfo.customSummary} ${nBlessings
+            .map((b) => `${b.title} ${b.subtitle} ${b.transliteration} ${b.translation} ${b.hebrew}`)
+            .join(' ')} ${nHaneirot.title} ${nHaneirot.hebrew} ${nHaneirot.transliteration} ${nHaneirot.translation}`
         ),
       });
     }
@@ -150,10 +165,10 @@ export function TableOfContentsDrawer({
       chapterId: 'siddur',
       chapterNumber: chapterNum('siddur'),
       chapterTitle: copy.chapters.siddur.shortTitle,
-      title: 'Psalm 30 — Mizmor Shir Chanukat HaBayit',
-      subtitle: PSALM_30.subtitle,
+      title: cardCopy.psalm30Heading,
+      subtitle: localizedPsalm30.subtitle,
       searchBlob: normalizeForSearch(
-        `Psalm 30 Mizmor Shir Chanukat HaBayit ${PSALM_30.subtitle} ${PSALM_30.hebrew} ${PSALM_30.transliteration}`
+        `Psalm 30 Mizmor Shir Chanukat HaBayit ${cardCopy.psalm30Heading} ${localizedPsalm30.subtitle} ${localizedPsalm30.hebrew} ${localizedPsalm30.transliteration} ${localizedPsalm30.translation}`
       ),
     });
 
@@ -163,11 +178,11 @@ export function TableOfContentsDrawer({
       chapterId: 'siddur',
       chapterNumber: chapterNum('siddur'),
       chapterTitle: copy.chapters.siddur.shortTitle,
-      title: 'Full Maoz Tzur (All 6 Stanzas)',
-      subtitle: MAOZ_TZUR.subtitle,
+      title: cardCopy.maozFullHeading,
+      subtitle: localizedMaoz.subtitle,
       searchBlob: normalizeForSearch(
-        `Maoz Tzur Rock of Ages ${MAOZ_TZUR.subtitle} ${MAOZ_TZUR.stanzas
-          .map((s) => `${s.label} ${s.hebrew} ${s.transliteration}`)
+        `Maoz Tzur Rock of Ages ${cardCopy.maozFullHeading} ${localizedMaoz.subtitle} ${localizedMaoz.stanzas
+          .map((s) => `${s.label} ${s.hebrew} ${s.transliteration} ${s.translation}`)
           .join(' ')}`
       ),
     });
@@ -179,10 +194,10 @@ export function TableOfContentsDrawer({
       chapterId: 'card',
       chapterNumber: chapterNum('card'),
       chapterTitle: copy.chapters.card.shortTitle,
-      title: 'Double-Sided Printable Card & Full Maoz Tzur',
-      subtitle: 'Choose blessings, after-blessings, full 6-stanza Maoz Tzur, and export PNG/PDF/HTML',
+      title: `${cardCopy.cardMainTitle} · ${cardCopy.cardLangControlLabel}`,
+      subtitle: copy.chapters.card.subtitle,
       searchBlob: normalizeForSearch(
-        'printable blessing card double sided single sided full maoz tzur 6 stanzas download png pdf html copy text hebrew fonts dedication'
+        `printable blessing card double sided single sided full maoz tzur 6 stanzas download png pdf html copy text hebrew french spanish russian english fonts dedication ${cardCopy.cardMainTitle} ${cardCopy.cardLangControlLabel}`
       ),
     });
 
@@ -220,16 +235,18 @@ export function TableOfContentsDrawer({
 
     // 7. Eight Days of Daily Light
     for (const insight of DAILY_INSIGHTS) {
+      const loc = getLocalizedDailyInsight(insight.day, lang);
+      const dayTitle = t.daily.dayTitles[insight.day] ?? insight.title;
       entries.push({
         id: `daily-${insight.day}`,
         kind: 'content',
         chapterId: 'daily',
         chapterNumber: chapterNum('daily'),
         chapterTitle: copy.chapters.daily.shortTitle,
-        title: `Day ${insight.day}: ${insight.title}`,
-        subtitle: `${insight.hebrewDate} · ${insight.subtitle}`,
+        title: `${t.daily.dayLabel(insight.day)}: ${dayTitle}`,
+        subtitle: `${loc.hebrewDate} · ${loc.subtitle}`,
         searchBlob: normalizeForSearch(
-          `Day ${insight.day} ${insight.hebrewDate} ${insight.title} ${insight.subtitle} ${insight.source} ${insight.dailyActionTitle}`
+          `Day ${insight.day} ${t.daily.dayLabel(insight.day)} ${loc.hebrewDate} ${insight.title} ${dayTitle} ${loc.subtitle} ${insight.source} ${loc.dailyActionTitle}`
         ),
       });
     }
@@ -251,7 +268,7 @@ export function TableOfContentsDrawer({
     }
 
     return entries;
-  }, [copy]);
+  }, [copy, lang, t]);
 
   const trimmedQuery = query.trim();
   const isSearching = trimmedQuery.length > 0;

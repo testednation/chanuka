@@ -14,6 +14,7 @@ import {
   SlidersHorizontal,
   List,
   ScrollText,
+  Printer,
 } from 'lucide-react';
 import {
   CHABAD_TRACKS,
@@ -49,6 +50,16 @@ import { ContactFeedback } from './components/ContactFeedback';
 import { StyleMenu } from './components/StyleMenu';
 import { TableOfContentsDrawer } from './components/TableOfContentsDrawer';
 import { LanguageSwitcher } from './components/LanguageSwitcher';
+import {
+  ChanukahSchedulePrintView,
+  getSchedulePrintButtonLabel,
+  triggerPrintChanukahSchedule,
+} from './components/ChanukahSchedulePrintView';
+import {
+  NOTIF_PREFS_EVENT,
+  OPEN_CHANUKAH_DAY_EVENT,
+  checkAndDispatchDueNotification,
+} from './utils/dailyNotifications';
 import { useLanguage } from './i18n/LanguageContext';
 
 const STORAGE_SITE_FONT = 'ohr-chanukah-site-font';
@@ -133,6 +144,7 @@ export default function App() {
   const [activeChapter, setActiveChapter] = useState<ChapterId>('home');
   const [scrollActiveChapter, setScrollActiveChapter] = useState<ChapterId>('home');
   const [tocOpen, setTocOpen] = useState<boolean>(false);
+  const [requestedDailyDay, setRequestedDailyDay] = useState<number | null>(null);
 
   // Unified Style Menu: Theme, Typography, Hebrew Script & Reading Size with live hover preview
   const [theme, setTheme] = useState<SiteThemeId>(() => readStoredTheme());
@@ -435,6 +447,39 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
+  // Root Web Notifications scheduler for the 8 days of Chanukah (active across all chapters)
+  useEffect(() => {
+    const checkNow = () => checkAndDispatchDueNotification(lang);
+    checkNow();
+    const intervalId = window.setInterval(checkNow, 30_000);
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        checkNow();
+      }
+    };
+    window.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener(NOTIF_PREFS_EVENT, checkNow);
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener(NOTIF_PREFS_EVENT, checkNow);
+    };
+  }, [lang]);
+
+  // Navigate directly to the relevant Chanukah day when the user clicks a browser notification
+  useEffect(() => {
+    const handleOpenDay = (event: Event) => {
+      const customEvent = event as CustomEvent<{ day?: number }>;
+      const day = customEvent.detail?.day;
+      if (typeof day === 'number' && day >= 1 && day <= 8) {
+        setRequestedDailyDay(day);
+        navigateToChapter('daily');
+      }
+    };
+    window.addEventListener(OPEN_CHANUKAH_DAY_EVENT, handleOpenDay);
+    return () => window.removeEventListener(OPEN_CHANUKAH_DAY_EVENT, handleOpenDay);
+  }, [navigateToChapter]);
+
   const highlightedChapter = layoutMode === 'focused' ? activeChapter : scrollActiveChapter;
   const currentChapterIndex =
     activeChapter === 'home'
@@ -665,15 +710,25 @@ export default function App() {
                     <p className="mt-1 text-sm text-[#57534E]">{navCopy.contentsSubtitle}</p>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setStyleMenuOpen(true)}
-                    className="inline-flex items-center gap-1.5 text-xs font-medium hover:underline whitespace-nowrap cursor-pointer self-start sm:self-auto py-1"
-                    style={{ color: 'var(--theme-accent, #1D3B6E)' }}
-                  >
-                    <SlidersHorizontal className="w-3.5 h-3.5" />
-                    <span>{navCopy.styleMenuTitle}</span>
-                  </button>
+                  <div className="flex flex-wrap items-center gap-x-5 gap-y-2 self-start sm:self-auto">
+                    <button
+                      type="button"
+                      onClick={triggerPrintChanukahSchedule}
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-[#57534E] hover:text-[#1C1917] hover:underline whitespace-nowrap cursor-pointer py-1"
+                    >
+                      <Printer className="w-3.5 h-3.5" />
+                      <span>{getSchedulePrintButtonLabel(lang)}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setStyleMenuOpen(true)}
+                      className="inline-flex items-center gap-1.5 text-xs font-medium hover:underline whitespace-nowrap cursor-pointer py-1"
+                      style={{ color: 'var(--theme-accent, #1D3B6E)' }}
+                    >
+                      <SlidersHorizontal className="w-3.5 h-3.5" />
+                      <span>{navCopy.styleMenuTitle}</span>
+                    </button>
+                  </div>
                 </div>
 
                 <ol
@@ -796,7 +851,7 @@ export default function App() {
         {/* ================================================================ */}
         {(layoutMode === 'scroll' || activeChapter === 'daily') && (
           <div className="no-print">
-            <DailyInspiration />
+            <DailyInspiration requestedDay={requestedDailyDay} />
           </div>
         )}
 
@@ -912,6 +967,14 @@ export default function App() {
               className="hover:text-[#1C1917] transition-colors py-1 cursor-pointer"
             >
               {navCopy.styleMenuTitle}
+            </button>
+            <button
+              type="button"
+              onClick={triggerPrintChanukahSchedule}
+              className="inline-flex items-center gap-1.5 hover:text-[#1C1917] transition-colors py-1 whitespace-nowrap cursor-pointer"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              {getSchedulePrintButtonLabel(lang)}
             </button>
             <button
               type="button"
@@ -1063,6 +1126,8 @@ export default function App() {
           })}
         </div>
       </nav>
+      {/* Dedicated Print-Only 8-Day Chanukah Schedule & Checklist View */}
+      <ChanukahSchedulePrintView />
     </div>
   );
 }

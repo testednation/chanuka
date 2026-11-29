@@ -1,14 +1,39 @@
 import { useEffect, useState } from 'react';
-import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Bell, BellRing, Check, ChevronLeft, ChevronRight, Printer } from 'lucide-react';
 import { DAILY_INSIGHTS } from '../data/chanukahData';
 import { SafeImage } from './SafeImage';
 import { useLanguage } from '../i18n/LanguageContext';
+import { getLocalizedDailyInsight } from '../i18n/liturgyTranslations';
+import {
+  getSchedulePrintButtonLabel,
+  triggerPrintChanukahSchedule,
+} from './ChanukahSchedulePrintView';
+import { DailyNotificationPanel } from './DailyNotificationPanel';
+import {
+  NOTIFICATION_COPY,
+  NOTIF_PREFS_EVENT,
+  OPEN_CHANUKAH_DAY_EVENT,
+  getNotificationPermission,
+  loadNotificationPrefs,
+} from '../utils/dailyNotifications';
 
 const STORAGE_KEY = 'ohr_chanukah_completed_days_v1';
 
-export function DailyInspiration() {
-  const { t, langMeta } = useLanguage();
-  const [selectedDay, setSelectedDay] = useState<number>(1);
+interface DailyInspirationProps {
+  requestedDay?: number | null;
+}
+
+export function DailyInspiration({ requestedDay }: DailyInspirationProps = {}) {
+  const { t, lang, langMeta } = useLanguage();
+  const notifCopy = NOTIFICATION_COPY[lang] ?? NOTIFICATION_COPY.en;
+  const [selectedDay, setSelectedDay] = useState<number>(() =>
+    requestedDay && requestedDay >= 1 && requestedDay <= 8 ? requestedDay : 1
+  );
+  const [notifPanelOpen, setNotifPanelOpen] = useState(false);
+  const [alertsActive, setAlertsActive] = useState<boolean>(() => {
+    const prefs = loadNotificationPrefs();
+    return prefs.enabled && getNotificationPermission() === 'granted';
+  });
   const [completedDays, setCompletedDays] = useState<number[]>(() => {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -30,7 +55,34 @@ export function DailyInspiration() {
     }
   }, [completedDays]);
 
+  useEffect(() => {
+    if (requestedDay && requestedDay >= 1 && requestedDay <= 8) {
+      setSelectedDay(requestedDay);
+    }
+  }, [requestedDay]);
+
+  useEffect(() => {
+    const syncAlertState = () => {
+      const prefs = loadNotificationPrefs();
+      setAlertsActive(prefs.enabled && getNotificationPermission() === 'granted');
+    };
+    const handleOpenDay = (event: Event) => {
+      const customEvent = event as CustomEvent<{ day?: number }>;
+      const day = customEvent.detail?.day;
+      if (typeof day === 'number' && day >= 1 && day <= 8) {
+        setSelectedDay(day);
+      }
+    };
+    window.addEventListener(NOTIF_PREFS_EVENT, syncAlertState);
+    window.addEventListener(OPEN_CHANUKAH_DAY_EVENT, handleOpenDay);
+    return () => {
+      window.removeEventListener(NOTIF_PREFS_EVENT, syncAlertState);
+      window.removeEventListener(OPEN_CHANUKAH_DAY_EVENT, handleOpenDay);
+    };
+  }, []);
+
   const insight = DAILY_INSIGHTS.find((d) => d.day === selectedDay) ?? DAILY_INSIGHTS[0];
+  const localized = getLocalizedDailyInsight(insight.day, lang);
   const isCompleted = completedDays.includes(insight.day);
 
   const toggleCompleted = (day: number) => {
@@ -63,13 +115,56 @@ export function DailyInspiration() {
             </p>
           </div>
 
-          <div className="text-xs sm:text-sm text-[#57534E] tabular-nums">
-            {t.daily.actionsCompleted}{' '}
-            <strong className="font-semibold text-[#1D3B6E]">
-              {completedDays.length} {t.daily.of8}
-            </strong>
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+            <div className="text-xs sm:text-sm text-[#57534E] tabular-nums me-1">
+              {t.daily.actionsCompleted}{' '}
+              <strong className="font-semibold text-[#1D3B6E]">
+                {completedDays.length} {t.daily.of8}
+              </strong>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setNotifPanelOpen((prev) => !prev)}
+              aria-expanded={notifPanelOpen}
+              className={`inline-flex items-center justify-center gap-2 px-3.5 min-h-[40px] py-2 text-xs sm:text-sm font-medium rounded-lg border transition-colors whitespace-nowrap cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D3B6E] ${
+                alertsActive || notifPanelOpen
+                  ? 'bg-[#1D3B6E] text-[#F9F6F0] border-[#1D3B6E] hover:bg-[#13284D]'
+                  : 'bg-white text-[#1C1917] border-[#D6CEBE] hover:bg-[#EFEAE0]/70 hover:border-[#1D3B6E]/40'
+              }`}
+            >
+              {alertsActive ? (
+                <BellRing className="w-4 h-4 text-[#FDE68A] shrink-0" />
+              ) : (
+                <Bell
+                  className={`w-4 h-4 shrink-0 ${
+                    notifPanelOpen ? 'text-[#FDE68A]' : 'text-[#1D3B6E]'
+                  }`}
+                />
+              )}
+              <span>
+                {alertsActive ? notifCopy.buttonActiveLabel : notifCopy.buttonLabel}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={triggerPrintChanukahSchedule}
+              className="inline-flex items-center justify-center gap-2 px-3.5 min-h-[40px] py-2 text-xs sm:text-sm font-medium text-[#1C1917] bg-white border border-[#D6CEBE] rounded-lg hover:bg-[#EFEAE0]/70 hover:border-[#1D3B6E]/40 transition-colors whitespace-nowrap cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D3B6E]"
+            >
+              <Printer className="w-4 h-4 text-[#1D3B6E] shrink-0" />
+              <span>{getSchedulePrintButtonLabel(lang)}</span>
+            </button>
           </div>
         </div>
+
+        {/* Collapsible Browser Notification Opt-In & 8-Day Schedule Panel */}
+        {notifPanelOpen && (
+          <DailyNotificationPanel
+            selectedDay={selectedDay}
+            onClose={() => setNotifPanelOpen(false)}
+          />
+        )}
 
         {/* Horizontal 8-Day Editorial Timeline Rail (Swipeable snap strip on mobile, grid on sm+) */}
         <div
@@ -80,6 +175,7 @@ export function DailyInspiration() {
           {DAILY_INSIGHTS.map((item) => {
             const active = item.day === selectedDay;
             const done = completedDays.includes(item.day);
+            const itemLocalized = getLocalizedDailyInsight(item.day, lang);
             return (
               <button
                 key={item.day}
@@ -87,7 +183,7 @@ export function DailyInspiration() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setSelectedDay(item.day)}
-                className={`min-w-[104px] sm:min-w-0 min-h-[56px] shrink-0 snap-start px-3 py-3 rounded-xl text-left transition-colors border cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-[#1D3B6E] ${
+                className={`min-w-[104px] sm:min-w-0 min-h-[56px] shrink-0 snap-start px-3 py-3 rounded-xl text-start transition-colors border cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-[#1D3B6E] ${
                   active
                     ? 'bg-[#1D3B6E] text-[#F9F6F0] border-[#1D3B6E]'
                     : 'bg-white text-[#1C1917] border-[#E2DBD0] hover:bg-[#EFEAE0]/60'
@@ -106,7 +202,7 @@ export function DailyInspiration() {
                       className={`w-3.5 h-3.5 shrink-0 ${
                         active ? 'text-[#FDE68A]' : 'text-[#1D3B6E]'
                       }`}
-                      aria-label="Completed"
+                      aria-label={t.daily.completed}
                     />
                   )}
                 </div>
@@ -115,7 +211,7 @@ export function DailyInspiration() {
                     active ? 'text-[#F9F6F0]/90' : 'text-[#44403C]'
                   }`}
                 >
-                  {item.hebrewDate.split('·')[0].trim()}
+                  {itemLocalized.hebrewDate.split('·')[0].trim()}
                 </p>
               </button>
             );
@@ -130,7 +226,7 @@ export function DailyInspiration() {
               <div className="flex flex-wrap items-center gap-2 text-xs text-[#57534E] mb-3">
                 <span>{t.daily.dayOf8(insight.day)}</span>
                 <span aria-hidden="true">·</span>
-                <span>{insight.hebrewDate}</span>
+                <span>{localized.hebrewDate}</span>
                 <span aria-hidden="true">·</span>
                 <span>{insight.source}</span>
               </div>
@@ -138,16 +234,22 @@ export function DailyInspiration() {
                 {t.daily.dayTitles[insight.day] ?? insight.title}
               </h3>
               <p className="mt-3 text-base sm:text-lg text-[#57534E] font-serif italic">
-                {insight.subtitle}
+                {localized.subtitle}
               </p>
             </div>
 
             {/* Essay Body Prose (65-72ch comfortable measure with opening drop cap) */}
             <div className="mt-8 max-w-prose space-y-5 text-[#292524] text-base leading-[1.8]">
-              <p className="first-letter:text-5xl first-letter:font-serif first-letter:font-medium first-letter:float-left first-letter:mr-3 first-letter:mt-1 first-letter:leading-none first-letter:text-[#1D3B6E]">
-                {insight.openingParagraph}
+              <p
+                className={`first-letter:text-5xl first-letter:font-serif first-letter:font-medium first-letter:mt-1 first-letter:leading-none first-letter:text-[#1D3B6E] ${
+                  langMeta.dir === 'rtl'
+                    ? 'first-letter:float-right first-letter:ml-3'
+                    : 'first-letter:float-left first-letter:mr-3'
+                }`}
+              >
+                {localized.openingParagraph}
               </p>
-              {insight.bodyParagraphs.map((para, idx) => (
+              {localized.bodyParagraphs.map((para, idx) => (
                 <p key={idx}>{para}</p>
               ))}
             </div>
@@ -155,10 +257,10 @@ export function DailyInspiration() {
             {/* Editorial Pull Quote (Hairline top/bottom dividers, NO thick left accent bar) */}
             <blockquote className="my-10 py-7 border-y border-[#D6CEBE] max-w-2xl">
               <p className="font-serif italic text-xl sm:text-2xl text-[#1C1917] leading-relaxed">
-                “{insight.pullQuote}”
+                “{localized.pullQuote}”
               </p>
               <footer className="mt-3 text-xs tracking-wide text-[#57534E]">
-                — {insight.pullQuoteAttribution}
+                — {localized.pullQuoteAttribution}
               </footer>
             </blockquote>
 
@@ -206,12 +308,12 @@ export function DailyInspiration() {
                   {t.daily.dayActionKicker(insight.day)}
                 </p>
                 <h4 className="text-lg font-serif font-medium text-[#1C1917]">
-                  {insight.dailyActionTitle}
+                  {localized.dailyActionTitle}
                 </h4>
               </div>
 
               <p className="text-sm text-[#44403C] leading-relaxed">
-                {insight.dailyActionDescription}
+                {localized.dailyActionDescription}
               </p>
 
               <button

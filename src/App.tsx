@@ -9,6 +9,7 @@ import {
   BookOpen,
   Palette,
   Mail,
+  Download,
 } from 'lucide-react';
 import {
   CHABAD_TRACKS,
@@ -429,6 +430,14 @@ export default function App() {
             </a>
             <a href="#contact" className="hover:text-[#1C1917] transition-colors py-1">
               Contact
+            </a>
+            <a
+              href="/ohr-chanukah-app.zip"
+              download="ohr-chanukah-app.zip"
+              className="inline-flex items-center gap-1.5 text-[#1D3B6E] hover:underline py-1 whitespace-nowrap"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Download App (.zip)
             </a>
           </div>
         </div>

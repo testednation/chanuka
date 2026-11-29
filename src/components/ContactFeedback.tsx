@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Mail, Send, Check, Copy } from 'lucide-react';
+import { Mail, Send, Check, Copy, Download } from 'lucide-react';
 
 const RECIPIENT_EMAIL = 'ishapacha770@gmail.com';
 
@@ -20,6 +20,36 @@ export function ContactFeedback() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [copiedMessage, setCopiedMessage] = useState(false);
+  const [downloadingZip, setDownloadingZip] = useState(false);
+  const [zipStatus, setZipStatus] = useState<string | null>(null);
+
+  const handleDownloadAppZip = async () => {
+    setDownloadingZip(true);
+    setZipStatus(null);
+    try {
+      const response = await fetch('/ohr-chanukah-app.zip');
+      if (!response.ok) throw new Error('ZIP unavailable');
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'ohr-chanukah-app.zip';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.setTimeout(() => URL.revokeObjectURL(url), 1600);
+      setZipStatus('Downloaded ohr-chanukah-app.zip (ready for Vercel).');
+    } catch {
+      const fallback = document.createElement('a');
+      fallback.href = '/ohr-chanukah-app.zip';
+      fallback.download = 'ohr-chanukah-app.zip';
+      document.body.appendChild(fallback);
+      fallback.click();
+      document.body.removeChild(fallback);
+    } finally {
+      setDownloadingZip(false);
+    }
+  };
 
   const buildMailtoHref = () => {
     const subject = encodeURIComponent(`[Ohr Chanukah · ${topic}] From ${name.trim() || 'A Visitor'}`);
@@ -141,6 +171,27 @@ export function ContactFeedback() {
                 Submitting the form opens your email app pre-addressed to {RECIPIENT_EMAIL}, or
                 you can copy your formatted note in one click.
               </p>
+            </div>
+
+            <div className="pt-6 border-t border-[#E2DBD0] space-y-3">
+              <p className="text-xs font-medium text-[#57534E]">
+                Download &amp; Self-Host (Vercel-Ready)
+              </p>
+              <button
+                type="button"
+                onClick={handleDownloadAppZip}
+                disabled={downloadingZip}
+                className="inline-flex items-center justify-center gap-2 px-4 min-h-[44px] py-2.5 rounded-xl sm:rounded-lg bg-white border border-[#D6CEBE] text-sm font-medium text-[#1C1917] hover:bg-[#EFEAE0] disabled:opacity-60 transition-colors cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D3B6E]"
+              >
+                <Download className="w-4 h-4 text-[#1D3B6E]" />
+                {downloadingZip ? 'Preparing ZIP...' : 'Download App as ZIP'}
+              </button>
+              <p className="text-xs text-[#57534E] leading-relaxed">
+                Exports the complete source code, artwork, and <code className="text-[#1C1917]">vercel.json</code> ready to upload to GitHub or deploy directly on Vercel.
+              </p>
+              {zipStatus && (
+                <p className="text-xs font-medium text-[#1D3B6E]">{zipStatus}</p>
+              )}
             </div>
           </div>
 

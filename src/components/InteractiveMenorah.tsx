@@ -13,6 +13,9 @@ import {
 } from 'lucide-react';
 import {
   CHABAD_LAWS,
+  HEBREW_FONTS,
+  HEBREW_FONT_ORDER,
+  HebrewFontId,
   MAOZ_TZUR,
   NUSACH_CONFIGS,
   NUSACH_ORDER,
@@ -53,6 +56,7 @@ export function InteractiveMenorah({
 }: InteractiveMenorahProps) {
   const [night, setNight] = useState<number>(1);
   const [nusach, setNusach] = useState<NusachId>('chabad');
+  const [hebrewFont, setHebrewFont] = useState<HebrewFontId>('frank');
   const [shamashLit, setShamashLit] = useState<boolean>(false);
   const [litSlots, setLitSlots] = useState<number[]>([]);
   const [firstTimeThisYear, setFirstTimeThisYear] = useState<boolean>(false);
@@ -159,10 +163,12 @@ export function InteractiveMenorah({
   const totalFlamesLit = (shamashLit ? 1 : 0) + litSlots.length;
   const ambientGlowOpacity = Math.min(0.45, totalFlamesLit * 0.05);
 
+  const activeHebrewFont = HEBREW_FONTS[hebrewFont];
+
   return (
     <section
       id="candle-guide"
-      className="py-16 lg:py-24 border-t border-[#E2DBD0] print:py-0 print:border-0"
+      className={`py-16 lg:py-24 border-t border-[#E2DBD0] print:py-0 print:border-0 ${activeHebrewFont.className}`}
       aria-labelledby="candle-guide-heading"
     >
       <div className="max-w-7xl mx-auto px-6 lg:px-8 print:max-w-none print:px-0">
@@ -1189,6 +1195,40 @@ export function InteractiveMenorah({
             </div>
           </div>
 
+          {/* Hebrew Font Switcher Bar for Siddur Text & Card */}
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-xl bg-white border border-[#E2DBD0]">
+            <div className="flex items-center gap-2 text-xs text-[#57534E]">
+              <span className="font-medium text-[#1C1917]">Hebrew Font:</span>
+              <span>Applies to all blessings, prayers &amp; downloadable card</span>
+            </div>
+            <div
+              className="inline-flex flex-wrap items-center gap-1 p-1 bg-[#F9F6F0] rounded-lg border border-[#E2DBD0]"
+              role="group"
+              aria-label="Choose Hebrew typeface"
+            >
+              {HEBREW_FONT_ORDER.map((fid) => {
+                const fontOpt = HEBREW_FONTS[fid];
+                const active = hebrewFont === fid;
+                return (
+                  <button
+                    key={`siddur-font-${fid}`}
+                    type="button"
+                    onClick={() => setHebrewFont(fid)}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                      active
+                        ? 'bg-[#1D3B6E] text-[#F9F6F0]'
+                        : 'text-[#44403C] hover:text-[#1C1917] hover:bg-white'
+                    }`}
+                    aria-pressed={active}
+                  >
+                    <span>{fontOpt.label}</span>
+                    <span className={`font-hebrew text-sm ${fontOpt.className}`}>אב</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           {/* Active Nusach Highlight Strip */}
           <div className="mb-8 p-5 rounded-2xl bg-[#EFEAE0]/70 border border-[#E2DBD0] grid grid-cols-1 md:grid-cols-3 gap-5 text-xs sm:text-sm">
             <div>
@@ -1432,7 +1472,12 @@ export function InteractiveMenorah({
         </div>
 
         {/* Printable & Downloadable Blessing Card Generator */}
-        <BlessingCardStudio nusach={nusach} onChangeNusach={setNusach} />
+        <BlessingCardStudio
+          nusach={nusach}
+          onChangeNusach={setNusach}
+          hebrewFont={hebrewFont}
+          onChangeHebrewFont={setHebrewFont}
+        />
       </div>
     </section>
   );

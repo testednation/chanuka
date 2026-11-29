@@ -1,5 +1,67 @@
 export type NusachId = 'chabad' | 'ashkenaz' | 'sephardi' | 'yemenite';
 
+export type HebrewFontId = 'frank' | 'david' | 'bellefair' | 'rashi' | 'heebo';
+
+export interface HebrewFontOption {
+  id: HebrewFontId;
+  label: string;
+  styleNote: string;
+  className: string;
+  canvasFamily: string;
+  cssFamily: string;
+  googleSpec: string;
+}
+
+export const HEBREW_FONTS: Record<HebrewFontId, HebrewFontOption> = {
+  frank: {
+    id: 'frank',
+    label: 'Frank Ruhl',
+    styleNote: 'Classic Siddur',
+    className: 'heb-font-frank',
+    canvasFamily: '"Frank Ruhl Libre", Georgia, serif',
+    cssFamily: '"Frank Ruhl Libre", Georgia, serif',
+    googleSpec: 'Frank+Ruhl+Libre:wght@400;500;700',
+  },
+  david: {
+    id: 'david',
+    label: 'David Libre',
+    styleNote: 'Traditional Chumash',
+    className: 'heb-font-david',
+    canvasFamily: '"David Libre", Georgia, serif',
+    cssFamily: '"David Libre", Georgia, serif',
+    googleSpec: 'David+Libre:wght@400;500;700',
+  },
+  bellefair: {
+    id: 'bellefair',
+    label: 'Bellefair',
+    styleNote: 'Ceremonial Serif',
+    className: 'heb-font-bellefair',
+    canvasFamily: '"Bellefair", Georgia, serif',
+    cssFamily: '"Bellefair", Georgia, serif',
+    googleSpec: 'Bellefair',
+  },
+  rashi: {
+    id: 'rashi',
+    label: 'Rashi Script',
+    styleNote: 'Heritage Commentary',
+    className: 'heb-font-rashi',
+    canvasFamily: '"Noto Rashi Hebrew", Georgia, serif',
+    cssFamily: '"Noto Rashi Hebrew", Georgia, serif',
+    googleSpec: 'Noto+Rashi+Hebrew:wght@400;500;700',
+  },
+  heebo: {
+    id: 'heebo',
+    label: 'Heebo',
+    styleNote: 'Modern Clean',
+    className: 'heb-font-heebo',
+    canvasFamily: '"Heebo", system-ui, sans-serif',
+    cssFamily: '"Heebo", system-ui, sans-serif',
+    googleSpec: 'Heebo:wght@400;500;700',
+  },
+};
+
+export const HEBREW_FONT_ORDER: HebrewFontId[] = ['frank', 'david', 'bellefair', 'rashi', 'heebo'];
+
 export interface Blessing {
   id: string;
   title: string;

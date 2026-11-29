@@ -29,8 +29,28 @@
   }
 
   .font-hebrew {
-    font-family: var(--font-hebrew);
+    font-family: var(--active-hebrew-font, var(--font-hebrew));
     direction: rtl;
+  }
+
+  .heb-font-frank {
+    --active-hebrew-font: "Frank Ruhl Libre", Georgia, serif;
+  }
+
+  .heb-font-david {
+    --active-hebrew-font: "David Libre", Georgia, serif;
+  }
+
+  .heb-font-bellefair {
+    --active-hebrew-font: "Bellefair", Georgia, serif;
+  }
+
+  .heb-font-rashi {
+    --active-hebrew-font: "Noto Rashi Hebrew", Georgia, serif;
+  }
+
+  .heb-font-heebo {
+    --active-hebrew-font: "Heebo", system-ui, sans-serif;
   }
 }
 
@@ -141,5 +161,16 @@
     width: 100%;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
+  }
+
+  .print-blessing-card .print-card-page {
+    break-after: page;
+    page-break-after: always;
+    page-break-inside: avoid;
+  }
+
+  .print-blessing-card .print-card-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
   }
 }

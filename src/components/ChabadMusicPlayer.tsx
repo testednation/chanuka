@@ -345,23 +345,23 @@ export function ChabadMusicPlayer({
   return (
     <section
       id="chabad-music"
-      className="py-16 lg:py-24 border-t border-[#E2DBD0] bg-[#EFEAE0]/50"
+      className="py-12 sm:py-16 lg:py-24 scroll-mt-4 md:scroll-mt-16 border-t border-[#E2DBD0] bg-[#EFEAE0]/50"
       aria-labelledby="music-heading"
     >
-      <div className="max-w-7xl mx-auto px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header + Source Mode Switcher */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8 sm:mb-10">
           <div className="max-w-2xl">
-            <p className="text-xs font-medium tracking-widest uppercase text-[#57534E] mb-3">
+            <p className="text-[11px] sm:text-xs font-medium tracking-widest uppercase text-[#57534E] mb-2.5 sm:mb-3">
               Chabad · Yeshivish Classics · Chanukah Upmix · SoundCloud
             </p>
             <h2
               id="music-heading"
-              className="text-3xl lg:text-4xl font-serif font-medium text-[#1C1917] tracking-tight"
+              className="text-2xl sm:text-3xl lg:text-4xl font-serif font-medium text-[#1C1917] tracking-tight"
             >
               Chabad, Yeshivish & Chanukah Music
             </h2>
-            <p className="mt-3 text-[#57534E] leading-relaxed">
+            <p className="mt-2.5 sm:mt-3 text-sm sm:text-base text-[#57534E] leading-relaxed">
               Stream the Chanukah Upmix, beloved Yeshivish songs (Shira Choir, Yeshiva Boys Choir,
               Miami Boys Choir, Shmueli Ungar, Baruch Levine, Lipa), authentic Chabad niggunim,
               SoundCloud sets, and 5+ minute offline instrumental suites.
@@ -370,7 +370,7 @@ export function ChabadMusicPlayer({
 
           {/* Segmented Source Switcher */}
           <div
-            className="inline-flex flex-wrap items-center p-1 bg-white rounded-xl border border-[#E2DBD0] self-start lg:self-auto gap-1"
+            className="grid grid-cols-3 sm:inline-flex items-center p-1 bg-white rounded-xl border border-[#E2DBD0] w-full sm:w-auto gap-1"
             role="tablist"
             aria-label="Choose music source"
           >
@@ -382,14 +382,15 @@ export function ChabadMusicPlayer({
                 if (isPlaying) onPauseSynth();
                 setMusicSource('youtube');
               }}
-              className={`inline-flex items-center gap-2 px-3.5 py-2.5 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+              className={`inline-flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-3.5 min-h-[44px] sm:min-h-0 py-2.5 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer touch-manipulation ${
                 musicSource === 'youtube'
                   ? 'bg-[#1D3B6E] text-[#F9F6F0]'
                   : 'text-[#57534E] hover:text-[#1C1917]'
               }`}
             >
-              <Radio className="w-4 h-4" />
-              YouTube Upmix
+              <Radio className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+              <span className="sm:hidden">YouTube</span>
+              <span className="hidden sm:inline">YouTube Upmix</span>
             </button>
             <button
               type="button"
@@ -399,28 +400,30 @@ export function ChabadMusicPlayer({
                 if (isPlaying) onPauseSynth();
                 setMusicSource('soundcloud');
               }}
-              className={`inline-flex items-center gap-2 px-3.5 py-2.5 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+              className={`inline-flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-3.5 min-h-[44px] sm:min-h-0 py-2.5 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer touch-manipulation ${
                 musicSource === 'soundcloud'
                   ? 'bg-[#1D3B6E] text-[#F9F6F0]'
                   : 'text-[#57534E] hover:text-[#1C1917]'
               }`}
             >
-              <ListMusic className="w-4 h-4" />
-              SoundCloud Set
+              <ListMusic className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+              <span className="sm:hidden">SoundCloud</span>
+              <span className="hidden sm:inline">SoundCloud Set</span>
             </button>
             <button
               type="button"
               role="tab"
               aria-selected={musicSource === 'instrumental'}
               onClick={() => setMusicSource('instrumental')}
-              className={`inline-flex items-center gap-2 px-3.5 py-2.5 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+              className={`inline-flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-3.5 min-h-[44px] sm:min-h-0 py-2.5 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer touch-manipulation ${
                 musicSource === 'instrumental'
                   ? 'bg-[#1D3B6E] text-[#F9F6F0]'
                   : 'text-[#57534E] hover:text-[#1C1917]'
               }`}
             >
-              <Disc3 className="w-4 h-4" />
-              5+ Min Instrumentals
+              <Disc3 className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+              <span className="sm:hidden">5+ Min</span>
+              <span className="hidden sm:inline">5+ Min Instrumentals</span>
             </button>
           </div>
         </div>
@@ -480,12 +483,12 @@ export function ChabadMusicPlayer({
                 </div>
 
                 {/* Previous / Next Track Controls */}
-                <div className="pt-4 border-t border-[#EFEAE0] flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-2">
+                <div className="pt-4 border-t border-[#EFEAE0] flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3">
+                  <div className="grid grid-cols-2 sm:flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => handleSelectYtOffset(-1)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-lg border border-[#D6CEBE] text-[#1C1917] hover:bg-[#F9F6F0] transition-colors cursor-pointer"
+                      className="inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[44px] sm:min-h-0 py-2 text-xs font-medium rounded-xl sm:rounded-lg border border-[#D6CEBE] text-[#1C1917] hover:bg-[#F9F6F0] transition-colors cursor-pointer touch-manipulation"
                     >
                       <SkipBack className="w-3.5 h-3.5" />
                       Previous
@@ -493,7 +496,7 @@ export function ChabadMusicPlayer({
                     <button
                       type="button"
                       onClick={() => handleSelectYtOffset(1)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-lg bg-[#1D3B6E] text-[#F9F6F0] hover:bg-[#13284D] transition-colors cursor-pointer"
+                      className="inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[44px] sm:min-h-0 py-2 text-xs font-medium rounded-xl sm:rounded-lg bg-[#1D3B6E] text-[#F9F6F0] hover:bg-[#13284D] transition-colors cursor-pointer touch-manipulation"
                     >
                       Next Track
                       <SkipForward className="w-3.5 h-3.5" />
@@ -503,7 +506,7 @@ export function ChabadMusicPlayer({
                   <button
                     type="button"
                     onClick={() => setMusicSource('instrumental')}
-                    className="text-xs font-medium text-[#57534E] hover:text-[#1D3B6E] transition-colors cursor-pointer"
+                    className="text-xs font-medium text-[#57534E] hover:text-[#1D3B6E] transition-colors cursor-pointer py-1 text-left sm:text-right"
                   >
                     Switch to offline 5+ min instrumentals
                   </button>
@@ -513,7 +516,7 @@ export function ChabadMusicPlayer({
 
             {/* Right Column: Verified YouTube Chabad, Yeshivish & Chanukah Upmix Playlist (5 cols) */}
             <div className="lg:col-span-5 bg-white rounded-2xl border border-[#E2DBD0] flex flex-col overflow-hidden">
-              <div className="px-5 py-4 border-b border-[#E2DBD0] space-y-3">
+              <div className="px-4 sm:px-5 py-4 border-b border-[#E2DBD0] space-y-3">
                 <div className="flex items-center justify-between">
                   <div>
                     <h3 className="text-lg font-serif font-medium text-[#1C1917]">
@@ -553,7 +556,7 @@ export function ChabadMusicPlayer({
                           handleSelectYt(nextList[0]);
                         }
                       }}
-                      className={`py-1.5 px-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                      className={`min-h-[40px] sm:min-h-0 py-1.5 px-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer touch-manipulation ${
                         ytStyleFilter === tab.id
                           ? 'bg-[#1D3B6E] text-[#F9F6F0]'
                           : 'text-[#57534E] hover:text-[#1C1917]'
@@ -565,7 +568,7 @@ export function ChabadMusicPlayer({
                 </div>
               </div>
 
-              <ul className="divide-y divide-[#EFEAE0] flex-1 max-h-[500px] overflow-y-auto">
+              <ul className="divide-y divide-[#EFEAE0] flex-1 max-h-[380px] lg:max-h-[500px] overflow-y-auto">
                 {filteredYtTracks.map((track, idx) => {
                   const active = track.id === selectedYtTrack.id;
                   const num = idx + 1 < 10 ? `0${idx + 1}` : `${idx + 1}`;
@@ -574,7 +577,7 @@ export function ChabadMusicPlayer({
                       <button
                         type="button"
                         onClick={() => handleSelectYt(track)}
-                        className={`w-full text-left px-5 py-3.5 flex items-center justify-between gap-3 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#1D3B6E] ${
+                        className={`w-full text-left px-4 sm:px-5 min-h-[60px] py-3 flex items-center justify-between gap-3 transition-colors cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#1D3B6E] ${
                           active ? 'bg-[#F9F6F0]' : 'hover:bg-[#F9F6F0]/60'
                         }`}
                       >
@@ -641,16 +644,15 @@ export function ChabadMusicPlayer({
               </a>
             </div>
 
-            <div className="p-4 sm:p-6">
+            <div className="p-3 sm:p-6">
               <iframe
                 title={`${SOUNDCLOUD_CHANUKA_SET.title} by ${SOUNDCLOUD_CHANUKA_SET.artist}`}
                 width="100%"
-                height="480"
                 scrolling="no"
                 frameBorder="no"
                 allow="autoplay; encrypted-media"
                 src={SOUNDCLOUD_CHANUKA_SET.embedUrl}
-                className="w-full rounded-xl border border-[#EFEAE0]"
+                className="w-full h-[380px] sm:h-[480px] rounded-xl border border-[#EFEAE0]"
               />
             </div>
           </div>
@@ -737,7 +739,7 @@ export function ChabadMusicPlayer({
                       type="button"
                       onClick={onPrev}
                       aria-label="Previous melody"
-                      className="w-10 h-10 rounded-full border border-[#E2DBD0] flex items-center justify-center text-[#1C1917] hover:bg-[#F9F6F0] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1D3B6E]"
+                      className="w-11 h-11 sm:w-10 sm:h-10 rounded-full border border-[#E2DBD0] flex items-center justify-center text-[#1C1917] hover:bg-[#F9F6F0] transition-colors cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-[#1D3B6E]"
                     >
                       <SkipBack className="w-4 h-4" />
                     </button>
@@ -745,7 +747,7 @@ export function ChabadMusicPlayer({
                       type="button"
                       onClick={onTogglePlay}
                       aria-label={isPlaying ? 'Pause melody' : 'Play melody'}
-                      className="inline-flex items-center gap-2 px-5 h-11 rounded-full bg-[#1D3B6E] text-[#F9F6F0] hover:bg-[#13284D] text-sm font-medium transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D3B6E]"
+                      className="inline-flex items-center gap-2 px-5 h-12 sm:h-11 rounded-full bg-[#1D3B6E] text-[#F9F6F0] hover:bg-[#13284D] text-sm font-medium transition-colors whitespace-nowrap cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D3B6E]"
                     >
                       {isPlaying ? (
                         <>
@@ -763,7 +765,7 @@ export function ChabadMusicPlayer({
                       type="button"
                       onClick={onNext}
                       aria-label="Next melody"
-                      className="w-10 h-10 rounded-full border border-[#E2DBD0] flex items-center justify-center text-[#1C1917] hover:bg-[#F9F6F0] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1D3B6E]"
+                      className="w-11 h-11 sm:w-10 sm:h-10 rounded-full border border-[#E2DBD0] flex items-center justify-center text-[#1C1917] hover:bg-[#F9F6F0] transition-colors cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-[#1D3B6E]"
                     >
                       <SkipForward className="w-4 h-4" />
                     </button>
@@ -775,7 +777,7 @@ export function ChabadMusicPlayer({
                       type="button"
                       onClick={() => onChangeVolume(volume > 0 ? 0 : 0.72)}
                       aria-label={volume === 0 ? 'Unmute audio' : 'Mute audio'}
-                      className="p-2 text-[#57534E] hover:text-[#1C1917] cursor-pointer"
+                      className="min-w-[40px] min-h-[40px] flex items-center justify-center p-2 text-[#57534E] hover:text-[#1C1917] cursor-pointer touch-manipulation"
                     >
                       {volume === 0 ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
                     </button>
@@ -786,7 +788,7 @@ export function ChabadMusicPlayer({
                       value={Math.round(volume * 100)}
                       onChange={(e) => onChangeVolume(Number(e.target.value) / 100)}
                       aria-label="Volume"
-                      className="w-24 h-1.5 bg-[#EFEAE0] rounded-lg appearance-none cursor-pointer accent-[#1D3B6E]"
+                      className="w-24 h-2 sm:h-1.5 bg-[#EFEAE0] rounded-lg appearance-none cursor-pointer accent-[#1D3B6E]"
                     />
                   </div>
                 </div>

@@ -85,24 +85,24 @@ export function ContactFeedback() {
   return (
     <section
       id="contact"
-      className="py-16 lg:py-24 border-t border-[#E2DBD0] bg-[#F9F6F0] no-print"
+      className="py-12 sm:py-16 lg:py-24 scroll-mt-4 md:scroll-mt-16 border-t border-[#E2DBD0] bg-[#F9F6F0] no-print"
       aria-labelledby="contact-heading"
     >
-      <div className="max-w-7xl mx-auto px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
           {/* Left Column: Editorial Contact Details */}
           <div className="lg:col-span-5 space-y-6">
             <div>
-              <p className="text-xs font-medium tracking-widest uppercase text-[#57534E] mb-3">
+              <p className="text-[11px] sm:text-xs font-medium tracking-widest uppercase text-[#57534E] mb-2.5 sm:mb-3">
                 Contact & Feedback
               </p>
               <h2
                 id="contact-heading"
-                className="text-3xl lg:text-4xl font-serif font-medium text-[#1C1917] tracking-tight"
+                className="text-2xl sm:text-3xl lg:text-4xl font-serif font-medium text-[#1C1917] tracking-tight"
               >
                 Share Feedback or Request a Song
               </h2>
-              <p className="mt-3 text-[#57534E] leading-relaxed">
+              <p className="mt-2.5 sm:mt-3 text-sm sm:text-base text-[#57534E] leading-relaxed">
                 Have a favorite Chabad niggun you would like added, a coloring worksheet idea for
                 your Hebrew school class, or a question about lighting the Menorah? Write to us
                 directly.
@@ -114,7 +114,7 @@ export function ContactFeedback() {
               <div className="flex flex-wrap items-center gap-3">
                 <a
                   href={`mailto:${RECIPIENT_EMAIL}`}
-                  className="inline-flex items-center gap-2 text-base font-medium text-[#1D3B6E] hover:underline"
+                  className="inline-flex items-center gap-2 text-sm sm:text-base font-medium text-[#1D3B6E] hover:underline break-all"
                 >
                   <Mail className="w-4 h-4 shrink-0" />
                   {RECIPIENT_EMAIL}
@@ -122,7 +122,7 @@ export function ContactFeedback() {
                 <button
                   type="button"
                   onClick={handleCopyEmail}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#44403C] bg-[#EFEAE0] hover:bg-[#E2DBD0] rounded-md transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 min-h-[40px] sm:min-h-0 py-1.5 text-xs font-medium text-[#44403C] bg-[#EFEAE0] hover:bg-[#E2DBD0] rounded-lg sm:rounded-md transition-colors cursor-pointer touch-manipulation"
                 >
                   {copiedEmail ? (
                     <>
@@ -145,7 +145,7 @@ export function ContactFeedback() {
           </div>
 
           {/* Right Column: Interactive Feedback Form */}
-          <div className="lg:col-span-7 bg-white rounded-2xl border border-[#E2DBD0] p-6 sm:p-8">
+          <div className="lg:col-span-7 bg-white rounded-2xl border border-[#E2DBD0] p-5 sm:p-8">
             {submitted ? (
               <div className="space-y-5 py-4">
                 <div className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-[#1D3B6E] text-[#F9F6F0]">
@@ -211,7 +211,7 @@ export function ContactFeedback() {
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="e.g. Mendel Cohen"
-                      className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#D6CEBE] bg-[#F9F6F0]/40 text-[#1C1917] placeholder:text-[#A8A29E] focus:outline-none focus:border-[#1D3B6E] focus:ring-1 focus:ring-[#1D3B6E]"
+                      className="w-full px-3.5 min-h-[48px] sm:min-h-0 py-2.5 text-base sm:text-sm rounded-lg border border-[#D6CEBE] bg-[#F9F6F0]/40 text-[#1C1917] placeholder:text-[#A8A29E] focus:outline-none focus:border-[#1D3B6E] focus:ring-1 focus:ring-[#1D3B6E]"
                     />
                   </div>
                   <div>
@@ -227,7 +227,7 @@ export function ContactFeedback() {
                       value={senderEmail}
                       onChange={(e) => setSenderEmail(e.target.value)}
                       placeholder="you@example.com"
-                      className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#D6CEBE] bg-[#F9F6F0]/40 text-[#1C1917] placeholder:text-[#A8A29E] focus:outline-none focus:border-[#1D3B6E] focus:ring-1 focus:ring-[#1D3B6E]"
+                      className="w-full px-3.5 min-h-[48px] sm:min-h-0 py-2.5 text-base sm:text-sm rounded-lg border border-[#D6CEBE] bg-[#F9F6F0]/40 text-[#1C1917] placeholder:text-[#A8A29E] focus:outline-none focus:border-[#1D3B6E] focus:ring-1 focus:ring-[#1D3B6E]"
                     />
                   </div>
                 </div>
@@ -243,7 +243,7 @@ export function ContactFeedback() {
                     id="contact-topic"
                     value={topic}
                     onChange={(e) => setTopic(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#D6CEBE] bg-[#F9F6F0]/40 text-[#1C1917] focus:outline-none focus:border-[#1D3B6E] focus:ring-1 focus:ring-[#1D3B6E]"
+                    className="w-full px-3.5 min-h-[48px] sm:min-h-0 py-2.5 text-base sm:text-sm rounded-lg border border-[#D6CEBE] bg-[#F9F6F0]/40 text-[#1C1917] focus:outline-none focus:border-[#1D3B6E] focus:ring-1 focus:ring-[#1D3B6E]"
                   >
                     {FEEDBACK_TOPICS.map((t) => (
                       <option key={t} value={t}>
@@ -267,7 +267,7 @@ export function ContactFeedback() {
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     placeholder="Share your feedback, song suggestion, or coloring page request..."
-                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#D6CEBE] bg-[#F9F6F0]/40 text-[#1C1917] placeholder:text-[#A8A29E] focus:outline-none focus:border-[#1D3B6E] focus:ring-1 focus:ring-[#1D3B6E] resize-y"
+                    className="w-full px-3.5 py-2.5 text-base sm:text-sm rounded-lg border border-[#D6CEBE] bg-[#F9F6F0]/40 text-[#1C1917] placeholder:text-[#A8A29E] focus:outline-none focus:border-[#1D3B6E] focus:ring-1 focus:ring-[#1D3B6E] resize-y"
                   />
                 </div>
 
@@ -277,13 +277,13 @@ export function ContactFeedback() {
                   </p>
                 )}
 
-                <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
-                  <span className="text-xs text-[#57534E]">
+                <div className="flex flex-col-reverse sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-between gap-3 sm:gap-4 pt-1">
+                  <span className="text-xs text-[#57534E] text-center sm:text-left">
                     Sends directly to {RECIPIENT_EMAIL}
                   </span>
                   <button
                     type="submit"
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#1D3B6E] text-[#F9F6F0] hover:bg-[#13284D] text-sm font-medium transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D3B6E]"
+                    className="inline-flex items-center justify-center gap-2 px-5 min-h-[48px] sm:min-h-0 py-2.5 rounded-xl sm:rounded-lg bg-[#1D3B6E] text-[#F9F6F0] hover:bg-[#13284D] text-sm font-medium transition-colors whitespace-nowrap cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D3B6E]"
                   >
                     <Send className="w-4 h-4" />
                     Send Feedback

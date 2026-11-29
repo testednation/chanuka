@@ -40,23 +40,23 @@ export function DailyInspiration() {
   return (
     <section
       id="daily-inspiration"
-      className="py-16 lg:py-24 border-t border-[#E2DBD0]"
+      className="py-12 sm:py-16 lg:py-24 scroll-mt-4 md:scroll-mt-16 border-t border-[#E2DBD0]"
       aria-labelledby="daily-inspiration-heading"
     >
-      <div className="max-w-7xl mx-auto px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 sm:gap-6 mb-8 sm:mb-10">
           <div className="max-w-2xl">
-            <p className="text-xs font-medium tracking-widest uppercase text-[#57534E] mb-3">
+            <p className="text-[11px] sm:text-xs font-medium tracking-widest uppercase text-[#57534E] mb-2.5 sm:mb-3">
               25 Kislev – 2 Tevet · Daily Chassidic Reflections
             </p>
             <h2
               id="daily-inspiration-heading"
-              className="text-3xl lg:text-4xl font-serif font-medium text-[#1C1917] tracking-tight"
+              className="text-2xl sm:text-3xl lg:text-4xl font-serif font-medium text-[#1C1917] tracking-tight"
             >
               Eight Days of Daily Light
             </h2>
-            <p className="mt-3 text-[#57534E] leading-relaxed">
+            <p className="mt-2.5 sm:mt-3 text-sm sm:text-base text-[#57534E] leading-relaxed">
               Each evening of Chanukah brings its own spiritual theme from Chabad Chassidus, paired
               with one practical act of light to brighten your home and community.
             </p>
@@ -70,9 +70,9 @@ export function DailyInspiration() {
           </div>
         </div>
 
-        {/* Horizontal 8-Day Editorial Timeline Rail */}
+        {/* Horizontal 8-Day Editorial Timeline Rail (Swipeable snap strip on mobile, grid on sm+) */}
         <div
-          className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2 mb-12"
+          className="flex overflow-x-auto no-scrollbar snap-x snap-mandatory gap-2 pb-1 -mx-4 px-4 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-4 lg:grid-cols-8 mb-8 sm:mb-12"
           role="tablist"
           aria-label="Days of Chanukah"
         >
@@ -86,7 +86,7 @@ export function DailyInspiration() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setSelectedDay(item.day)}
-                className={`px-3 py-3 rounded-xl text-left transition-colors border cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1D3B6E] ${
+                className={`min-w-[104px] sm:min-w-0 min-h-[56px] shrink-0 snap-start px-3 py-3 rounded-xl text-left transition-colors border cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-[#1D3B6E] ${
                   active
                     ? 'bg-[#1D3B6E] text-[#F9F6F0] border-[#1D3B6E]'
                     : 'bg-white text-[#1C1917] border-[#E2DBD0] hover:bg-[#EFEAE0]/60'
@@ -166,7 +166,7 @@ export function DailyInspiration() {
               <button
                 type="button"
                 onClick={() => setSelectedDay((d) => (d > 1 ? d - 1 : 8))}
-                className="inline-flex items-center gap-2 text-sm font-medium text-[#44403C] hover:text-[#1D3B6E] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 min-h-[44px] px-2 -ml-2 text-sm font-medium text-[#44403C] hover:text-[#1D3B6E] transition-colors cursor-pointer touch-manipulation"
               >
                 <ChevronLeft className="w-4 h-4" />
                 Day {selectedDay > 1 ? selectedDay - 1 : 8}
@@ -174,7 +174,7 @@ export function DailyInspiration() {
               <button
                 type="button"
                 onClick={() => setSelectedDay((d) => (d < 8 ? d + 1 : 1))}
-                className="inline-flex items-center gap-2 text-sm font-medium text-[#44403C] hover:text-[#1D3B6E] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 min-h-[44px] px-2 -mr-2 text-sm font-medium text-[#44403C] hover:text-[#1D3B6E] transition-colors cursor-pointer touch-manipulation"
               >
                 Day {selectedDay < 8 ? selectedDay + 1 : 1}
                 <ChevronRight className="w-4 h-4" />
@@ -183,7 +183,7 @@ export function DailyInspiration() {
           </div>
 
           {/* Margin Sidebar: Archival Figure + Daily Light Action (4 cols) */}
-          <aside className="lg:col-span-4 space-y-8">
+          <aside className="lg:col-span-4 space-y-6 sm:space-y-8">
             <figure className="space-y-2.5">
               <div className="rounded-xl overflow-hidden border border-[#E2DBD0] bg-[#EFEAE0] aspect-[4/3]">
                 <SafeImage
@@ -199,7 +199,7 @@ export function DailyInspiration() {
             </figure>
 
             {/* Daily Mitzvah Action Card */}
-            <div className="p-6 rounded-2xl bg-white border border-[#E2DBD0] space-y-4">
+            <div className="p-5 sm:p-6 rounded-2xl bg-white border border-[#E2DBD0] space-y-4">
               <div>
                 <p className="text-xs font-medium text-[#B86F14] mb-1">
                   Day {insight.day} Action · Bring Light Into Practice
@@ -216,7 +216,7 @@ export function DailyInspiration() {
               <button
                 type="button"
                 onClick={() => toggleCompleted(insight.day)}
-                className={`w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D3B6E] ${
+                className={`w-full inline-flex items-center justify-center gap-2 px-4 min-h-[48px] py-2.5 rounded-xl sm:rounded-lg text-sm font-medium transition-colors cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D3B6E] ${
                   isCompleted
                     ? 'bg-[#1D3B6E] text-[#F9F6F0] hover:bg-[#13284D]'
                     : 'bg-[#F9F6F0] text-[#1C1917] border border-[#D6CEBE] hover:bg-[#EFEAE0]'

@@ -1261,7 +1261,7 @@ function CardFacePreview({
 
   return (
     <div
-      className={`w-full rounded-xl p-2.5 sm:p-3.5 shadow-sm transition-colors ${hebrewFont.className}`}
+      className={`w-full rounded-xl p-2 sm:p-3.5 shadow-sm transition-colors ${hebrewFont.className}`}
       style={{
         backgroundColor: theme.bg,
         border: `2.5px solid ${theme.borderOuter}`,
@@ -1269,7 +1269,7 @@ function CardFacePreview({
       }}
     >
       <div
-        className="px-5 py-6 sm:px-8 sm:py-8"
+        className="px-3.5 py-5 sm:px-8 sm:py-8"
         style={{ border: `1px solid ${theme.borderInner}` }}
       >
         {/* Masthead */}
@@ -1701,6 +1701,7 @@ export function BlessingCardStudio({
   const [isExporting, setIsExporting] = useState<boolean>(false);
   const [exportMessage, setExportMessage] = useState<string | null>(null);
   const [copiedText, setCopiedText] = useState<boolean>(false);
+  const [mobilePanel, setMobilePanel] = useState<'customize' | 'preview'>('customize');
 
   const nusachConfig = NUSACH_CONFIGS[nusach];
   const activeHebrewFont = HEBREW_FONTS[hebrewFont];
@@ -1912,10 +1913,48 @@ export function BlessingCardStudio({
           </div>
         </div>
 
+        {/* Mobile Panel Switcher (Customize vs Live Preview — hidden on desktop) */}
+        <div
+          className="lg:hidden grid grid-cols-2 gap-1 p-1 mb-5 bg-[#EFEAE0] rounded-xl border border-[#E2DBD0]"
+          role="tablist"
+          aria-label="Card studio view"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mobilePanel === 'customize'}
+            onClick={() => setMobilePanel('customize')}
+            className={`min-h-[44px] py-2 px-3 text-xs font-semibold rounded-lg transition-colors cursor-pointer touch-manipulation ${
+              mobilePanel === 'customize'
+                ? 'bg-[#1D3B6E] text-[#F9F6F0]'
+                : 'text-[#44403C]'
+            }`}
+          >
+            1. Customize Card
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mobilePanel === 'preview'}
+            onClick={() => setMobilePanel('preview')}
+            className={`min-h-[44px] py-2 px-3 text-xs font-semibold rounded-lg transition-colors cursor-pointer touch-manipulation ${
+              mobilePanel === 'preview'
+                ? 'bg-[#1D3B6E] text-[#F9F6F0]'
+                : 'text-[#44403C]'
+            }`}
+          >
+            2. Live Preview &amp; Save
+          </button>
+        </div>
+
         {/* Two-Column Card Customizer & Live Preview */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
           {/* Left Controls Deck (4 cols) */}
-          <div className="lg:col-span-4 bg-white rounded-2xl border border-[#E2DBD0] p-6 space-y-5">
+          <div
+            className={`${
+              mobilePanel === 'customize' ? 'block' : 'hidden lg:block'
+            } lg:col-span-4 bg-white rounded-2xl border border-[#E2DBD0] p-4 sm:p-6 space-y-5`}
+          >
             {/* 1. Card Layout: Single vs Double-Sided */}
             <div>
               <p className="text-xs font-medium text-[#57534E] mb-2">
@@ -1932,7 +1971,7 @@ export function BlessingCardStudio({
                     key={opt.id}
                     type="button"
                     onClick={() => setLayoutMode(opt.id)}
-                    className={`py-2 px-2.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
+                    className={`min-h-[44px] sm:min-h-0 py-2 px-2.5 text-xs font-medium rounded-lg transition-colors cursor-pointer touch-manipulation ${
                       layoutMode === opt.id
                         ? 'bg-[#1D3B6E] text-[#F9F6F0]'
                         : 'text-[#44403C] hover:text-[#1C1917] hover:bg-white'
@@ -2110,92 +2149,92 @@ export function BlessingCardStudio({
             </div>
 
             {/* 6. Pick What to Add to Your Card */}
-            <div className="space-y-2.5 pt-2 border-t border-[#EFEAE0]">
-              <p className="text-xs font-medium text-[#57534E]">
+            <div className="space-y-1.5 pt-2 border-t border-[#EFEAE0]">
+              <p className="text-xs font-medium text-[#57534E] mb-1">
                 Pick What to Add to Card
               </p>
 
-              <label className="flex items-center gap-2.5 text-xs text-[#292524] cursor-pointer">
+              <label className="flex items-center gap-3 min-h-[42px] sm:min-h-0 py-1.5 sm:py-1 text-xs text-[#292524] cursor-pointer touch-manipulation">
                 <input
                   type="checkbox"
                   checked={includeEmblem}
                   onChange={(e) => setIncludeEmblem(e.target.checked)}
-                  className="w-4 h-4 accent-[#1D3B6E] rounded cursor-pointer"
+                  className="w-4 h-4 accent-[#1D3B6E] rounded shrink-0 cursor-pointer"
                 />
                 <span>Straight-Branch Rambam Menorah Emblem</span>
               </label>
 
-              <label className="flex items-center gap-2.5 text-xs text-[#292524] cursor-pointer">
+              <label className="flex items-center gap-3 min-h-[42px] sm:min-h-0 py-1.5 sm:py-1 text-xs text-[#292524] cursor-pointer touch-manipulation">
                 <input
                   type="checkbox"
                   checked={includeInstructions}
                   onChange={(e) => setIncludeInstructions(e.target.checked)}
-                  className="w-4 h-4 accent-[#1D3B6E] rounded cursor-pointer"
+                  className="w-4 h-4 accent-[#1D3B6E] rounded shrink-0 cursor-pointer"
                 />
                 <span>Step-by-Step Lighting Instructions</span>
               </label>
 
-              <label className="flex items-center gap-2.5 text-xs text-[#292524] cursor-pointer">
+              <label className="flex items-center gap-3 min-h-[42px] sm:min-h-0 py-1.5 sm:py-1 text-xs text-[#292524] cursor-pointer touch-manipulation">
                 <input
                   type="checkbox"
                   checked={includeDirectionStrip}
                   onChange={(e) => setIncludeDirectionStrip(e.target.checked)}
-                  className="w-4 h-4 accent-[#1D3B6E] rounded cursor-pointer"
+                  className="w-4 h-4 accent-[#1D3B6E] rounded shrink-0 cursor-pointer"
                 />
                 <span>Direction Reminder (Place R→L · Light L→R)</span>
               </label>
 
-              <label className="flex items-center gap-2.5 text-xs text-[#292524] cursor-pointer">
+              <label className="flex items-center gap-3 min-h-[42px] sm:min-h-0 py-1.5 sm:py-1 text-xs text-[#292524] cursor-pointer touch-manipulation">
                 <input
                   type="checkbox"
                   checked={includeCustoms}
                   onChange={(e) => setIncludeCustoms(e.target.checked)}
-                  className="w-4 h-4 accent-[#1D3B6E] rounded cursor-pointer"
+                  className="w-4 h-4 accent-[#1D3B6E] rounded shrink-0 cursor-pointer"
                 />
                 <span>{nusachConfig.shortLabel} Customs &amp; Lighting Times</span>
               </label>
 
-              <label className="flex items-center gap-2.5 text-xs text-[#292524] cursor-pointer">
+              <label className="flex items-center gap-3 min-h-[42px] sm:min-h-0 py-1.5 sm:py-1 text-xs text-[#292524] cursor-pointer touch-manipulation">
                 <input
                   type="checkbox"
                   checked={includeCoreBlessings}
                   onChange={(e) => setIncludeCoreBlessings(e.target.checked)}
-                  className="w-4 h-4 accent-[#1D3B6E] rounded cursor-pointer"
+                  className="w-4 h-4 accent-[#1D3B6E] rounded shrink-0 cursor-pointer"
                 />
                 <span>Blessings 1 &amp; 2 (Every Night)</span>
               </label>
 
-              <label className="flex items-center gap-2.5 text-xs text-[#292524] cursor-pointer">
+              <label className="flex items-center gap-3 min-h-[42px] sm:min-h-0 py-1.5 sm:py-1 text-xs text-[#292524] cursor-pointer touch-manipulation">
                 <input
                   type="checkbox"
                   checked={includeShehecheyanu}
                   onChange={(e) => setIncludeShehecheyanu(e.target.checked)}
-                  className="w-4 h-4 accent-[#1D3B6E] rounded cursor-pointer"
+                  className="w-4 h-4 accent-[#1D3B6E] rounded shrink-0 cursor-pointer"
                 />
                 <span>Shehecheyanu (Blessing 3 · 1st Night)</span>
               </label>
 
-              <label className="flex items-center gap-2.5 text-xs text-[#292524] cursor-pointer">
+              <label className="flex items-center gap-3 min-h-[42px] sm:min-h-0 py-1.5 sm:py-1 text-xs text-[#292524] cursor-pointer touch-manipulation">
                 <input
                   type="checkbox"
                   checked={includeHaneirot}
                   onChange={(e) => setIncludeHaneirot(e.target.checked)}
-                  className="w-4 h-4 accent-[#1D3B6E] rounded cursor-pointer"
+                  className="w-4 h-4 accent-[#1D3B6E] rounded shrink-0 cursor-pointer"
                 />
                 <span>After-Lighting: Haneirot Halalu</span>
               </label>
 
-              <label className="flex items-center gap-2.5 text-xs text-[#292524] cursor-pointer">
+              <label className="flex items-center gap-3 min-h-[42px] sm:min-h-0 py-1.5 sm:py-1 text-xs text-[#292524] cursor-pointer touch-manipulation">
                 <input
                   type="checkbox"
                   checked={includePsalm30}
                   onChange={(e) => setPsalm30Override(e.target.checked)}
-                  className="w-4 h-4 accent-[#1D3B6E] rounded cursor-pointer"
+                  className="w-4 h-4 accent-[#1D3B6E] rounded shrink-0 cursor-pointer"
                 />
                 <span>Psalm 30 (Mizmor Shir Chanukat HaBayit)</span>
               </label>
 
-              <div className="pt-1.5">
+              <div className="pt-2">
                 <span className="block text-xs text-[#57534E] mb-1.5">
                   Maoz Tzur Hymn
                 </span>
@@ -2212,7 +2251,7 @@ export function BlessingCardStudio({
                       key={opt.id}
                       type="button"
                       onClick={() => setMaozOption(opt.id)}
-                      className={`py-1.5 px-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
+                      className={`min-h-[40px] sm:min-h-0 py-1.5 px-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer touch-manipulation ${
                         maozOption === opt.id
                           ? 'bg-white text-[#1D3B6E] shadow-xs'
                           : 'text-[#57534E] hover:text-[#1C1917]'
@@ -2240,9 +2279,18 @@ export function BlessingCardStudio({
                 value={dedication}
                 onChange={(e) => setDedication(e.target.value)}
                 placeholder="e.g., With warm wishes from the Cohen Family"
-                className="w-full px-3 py-2 text-xs rounded-lg bg-[#F9F6F0] border border-[#D6CEBE] text-[#1C1917] placeholder:text-[#78716C] focus:outline-none focus:border-[#1D3B6E]"
+                className="w-full px-3 min-h-[44px] sm:min-h-0 py-2 text-base sm:text-xs rounded-lg bg-[#F9F6F0] border border-[#D6CEBE] text-[#1C1917] placeholder:text-[#78716C] focus:outline-none focus:border-[#1D3B6E]"
               />
             </div>
+
+            {/* Mobile Quick Jump to Preview */}
+            <button
+              type="button"
+              onClick={() => setMobilePanel('preview')}
+              className="lg:hidden w-full min-h-[46px] py-2.5 px-4 rounded-xl bg-[#EFEAE0] border border-[#D6CEBE] text-xs font-semibold text-[#1D3B6E] cursor-pointer touch-manipulation"
+            >
+              Preview Your Custom Card →
+            </button>
 
             {/* 8. Download & Print Actions */}
             <div className="pt-4 border-t border-[#EFEAE0] space-y-2.5">
@@ -2250,7 +2298,7 @@ export function BlessingCardStudio({
                 type="button"
                 onClick={() => handleDownloadPngs()}
                 disabled={isExporting}
-                className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-[#1D3B6E] text-[#F9F6F0] text-xs font-medium hover:bg-[#13284D] disabled:opacity-60 transition-colors cursor-pointer"
+                className="w-full inline-flex items-center justify-center gap-2 min-h-[48px] sm:min-h-0 py-2.5 px-4 rounded-xl sm:rounded-lg bg-[#1D3B6E] text-[#F9F6F0] text-xs font-medium hover:bg-[#13284D] disabled:opacity-60 transition-colors cursor-pointer touch-manipulation"
               >
                 {isExporting ? (
                   <>
@@ -2273,7 +2321,7 @@ export function BlessingCardStudio({
                     type="button"
                     onClick={() => handleDownloadPngs('front')}
                     disabled={isExporting}
-                    className="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-[#F9F6F0] border border-[#D6CEBE] text-xs font-medium text-[#1C1917] hover:bg-[#EFEAE0] transition-colors cursor-pointer"
+                    className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-0 py-2 px-3 rounded-xl sm:rounded-lg bg-[#F9F6F0] border border-[#D6CEBE] text-xs font-medium text-[#1C1917] hover:bg-[#EFEAE0] transition-colors cursor-pointer touch-manipulation"
                   >
                     <Download className="w-3.5 h-3.5" />
                     Front PNG
@@ -2282,7 +2330,7 @@ export function BlessingCardStudio({
                     type="button"
                     onClick={() => handleDownloadPngs('back')}
                     disabled={isExporting}
-                    className="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-[#F9F6F0] border border-[#D6CEBE] text-xs font-medium text-[#1C1917] hover:bg-[#EFEAE0] transition-colors cursor-pointer"
+                    className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-0 py-2 px-3 rounded-xl sm:rounded-lg bg-[#F9F6F0] border border-[#D6CEBE] text-xs font-medium text-[#1C1917] hover:bg-[#EFEAE0] transition-colors cursor-pointer touch-manipulation"
                   >
                     <Download className="w-3.5 h-3.5" />
                     Back PNG
@@ -2293,7 +2341,7 @@ export function BlessingCardStudio({
               <button
                 type="button"
                 onClick={handlePrintCard}
-                className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-[#F9F6F0] border border-[#D6CEBE] text-xs font-medium text-[#1C1917] hover:bg-[#EFEAE0] transition-colors cursor-pointer"
+                className="w-full inline-flex items-center justify-center gap-2 min-h-[44px] sm:min-h-0 py-2.5 px-4 rounded-xl sm:rounded-lg bg-[#F9F6F0] border border-[#D6CEBE] text-xs font-medium text-[#1C1917] hover:bg-[#EFEAE0] transition-colors cursor-pointer touch-manipulation"
               >
                 <Printer className="w-3.5 h-3.5" />
                 {layoutMode === 'double'
@@ -2305,7 +2353,7 @@ export function BlessingCardStudio({
                 <button
                   type="button"
                   onClick={handleDownloadHtml}
-                  className="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-white border border-[#D6CEBE] text-xs font-medium text-[#44403C] hover:bg-[#F9F6F0] transition-colors cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-0 py-2 px-3 rounded-xl sm:rounded-lg bg-white border border-[#D6CEBE] text-xs font-medium text-[#44403C] hover:bg-[#F9F6F0] transition-colors cursor-pointer touch-manipulation"
                 >
                   <FileText className="w-3.5 h-3.5" />
                   Save HTML
@@ -2313,7 +2361,7 @@ export function BlessingCardStudio({
                 <button
                   type="button"
                   onClick={handleCopyText}
-                  className="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-white border border-[#D6CEBE] text-xs font-medium text-[#44403C] hover:bg-[#F9F6F0] transition-colors cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-0 py-2 px-3 rounded-xl sm:rounded-lg bg-white border border-[#D6CEBE] text-xs font-medium text-[#44403C] hover:bg-[#F9F6F0] transition-colors cursor-pointer touch-manipulation"
                 >
                   {copiedText ? (
                     <>
@@ -2338,8 +2386,12 @@ export function BlessingCardStudio({
           </div>
 
           {/* Right Live Card Preview Stage (8 cols) */}
-          <div className="lg:col-span-8">
-            <div className="rounded-2xl bg-[#EFEAE0] border border-[#E2DBD0] p-4 sm:p-6 space-y-5">
+          <div
+            className={`${
+              mobilePanel === 'preview' ? 'block' : 'hidden lg:block'
+            } lg:col-span-8`}
+          >
+            <div className="rounded-2xl bg-[#EFEAE0] border border-[#E2DBD0] p-3.5 sm:p-6 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[#57534E]">
                 <div>
                   <span className="font-medium text-[#1C1917]">
@@ -2395,6 +2447,36 @@ export function BlessingCardStudio({
                     <CardFacePreview face={face} options={cardBuildOptions} />
                   </div>
                 ))}
+              </div>
+
+              {/* Mobile Direct Save/Print Bar below Preview */}
+              <div className="lg:hidden pt-3 border-t border-[#D6CEBE] grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleDownloadPngs()}
+                  disabled={isExporting}
+                  className="col-span-2 inline-flex items-center justify-center gap-2 min-h-[48px] py-2.5 px-4 rounded-xl bg-[#1D3B6E] text-[#F9F6F0] text-xs font-medium disabled:opacity-60 cursor-pointer touch-manipulation"
+                >
+                  <Download className="w-4 h-4" />
+                  {layoutMode === 'double'
+                    ? 'Download Front & Back PNGs'
+                    : 'Download Card (PNG)'}
+                </button>
+                <button
+                  type="button"
+                  onClick={handlePrintCard}
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[44px] py-2 px-3 rounded-xl bg-white border border-[#D6CEBE] text-xs font-medium text-[#1C1917] cursor-pointer touch-manipulation"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  Print / PDF
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMobilePanel('customize')}
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[44px] py-2 px-3 rounded-xl bg-white border border-[#D6CEBE] text-xs font-medium text-[#1D3B6E] cursor-pointer touch-manipulation"
+                >
+                  ← Edit Card
+                </button>
               </div>
             </div>
           </div>

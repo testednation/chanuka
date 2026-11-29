@@ -21,6 +21,13 @@
     font-family: var(--font-sans);
     background-color: #F9F6F0;
     color: #1C1917;
+    overflow-x: clip;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
   }
 
   h1, h2, h3, .font-display {
@@ -31,6 +38,19 @@
   .font-hebrew {
     font-family: var(--active-hebrew-font, var(--font-hebrew));
     direction: rtl;
+  }
+
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
   }
 
   .heb-font-frank {

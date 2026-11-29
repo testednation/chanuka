@@ -343,23 +343,23 @@ export function ColoringStudio() {
     <>
       <section
         id="kids-coloring"
-        className="py-16 lg:py-24 border-t border-[#E2DBD0] bg-[#EFEAE0]/50 no-print"
+        className="py-12 sm:py-16 lg:py-24 scroll-mt-4 md:scroll-mt-16 border-t border-[#E2DBD0] bg-[#EFEAE0]/50 no-print"
         aria-labelledby="coloring-heading"
       >
-        <div className="max-w-7xl mx-auto px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           {/* Section Header */}
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 sm:gap-6 mb-7 sm:mb-10">
             <div className="max-w-2xl">
-              <p className="text-xs font-medium tracking-widest uppercase text-[#57534E] mb-3">
+              <p className="text-[11px] sm:text-xs font-medium tracking-widest uppercase text-[#57534E] mb-2.5 sm:mb-3">
                 Kids Activity Studio · Printable Worksheets
               </p>
               <h2
                 id="coloring-heading"
-                className="text-3xl lg:text-4xl font-serif font-medium text-[#1C1917] tracking-tight"
+                className="text-2xl sm:text-3xl lg:text-4xl font-serif font-medium text-[#1C1917] tracking-tight"
               >
                 Chanukah Coloring Book Worksheets
               </h2>
-              <p className="mt-3 text-[#57534E] leading-relaxed">
+              <p className="mt-2.5 sm:mt-3 text-sm sm:text-base text-[#57534E] leading-relaxed">
                 Color right on screen with tap-to-fill or freehand crayons, or print crisp
                 black-and-white worksheets featuring the straight-branched Rambam Menorah, Holy
                 Temple, Maccabee shield, Menorah car parade, olive press, dreidel, and Chanukah
@@ -368,36 +368,38 @@ export function ColoringStudio() {
             </div>
 
             {/* Print & Export Actions */}
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2 sm:gap-2.5">
               <button
                 type="button"
                 onClick={() => handlePrint('blank')}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#1D3B6E] text-[#F9F6F0] hover:bg-[#13284D] text-sm font-medium transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D3B6E]"
+                className="inline-flex items-center justify-center gap-2 px-4 min-h-[44px] py-2.5 rounded-xl sm:rounded-lg bg-[#1D3B6E] text-[#F9F6F0] hover:bg-[#13284D] text-sm font-medium transition-colors whitespace-nowrap cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D3B6E]"
               >
                 <Printer className="w-4 h-4" />
                 Print Blank Worksheet
               </button>
-              <button
-                type="button"
-                onClick={() => handlePrint('all-blank')}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-white border border-[#D6CEBE] text-[#1C1917] hover:bg-[#F9F6F0] text-sm font-medium transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1D3B6E]"
-              >
-                <Printer className="w-4 h-4" />
-                Print All {COLORING_WORKSHEETS.length} Blank
-              </button>
-              <button
-                type="button"
-                onClick={() => handleDownloadPng(true)}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-white border border-[#D6CEBE] text-[#1C1917] hover:bg-[#F9F6F0] text-sm font-medium transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D3B6E]"
-              >
-                <Download className="w-4 h-4" />
-                Download Blank PNG
-              </button>
+              <div className="grid grid-cols-2 sm:flex items-center gap-2 sm:gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => handlePrint('all-blank')}
+                  className="inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 min-h-[44px] py-2.5 rounded-xl sm:rounded-lg bg-white border border-[#D6CEBE] text-[#1C1917] hover:bg-[#F9F6F0] text-xs sm:text-sm font-medium transition-colors whitespace-nowrap cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-[#1D3B6E]"
+                >
+                  <Printer className="w-4 h-4 shrink-0" />
+                  Print All {COLORING_WORKSHEETS.length}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDownloadPng(true)}
+                  className="inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 min-h-[44px] py-2.5 rounded-xl sm:rounded-lg bg-white border border-[#D6CEBE] text-[#1C1917] hover:bg-[#F9F6F0] text-xs sm:text-sm font-medium transition-colors whitespace-nowrap cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D3B6E]"
+                >
+                  <Download className="w-4 h-4 shrink-0" />
+                  Blank PNG
+                </button>
+              </div>
             </div>
           </div>
 
-          {/* 10-Worksheet Selector Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-8">
+          {/* 10-Worksheet Selector (Horizontal swipe carousel on mobile, 3-5 col grid on sm+) */}
+          <div className="flex overflow-x-auto no-scrollbar snap-x snap-mandatory gap-3 pb-2 -mx-4 px-4 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-3 lg:grid-cols-5 mb-6 sm:mb-8">
             {COLORING_WORKSHEETS.map((sheet) => {
               const active = sheet.id === selectedId;
               return (
@@ -405,7 +407,7 @@ export function ColoringStudio() {
                   key={sheet.id}
                   type="button"
                   onClick={() => setSelectedId(sheet.id)}
-                  className={`group text-left p-2.5 rounded-xl border transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1D3B6E] ${
+                  className={`group w-[148px] sm:w-auto shrink-0 snap-start text-left p-2.5 rounded-xl border transition-colors cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-[#1D3B6E] ${
                     active
                       ? 'bg-white border-[#1D3B6E] ring-1 ring-[#1D3B6E]'
                       : 'bg-white/80 border-[#E2DBD0] hover:bg-white hover:border-[#C8BFB0]'
@@ -454,7 +456,7 @@ export function ColoringStudio() {
               </div>
 
               {/* Layered Coloring Canvas */}
-              <div className="relative rounded-xl overflow-hidden bg-white border border-[#E2DBD0] select-none">
+              <div className="relative rounded-xl overflow-hidden bg-white border border-[#E2DBD0] select-none touch-manipulation">
                 <ColoringWorksheetArtwork
                   svgRef={svgRef}
                   worksheetId={currentWorksheet.id}
@@ -490,7 +492,7 @@ export function ColoringStudio() {
             </div>
 
             {/* Right Control Palette Deck (4 cols) */}
-            <div className="lg:col-span-4 bg-white rounded-2xl border border-[#E2DBD0] p-6 space-y-6">
+            <div className="lg:col-span-4 bg-white rounded-2xl border border-[#E2DBD0] p-4 sm:p-6 space-y-5 sm:space-y-6">
               {/* Tool Switcher */}
               <div>
                 <p className="text-xs font-medium text-[#57534E] mb-2.5">
@@ -511,7 +513,7 @@ export function ColoringStudio() {
                         key={item.id}
                         type="button"
                         onClick={() => setTool(item.id)}
-                        className={`flex items-center justify-center gap-1.5 py-2.5 px-2 text-xs font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+                        className={`flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-0 py-2.5 px-2 text-xs font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer touch-manipulation ${
                           active
                             ? 'bg-[#1D3B6E] text-[#F9F6F0]'
                             : 'text-[#44403C] hover:text-[#1C1917] hover:bg-white'
@@ -525,9 +527,9 @@ export function ColoringStudio() {
                 </div>
                 <p className="mt-2 text-xs text-[#57534E]">
                   {tool === 'fill'
-                    ? 'Click any shape inside the drawing to fill it cleanly.'
+                    ? 'Tap any shape inside the drawing to fill it cleanly.'
                     : tool === 'crayon'
-                    ? 'Draw freely across the page with your mouse or finger.'
+                    ? 'Draw freely across the page with your finger or mouse.'
                     : 'Drag over crayon marks to erase freehand strokes.'}
                 </p>
               </div>
@@ -546,7 +548,7 @@ export function ColoringStudio() {
                     value={brushSize}
                     onChange={(e) => setBrushSize(Number(e.target.value))}
                     aria-label="Crayon brush size"
-                    className="w-full h-1.5 bg-[#EFEAE0] rounded-lg appearance-none cursor-pointer accent-[#1D3B6E]"
+                    className="w-full h-2.5 sm:h-1.5 bg-[#EFEAE0] rounded-lg appearance-none cursor-pointer accent-[#1D3B6E]"
                   />
                 </div>
               )}
@@ -573,7 +575,7 @@ export function ColoringStudio() {
                         title={swatch.name}
                         aria-label={`Select color ${swatch.name}`}
                         aria-pressed={selected}
-                        className={`h-10 rounded-lg border transition-transform cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D3B6E] ${
+                        className={`h-11 sm:h-10 rounded-xl sm:rounded-lg border transition-transform cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D3B6E] ${
                           selected
                             ? 'ring-2 ring-[#1D3B6E] ring-offset-2 scale-105 border-[#1C1917]/30'
                             : 'border-[#D6CEBE] hover:scale-105'
@@ -591,7 +593,7 @@ export function ColoringStudio() {
                   type="button"
                   onClick={handleUndo}
                   disabled={currentHistory.length === 0}
-                  className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg border border-[#D6CEBE] text-xs font-medium text-[#1C1917] hover:bg-[#F9F6F0] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-0 py-2.5 px-3 rounded-xl sm:rounded-lg border border-[#D6CEBE] text-xs font-medium text-[#1C1917] hover:bg-[#F9F6F0] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer touch-manipulation"
                 >
                   <Undo2 className="w-3.5 h-3.5" />
                   Undo
@@ -599,7 +601,7 @@ export function ColoringStudio() {
                 <button
                   type="button"
                   onClick={handleClearSheet}
-                  className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg border border-[#D6CEBE] text-xs font-medium text-[#1C1917] hover:bg-[#F9F6F0] transition-colors cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-0 py-2.5 px-3 rounded-xl sm:rounded-lg border border-[#D6CEBE] text-xs font-medium text-[#1C1917] hover:bg-[#F9F6F0] transition-colors cursor-pointer touch-manipulation"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   Clear Sheet

@@ -1,5 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Play, Pause, SkipForward, Music, ArrowRight } from 'lucide-react';
+import {
+  Play,
+  Pause,
+  SkipForward,
+  Music,
+  ArrowRight,
+  Flame,
+  BookOpen,
+  Palette,
+  Mail,
+} from 'lucide-react';
 import {
   CHABAD_TRACKS,
   ChabadAudioEngine,
@@ -32,9 +42,40 @@ export default function App() {
   const [voicing, setVoicing] = useState<InstrumentVoicing>(CHABAD_TRACKS[0].defaultVoicing);
   const [tempoMood, setTempoMood] = useState<TempoMood>('traditional');
   const [volume, setVolume] = useState<number>(0.72);
+  const [activeSection, setActiveSection] = useState<string>('candle-guide');
 
   const currentTrackRef = useRef<ChabadTrack>(currentTrack);
   currentTrackRef.current = currentTrack;
+
+  useEffect(() => {
+    const sectionIds = [
+      'candle-guide',
+      'chabad-music',
+      'daily-inspiration',
+      'kids-coloring',
+      'contact',
+    ];
+    const elements = sectionIds
+      .map((id) => document.getElementById(id))
+      .filter((el): el is HTMLElement => Boolean(el));
+
+    if (elements.length === 0 || typeof IntersectionObserver === 'undefined') return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+        if (visible[0]?.target.id) {
+          setActiveSection(visible[0].target.id);
+        }
+      },
+      { rootMargin: '-20% 0px -55% 0px', threshold: [0.05, 0.2, 0.4] }
+    );
+
+    elements.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const engine = new ChabadAudioEngine();
@@ -153,18 +194,18 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#F9F6F0] text-[#1C1917]">
-      {/* Top Bar Contract: Strict 3-Zone Header (Brand · 4 Nav Links · 1 Primary Action) */}
+      {/* Top Bar Contract: Strict 3-Zone Header (Brand · Nav Links · 1 Primary Action) */}
       <header className="no-print md:sticky md:top-0 z-30 bg-[#F9F6F0]/95 backdrop-blur-sm border-b border-[#E2DBD0]">
-        <div className="max-w-7xl mx-auto px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 md:h-16 flex items-center justify-between gap-4 md:gap-8">
           {/* Zone 1: Single-element Brand Wordmark */}
           <a
             href="#top"
-            className="font-serif text-xl font-semibold tracking-tight text-[#1C1917] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1D3B6E] rounded-xs"
+            className="font-serif text-lg sm:text-xl font-semibold tracking-tight text-[#1C1917] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1D3B6E] rounded-xs"
           >
             Ohr Chanukah
           </a>
 
-          {/* Zone 2: 4 Clean Single-Line Navigation Links */}
+          {/* Zone 2: Clean Single-Line Navigation Links (Desktop) */}
           <nav
             aria-label="Primary"
             className="hidden md:flex items-center gap-7 text-sm font-medium text-[#57534E]"
@@ -206,7 +247,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => scrollToSection('candle-guide')}
-              className="px-4 py-2 text-sm font-medium text-[#F9F6F0] bg-[#1D3B6E] rounded-lg hover:bg-[#13284D] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D3B6E]"
+              className="px-4 min-h-[40px] md:min-h-0 py-2 text-sm font-medium text-[#F9F6F0] bg-[#1D3B6E] rounded-lg hover:bg-[#13284D] active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D3B6E]"
             >
               Light Tonight
             </button>
@@ -216,28 +257,28 @@ export default function App() {
 
       <main id="top">
         {/* Editorial Hero Section (Balanced 2-Column Split) */}
-        <section className="no-print pt-12 pb-14 lg:pt-20 lg:pb-20">
-          <div className="max-w-7xl mx-auto px-6 lg:px-8">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
+        <section className="no-print pt-8 pb-10 sm:pt-12 sm:pb-14 lg:pt-20 lg:pb-20">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
               {/* Left Narrative Column */}
               <div className="lg:col-span-6 flex flex-col justify-center">
-                <p className="text-xs font-medium tracking-widest uppercase text-[#57534E] mb-4">
+                <p className="text-[11px] sm:text-xs font-medium tracking-widest uppercase text-[#57534E] mb-3 sm:mb-4">
                   25 Kislev – 2 Tevet · Festival of Lights · Chabad Tradition
                 </p>
-                <h1 className="text-4xl sm:text-5xl lg:text-[3.4rem] font-serif font-medium text-[#1C1917] leading-[1.1] tracking-tight max-w-xl">
+                <h1 className="text-3xl sm:text-5xl lg:text-[3.4rem] font-serif font-medium text-[#1C1917] leading-[1.12] tracking-tight max-w-xl">
                   Add a Little Light, Dispel Much Darkness
                 </h1>
-                <p className="mt-5 text-base sm:text-lg text-[#44403C] leading-relaxed max-w-xl">
+                <p className="mt-4 sm:mt-5 text-sm sm:text-lg text-[#44403C] leading-relaxed max-w-xl">
                   A warm family companion for the eight nights of Chanukah. Follow an interactive
                   straight-branched Rambam Menorah guide, play classic Chabad niggunim, read daily
                   Chassidic reflections, and print coloring worksheets for children.
                 </p>
 
-                <div className="mt-8 flex flex-wrap items-center gap-4">
+                <div className="mt-6 sm:mt-8 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 sm:gap-4">
                   <button
                     type="button"
                     onClick={() => scrollToSection('candle-guide')}
-                    className="inline-flex items-center gap-2 px-5 py-3 text-sm font-medium text-[#F9F6F0] bg-[#1D3B6E] rounded-lg hover:bg-[#13284D] transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D3B6E]"
+                    className="inline-flex items-center justify-center gap-2 px-5 min-h-[48px] py-3 text-sm font-medium text-[#F9F6F0] bg-[#1D3B6E] rounded-xl sm:rounded-lg hover:bg-[#13284D] active:scale-[0.99] transition-all whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D3B6E]"
                   >
                     Open Lighting Guide
                     <ArrowRight className="w-4 h-4" />
@@ -245,29 +286,17 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => scrollToSection('chabad-music')}
-                    className="inline-flex items-center gap-2 px-5 py-3 text-sm font-medium text-[#1C1917] bg-white border border-[#D6CEBE] rounded-lg hover:bg-[#EFEAE0] transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D3B6E]"
+                    className="inline-flex items-center justify-center gap-2 px-5 min-h-[48px] py-3 text-sm font-medium text-[#1C1917] bg-white border border-[#D6CEBE] rounded-xl sm:rounded-lg hover:bg-[#EFEAE0] active:scale-[0.99] transition-all whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D3B6E]"
                   >
                     <Music className="w-4 h-4 text-[#B86F14]" />
                     Listen to Chanukah Music
                   </button>
                 </div>
-
-                {/* Mobile Quick Jump Row */}
-                <nav
-                  aria-label="Section shortcuts"
-                  className="mt-7 flex md:hidden flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-[#57534E]"
-                >
-                  <a href="#candle-guide" className="hover:text-[#1D3B6E]">Candle Guide</a>
-                  <a href="#chabad-music" className="hover:text-[#1D3B6E]">Chabad Music</a>
-                  <a href="#daily-inspiration" className="hover:text-[#1D3B6E]">Daily Light</a>
-                  <a href="#kids-coloring" className="hover:text-[#1D3B6E]">Kids Coloring</a>
-                  <a href="#contact" className="hover:text-[#1D3B6E]">Contact</a>
-                </nav>
               </div>
 
               {/* Right Focal Hero Media Column */}
               <div className="lg:col-span-6 flex flex-col">
-                <div className="relative flex-1 rounded-2xl overflow-hidden border border-[#E2DBD0] bg-[#14223B] min-h-[300px] lg:min-h-[420px]">
+                <div className="relative flex-1 rounded-2xl overflow-hidden border border-[#E2DBD0] bg-[#14223B] min-h-[240px] sm:min-h-[300px] lg:min-h-[420px]">
                   <SafeImage
                     src={SITE_IMAGES.heroMenorah}
                     alt="Antique brass straight-branched Rambam Menorah glowing on a stone windowsill against a twilight blue winter sky"
@@ -282,7 +311,7 @@ export default function App() {
             </div>
 
             {/* Full-Width 4-Column Festival Overview Strip below Hero Split */}
-            <div className="mt-14 pt-8 border-t border-[#E2DBD0] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8">
+            <div className="mt-10 sm:mt-14 pt-7 sm:pt-8 border-t border-[#E2DBD0] grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8">
               {[
                 {
                   num: '01',
@@ -372,9 +401,9 @@ export default function App() {
         <ContactFeedback />
       </main>
 
-      {/* Quiet Editorial Footer */}
-      <footer className="no-print border-t border-[#E2DBD0] bg-[#F9F6F0] py-12">
-        <div className="max-w-7xl mx-auto px-6 lg:px-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+      {/* Quiet Editorial Footer (extra bottom clearance on mobile for thumb-zone tab bar) */}
+      <footer className="no-print border-t border-[#E2DBD0] bg-[#F9F6F0] pt-10 pb-24 md:py-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
           <div>
             <p className="font-serif text-lg font-medium text-[#1C1917]">
               Ohr Chanukah
@@ -385,20 +414,20 @@ export default function App() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-6 text-xs font-medium text-[#57534E]">
-            <a href="#candle-guide" className="hover:text-[#1C1917] transition-colors">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-medium text-[#57534E]">
+            <a href="#candle-guide" className="hover:text-[#1C1917] transition-colors py-1">
               Candle Guide
             </a>
-            <a href="#chabad-music" className="hover:text-[#1C1917] transition-colors">
+            <a href="#chabad-music" className="hover:text-[#1C1917] transition-colors py-1">
               Chabad Music
             </a>
-            <a href="#daily-inspiration" className="hover:text-[#1C1917] transition-colors">
+            <a href="#daily-inspiration" className="hover:text-[#1C1917] transition-colors py-1">
               Daily Light
             </a>
-            <a href="#kids-coloring" className="hover:text-[#1C1917] transition-colors">
+            <a href="#kids-coloring" className="hover:text-[#1C1917] transition-colors py-1">
               Kids Coloring
             </a>
-            <a href="#contact" className="hover:text-[#1C1917] transition-colors">
+            <a href="#contact" className="hover:text-[#1C1917] transition-colors py-1">
               Contact
             </a>
           </div>
@@ -407,18 +436,18 @@ export default function App() {
 
       {/* Slim Floating Audio Mini-Bar (Only visible when music is actively playing) */}
       {isPlaying && (
-        <div className="no-print fixed bottom-4 right-4 z-40 max-w-sm bg-[#111D36] text-[#F9F6F0] rounded-xl border border-white/15 shadow-lg px-4 py-2.5 flex items-center gap-3">
+        <div className="no-print fixed bottom-[72px] left-3 right-3 md:left-auto md:bottom-4 md:right-4 z-40 md:max-w-sm bg-[#111D36] text-[#F9F6F0] rounded-xl border border-white/15 shadow-lg px-3.5 py-2 flex items-center gap-3">
           <button
             type="button"
             onClick={handleTogglePlay}
             aria-label="Pause music"
-            className="w-8 h-8 rounded-full bg-[#D98218] text-[#111827] flex items-center justify-center shrink-0 hover:bg-[#E89B2D] transition-colors cursor-pointer"
+            className="w-10 h-10 md:w-8 md:h-8 rounded-full bg-[#D98218] text-[#111827] flex items-center justify-center shrink-0 hover:bg-[#E89B2D] transition-colors cursor-pointer"
           >
-            {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+            {isPlaying ? <Pause className="w-4 h-4 md:w-3.5 md:h-3.5" /> : <Play className="w-4 h-4 md:w-3.5 md:h-3.5" />}
           </button>
           <a
             href="#chabad-music"
-            className="min-w-0 flex-1 hover:opacity-90 transition-opacity"
+            className="min-w-0 flex-1 hover:opacity-90 transition-opacity py-1"
           >
             <p className="text-xs font-medium truncate">{currentTrack.title}</p>
             <p className="text-[11px] text-[#CBD5E1] truncate">
@@ -429,12 +458,59 @@ export default function App() {
             type="button"
             onClick={handleNextTrack}
             aria-label="Next melody"
-            className="p-1.5 text-[#CBD5E1] hover:text-white transition-colors shrink-0 cursor-pointer"
+            className="min-w-[40px] min-h-[40px] md:min-w-0 md:min-h-0 flex items-center justify-center p-1.5 text-[#CBD5E1] hover:text-white transition-colors shrink-0 cursor-pointer"
           >
             <SkipForward className="w-4 h-4" />
           </button>
         </div>
       )}
+
+      {/* Mobile Bottom Thumb-Zone Tab Bar (Strictly < 15% mobile viewport height) */}
+      <nav
+        aria-label="Mobile quick navigation"
+        className="no-print md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#F9F6F0]/95 backdrop-blur-md border-t border-[#E2DBD0] pb-safe"
+      >
+        <div className="grid grid-cols-5 items-center h-[60px] px-1">
+          {(
+            [
+              { id: 'candle-guide', label: 'Menorah', icon: Flame },
+              { id: 'chabad-music', label: 'Music', icon: Music },
+              { id: 'daily-inspiration', label: 'Light', icon: BookOpen },
+              { id: 'kids-coloring', label: 'Color', icon: Palette },
+              { id: 'contact', label: 'Contact', icon: Mail },
+            ] as const
+          ).map((item) => {
+            const Icon = item.icon;
+            const active = activeSection === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  setActiveSection(item.id);
+                  scrollToSection(item.id);
+                }}
+                aria-current={active ? 'location' : undefined}
+                className={`flex flex-col items-center justify-center min-h-[48px] rounded-lg transition-colors cursor-pointer touch-manipulation ${
+                  active ? 'text-[#1D3B6E]' : 'text-[#57534E] active:text-[#1C1917]'
+                }`}
+              >
+                <Icon
+                  className="w-[20px] h-[20px]"
+                  strokeWidth={active ? 2.2 : 1.75}
+                />
+                <span
+                  className={`text-[10px] tracking-tight mt-1 whitespace-nowrap ${
+                    active ? 'font-semibold text-[#1D3B6E]' : 'font-medium text-[#57534E]'
+                  }`}
+                >
+                  {item.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
     </div>
   );
 }

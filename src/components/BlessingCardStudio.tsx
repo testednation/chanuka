@@ -23,6 +23,7 @@ import {
   SiteFontId,
   SiteFontOption,
 } from '../data/chanukahData';
+import { useLanguage } from '../i18n/LanguageContext';
 
 type CardThemeId = 'archival' | 'midnight' | 'inksaver';
 type CardLangMode = 'full' | 'bilingual' | 'hebrew';
@@ -844,26 +845,126 @@ async function renderCardFaceToPngBlob(
       }
 
       if (sec === 'maoz' && selectedMaoz.length > 0) {
+        const isFullMaoz = selectedMaoz.length === MAOZ_TZUR.stanzas.length;
         sectionCounter += 1;
         y = drawSectionHeading(
           ctx,
           dryRun,
           y,
           `Part 0${sectionCounter}`,
-          'Maoz Tzur — Mighty Rock of My Salvation',
+          isFullMaoz
+            ? 'Full Maoz Tzur — All 6 Stanzas'
+            : 'Maoz Tzur — Mighty Rock of My Salvation',
           'מָעוֹז צוּר יְשׁוּעָתִי'
         );
-        selectedMaoz.forEach((stanza, idx) => {
-          renderPrayerBlock(
-            stanza.label,
-            undefined,
-            stanza.hebrew,
-            stanza.transliteration,
-            stanza.english,
-            idx === selectedMaoz.length - 1,
-            hebrewPrayerFont
-          );
-        });
+
+        if (isFullMaoz) {
+          // Balanced 2-column editorial layout (3 rows x 2 stanzas) so all 6 stanzas fit gracefully
+          const colGap = 42;
+          const colW = (contentW - colGap) / 2;
+          const compactHebFont = `${hebrewWeight} 25px ${hebrewFont.canvasFamily}`;
+          const compactTranslitFont = `italic 17px ${bodyFam}`;
+          const compactEngFont = `400 18.5px ${bodyFam}`;
+          const compactLabelFont = `700 18px ${bodyFam}`;
+
+          for (let row = 0; row < selectedMaoz.length; row += 2) {
+            const pair = [selectedMaoz[row], selectedMaoz[row + 1]].filter(Boolean);
+            const colMetrics = pair.map((stanza) => {
+              const hebLines = wrapLines(ctx, stanza.hebrew, colW, compactHebFont, true);
+              const tLines =
+                langMode === 'full'
+                  ? wrapLines(ctx, stanza.transliteration, colW, compactTranslitFont, false)
+                  : [];
+              const eLines =
+                langMode !== 'hebrew'
+                  ? wrapLines(ctx, stanza.english, colW, compactEngFont, false)
+                  : [];
+
+              let h = 30 + hebLines.length * 38 + 8;
+              if (tLines.length > 0) h += tLines.length * 23 + 6;
+              if (eLines.length > 0) h += eLines.length * 25 + 8;
+              return { stanza, hebLines, tLines, eLines, h };
+            });
+
+            const rowHeight = Math.max(...colMetrics.map((m) => m.h));
+
+            if (!dryRun) {
+              colMetrics.forEach((m, colIdx) => {
+                const colX = contentX + colIdx * (colW + colGap);
+                let cy = y;
+
+                ctx.save();
+                ctx.direction = 'ltr';
+                ctx.textAlign = 'left';
+                ctx.font = compactLabelFont;
+                ctx.fillStyle = theme.accentColor;
+                ctx.fillText(m.stanza.label, colX, cy + 16);
+                cy += 30;
+
+                ctx.direction = 'rtl';
+                ctx.textAlign = 'right';
+                ctx.font = compactHebFont;
+                ctx.fillStyle = theme.inkColor;
+                m.hebLines.forEach((line, idx) => {
+                  ctx.fillText(line, colX + colW, cy + 20 + idx * 38);
+                });
+                cy += m.hebLines.length * 38 + 8;
+
+                if (m.tLines.length > 0) {
+                  ctx.direction = 'ltr';
+                  ctx.textAlign = 'left';
+                  ctx.font = compactTranslitFont;
+                  ctx.fillStyle = theme.mutedColor;
+                  m.tLines.forEach((line, idx) => {
+                    ctx.fillText(line, colX, cy + 14 + idx * 23);
+                  });
+                  cy += m.tLines.length * 23 + 6;
+                }
+
+                if (m.eLines.length > 0) {
+                  ctx.direction = 'ltr';
+                  ctx.textAlign = 'left';
+                  ctx.font = compactEngFont;
+                  ctx.fillStyle = theme.inkColor;
+                  m.eLines.forEach((line, idx) => {
+                    ctx.fillText(line, colX, cy + 16 + idx * 25);
+                  });
+                }
+                ctx.restore();
+              });
+            }
+
+            y += rowHeight;
+            const isLastRow = row + 2 >= selectedMaoz.length;
+            if (!isLastRow) {
+              if (!dryRun) {
+                ctx.save();
+                ctx.strokeStyle = theme.divider;
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(contentX, y + 6);
+                ctx.lineTo(contentX + contentW, y + 6);
+                ctx.stroke();
+                ctx.restore();
+              }
+              y += 22;
+            } else {
+              y += 26;
+            }
+          }
+        } else {
+          selectedMaoz.forEach((stanza, idx) => {
+            renderPrayerBlock(
+              stanza.label,
+              undefined,
+              stanza.hebrew,
+              stanza.transliteration,
+              stanza.english,
+              idx === selectedMaoz.length - 1,
+              hebrewPrayerFont
+            );
+          });
+        }
       }
     }
 
@@ -1046,16 +1147,18 @@ function buildStandaloneHtmlCard(faces: CardFaceSpec[], options: CardBuildOption
           `;
         }
         if (sec === 'maoz' && selectedMaoz.length > 0) {
+          const isFullMaoz = selectedMaoz.length === MAOZ_TZUR.stanzas.length;
           return `
             <section class="section">
               <div class="sec-head">
-                <h2>Maoz Tzur</h2>
+                <h2>${isFullMaoz ? 'Full Maoz Tzur — All 6 Stanzas' : 'Maoz Tzur'}</h2>
                 <span class="heb-label">מָעוֹז צוּר יְשׁוּעָתִי</span>
               </div>
+              <div class="${isFullMaoz ? 'maoz-grid' : ''}">
               ${selectedMaoz
                 .map(
                   (stanza) => `
-                <div class="prayer">
+                <div class="prayer ${isFullMaoz ? 'maoz-compact' : ''}">
                   <div class="prayer-meta">${escapeHtml(stanza.label)}</div>
                   <p class="hebrew">${escapeHtml(stanza.hebrew)}</p>
                   ${langMode === 'full' ? `<p class="translit">${escapeHtml(stanza.transliteration)}</p>` : ''}
@@ -1064,6 +1167,7 @@ function buildStandaloneHtmlCard(faces: CardFaceSpec[], options: CardBuildOption
               `
                 )
                 .join('')}
+              </div>
             </section>
           `;
         }
@@ -1172,6 +1276,11 @@ function buildStandaloneHtmlCard(faces: CardFaceSpec[], options: CardBuildOption
     .hebrew { font-family: ${hebrewFont.cssFamily}; font-size: 21px; line-height: 1.9; direction: rtl; text-align: right; margin: 4px 0 6px; color: ${theme.inkColor}; }
     .translit { font-size: 11.5px; font-style: italic; color: ${theme.mutedColor}; line-height: 1.55; margin: 0 0 6px; }
     .english { font-size: 12.5px; line-height: 1.6; margin: 0; color: ${theme.inkColor}; }
+    .maoz-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 20px; }
+    .prayer.maoz-compact { padding: 6px 0; border-bottom: 1px solid ${theme.divider}; }
+    .prayer.maoz-compact .hebrew { font-size: 16.5px; line-height: 1.75; margin: 3px 0 4px; }
+    .prayer.maoz-compact .translit { font-size: 10px; line-height: 1.4; margin: 0 0 4px; }
+    .prayer.maoz-compact .english { font-size: 11px; line-height: 1.45; }
     footer { text-align: center; border-top: 1px solid ${theme.borderInner}; padding-top: 14px; margin-top: 14px; }
     footer .ded { font-family: ${siteFont.displayFamily}; font-size: 14px; color: ${theme.titleColor}; margin: 0 0 4px; }
     footer .meta { font-size: 11px; color: ${theme.mutedColor}; margin: 0; }
@@ -1248,7 +1357,11 @@ function buildPlainTextCard(faces: CardFaceSpec[], options: CardBuildOptions): s
         parts.push('');
       }
       if (sec === 'maoz' && selectedMaoz.length > 0) {
-        parts.push('MAOZ TZUR');
+        parts.push(
+          selectedMaoz.length === MAOZ_TZUR.stanzas.length
+            ? 'FULL MAOZ TZUR (ALL 6 STANZAS)'
+            : 'MAOZ TZUR'
+        );
         selectedMaoz.forEach((stanza) => {
           parts.push(stanza.label);
           parts.push(stanza.hebrew);
@@ -1588,6 +1701,7 @@ function CardFacePreview({
             }
 
             if (sec === 'maoz' && selectedMaoz.length > 0) {
+              const isFullMaoz = selectedMaoz.length === MAOZ_TZUR.stanzas.length;
               return (
                 <div key="sec-maoz" className="mb-6">
                   <div
@@ -1598,7 +1712,9 @@ function CardFacePreview({
                       className="font-serif text-base sm:text-lg font-semibold"
                       style={{ color: theme.titleColor }}
                     >
-                      Maoz Tzur — Mighty Rock of My Salvation
+                      {isFullMaoz
+                        ? 'Full Maoz Tzur — All 6 Stanzas'
+                        : 'Maoz Tzur — Mighty Rock of My Salvation'}
                     </h5>
                     <span
                       className="font-hebrew text-sm sm:text-base"
@@ -1607,37 +1723,58 @@ function CardFacePreview({
                       מָעוֹז צוּר
                     </span>
                   </div>
-                  <div className="space-y-4">
+                  <div
+                    className={
+                      isFullMaoz
+                        ? 'grid grid-cols-1 md:grid-cols-2 print:grid-cols-2 gap-x-5 gap-y-3.5'
+                        : 'space-y-4'
+                    }
+                  >
                     {selectedMaoz.map((stanza, sIdx) => (
                       <div
                         key={stanza.label}
-                        className="pb-3.5 last:pb-0"
+                        className={isFullMaoz ? 'pb-3' : 'pb-3.5 last:pb-0'}
                         style={{
-                          borderBottom:
-                            sIdx < selectedMaoz.length - 1
+                          borderBottom: isFullMaoz
+                            ? sIdx < selectedMaoz.length - 2
                               ? `1px solid ${theme.divider}`
-                              : 'none',
+                              : 'none'
+                            : sIdx < selectedMaoz.length - 1
+                            ? `1px solid ${theme.divider}`
+                            : 'none',
                         }}
                       >
                         <p
-                          className="text-xs font-semibold mb-1.5"
+                          className="text-xs font-semibold mb-1"
                           style={{ color: theme.accentColor }}
                         >
                           {stanza.label}
                         </p>
-                        <p className="font-hebrew text-base sm:text-lg leading-[1.95] text-right">
+                        <p
+                          className={`font-hebrew text-right ${
+                            isFullMaoz
+                              ? 'text-[15px] sm:text-base leading-[1.85]'
+                              : 'text-base sm:text-lg leading-[1.95]'
+                          }`}
+                        >
                           {stanza.hebrew}
                         </p>
                         {langMode === 'full' && (
                           <p
-                            className="text-[11px] sm:text-xs italic leading-relaxed mt-1.5"
+                            className={`italic leading-relaxed mt-1 ${
+                              isFullMaoz ? 'text-[10.5px] sm:text-[11px]' : 'text-[11px] sm:text-xs'
+                            }`}
                             style={{ color: theme.mutedColor }}
                           >
                             {stanza.transliteration}
                           </p>
                         )}
                         {langMode !== 'hebrew' && (
-                          <p className="text-xs sm:text-[13px] leading-relaxed mt-1">
+                          <p
+                            className={`leading-relaxed mt-1 ${
+                              isFullMaoz ? 'text-[11.5px] sm:text-xs' : 'text-xs sm:text-[13px]'
+                            }`}
+                          >
                             {stanza.english}
                           </p>
                         )}
@@ -1703,6 +1840,7 @@ export function BlessingCardStudio({
   onChangeHebrewFont,
   onPreviewHebrewFont,
 }: BlessingCardStudioProps) {
+  const { t } = useLanguage();
   const [layoutMode, setLayoutMode] = useState<CardLayoutMode>('double');
   const [arrangement, setArrangement] = useState<DoubleSidedArrangement>('classic');
   const [previewSide, setPreviewSide] = useState<'both' | 'front' | 'back'>('both');
@@ -1718,7 +1856,7 @@ export function BlessingCardStudio({
   const [includeShehecheyanu, setIncludeShehecheyanu] = useState<boolean>(true);
   const [includeHaneirot, setIncludeHaneirot] = useState<boolean>(true);
   const [psalm30Override, setPsalm30Override] = useState<boolean | null>(null);
-  const [maozOption, setMaozOption] = useState<MaozOption>('stanzas1and5');
+  const [maozOption, setMaozOption] = useState<MaozOption>('all6');
   const [dedication, setDedication] = useState<string>('');
 
   const [isExporting, setIsExporting] = useState<boolean>(false);
@@ -1926,15 +2064,13 @@ export function BlessingCardStudio({
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-8">
           <div className="max-w-2xl">
             <p className="text-xs font-medium tracking-widest uppercase text-[#57534E] mb-2">
-              Printable & Shareable Chanukah Guide Card
+              {t.cardStudio.kicker}
             </p>
             <h3 className="text-2xl lg:text-3xl font-serif font-medium text-[#1C1917] tracking-tight">
-              Generate & Download Your Blessing Card
+              {t.cardStudio.heading}
             </h3>
             <p className="mt-2 text-sm text-[#57534E] leading-relaxed">
-              Design a single-sided or double-sided Chanukah card. Choose your Nusach, pick from
-              five Hebrew typefaces, select exactly which instructions, blessings, and songs to
-              include, and export crisp print-ready PNGs or duplex PDF sheets.
+              {t.cardStudio.description}
             </p>
           </div>
         </div>
@@ -1956,7 +2092,7 @@ export function BlessingCardStudio({
                 : 'text-[#44403C]'
             }`}
           >
-            1. Customize Card
+            {t.cardStudio.mobileCustomize}
           </button>
           <button
             type="button"
@@ -1969,7 +2105,7 @@ export function BlessingCardStudio({
                 : 'text-[#44403C]'
             }`}
           >
-            2. Live Preview &amp; Save
+            {t.cardStudio.mobilePreview}
           </button>
         </div>
 
@@ -1984,13 +2120,13 @@ export function BlessingCardStudio({
             {/* 1. Card Layout: Single vs Double-Sided */}
             <div>
               <p className="text-xs font-medium text-[#57534E] mb-2">
-                Card Format
+                {t.cardStudio.cardFormat}
               </p>
               <div className="grid grid-cols-2 gap-1 p-1 bg-[#F9F6F0] rounded-xl border border-[#E2DBD0]">
                 {(
                   [
-                    { id: 'double', label: 'Double-Sided' },
-                    { id: 'single', label: 'Single-Sided' },
+                    { id: 'double', label: t.cardStudio.doubleSided },
+                    { id: 'single', label: t.cardStudio.singleSided },
                   ] as const
                 ).map((opt) => (
                   <button
@@ -2041,7 +2177,7 @@ export function BlessingCardStudio({
             {/* 2. Nusach Selector */}
             <div className="pt-2 border-t border-[#EFEAE0]">
               <p className="text-xs font-medium text-[#57534E] mb-2">
-                Nusach (Tradition)
+                {t.cardStudio.nusachLabel}
               </p>
               <div className="grid grid-cols-2 gap-1.5 p-1 bg-[#F9F6F0] rounded-xl border border-[#E2DBD0]">
                 {NUSACH_ORDER.map((id) => {
@@ -2072,10 +2208,10 @@ export function BlessingCardStudio({
             <div className="pt-2 border-t border-[#EFEAE0] space-y-3">
               <div className="flex items-baseline justify-between gap-2">
                 <p className="text-xs font-medium text-[#57534E]">
-                  Fonts (Site &amp; Card)
+                  {t.cardStudio.fontsLabel}
                 </p>
                 <span className="text-[11px] text-[#B86F14] font-medium">
-                  {isLivePreviewingFont ? 'Live previewing' : 'Hover to preview'}
+                  {isLivePreviewingFont ? t.cardStudio.livePreviewing : t.cardStudio.hoverToPreview}
                 </span>
               </div>
 
@@ -2226,7 +2362,7 @@ export function BlessingCardStudio({
 
             {/* 4. Card Visual Theme */}
             <div className="pt-2 border-t border-[#EFEAE0]">
-              <p className="text-xs font-medium text-[#57534E] mb-2">Card Style</p>
+              <p className="text-xs font-medium text-[#57534E] mb-2">{t.cardStudio.cardStyle}</p>
               <div className="space-y-1.5">
                 {(Object.values(CARD_THEMES) as CardThemePalette[]).map((t) => {
                   const active = themeId === t.id;
@@ -2265,7 +2401,7 @@ export function BlessingCardStudio({
 
             {/* 5. Languages Included */}
             <div className="pt-2 border-t border-[#EFEAE0]">
-              <p className="text-xs font-medium text-[#57534E] mb-2">Languages Included</p>
+              <p className="text-xs font-medium text-[#57534E] mb-2">{t.cardStudio.languagesIncluded}</p>
               <div className="grid grid-cols-3 gap-1 p-1 bg-[#F9F6F0] rounded-xl border border-[#E2DBD0]">
                 {(
                   [
@@ -2293,7 +2429,7 @@ export function BlessingCardStudio({
             {/* 6. Pick What to Add to Your Card */}
             <div className="space-y-1.5 pt-2 border-t border-[#EFEAE0]">
               <p className="text-xs font-medium text-[#57534E] mb-1">
-                Pick What to Add to Card
+                {t.cardStudio.pickItems}
               </p>
 
               <label className="flex items-center gap-3 min-h-[42px] sm:min-h-0 py-1.5 sm:py-1 text-xs text-[#292524] cursor-pointer touch-manipulation">
@@ -2376,26 +2512,38 @@ export function BlessingCardStudio({
                 <span>Psalm 30 (Mizmor Shir Chanukat HaBayit)</span>
               </label>
 
-              <div className="pt-2">
-                <span className="block text-xs text-[#57534E] mb-1.5">
-                  Maoz Tzur Hymn
+              <label className="flex items-center gap-3 min-h-[42px] sm:min-h-0 py-1.5 sm:py-1 text-xs text-[#292524] cursor-pointer touch-manipulation">
+                <input
+                  type="checkbox"
+                  checked={maozOption === 'all6'}
+                  onChange={(e) => setMaozOption(e.target.checked ? 'all6' : 'none')}
+                  className="w-4 h-4 accent-[#1D3B6E] rounded shrink-0 cursor-pointer"
+                />
+                <span className="font-medium text-[#1C1917]">
+                  Full Maoz Tzur (All 6 Stanzas)
+                </span>
+              </label>
+
+              <div className="pt-1.5">
+                <span className="block text-[11px] text-[#57534E] mb-1.5">
+                  Maoz Tzur Stanzas
                 </span>
                 <div className="grid grid-cols-4 gap-1 p-1 bg-[#F9F6F0] rounded-lg border border-[#E2DBD0]">
                   {(
                     [
-                      { id: 'none', label: 'Omit' },
-                      { id: 'stanza1', label: 'Stz 1' },
+                      { id: 'all6', label: 'Full (6)' },
                       { id: 'stanzas1and5', label: '1 & 5' },
-                      { id: 'all6', label: 'All 6' },
+                      { id: 'stanza1', label: 'Stz 1' },
+                      { id: 'none', label: 'Omit' },
                     ] as const
                   ).map((opt) => (
                     <button
                       key={opt.id}
                       type="button"
                       onClick={() => setMaozOption(opt.id)}
-                      className={`min-h-[40px] sm:min-h-0 py-1.5 px-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer touch-manipulation ${
+                      className={`min-h-[40px] sm:min-h-0 py-1.5 px-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer touch-manipulation ${
                         maozOption === opt.id
-                          ? 'bg-white text-[#1D3B6E] shadow-xs'
+                          ? 'bg-[#1D3B6E] text-[#F9F6F0] shadow-xs'
                           : 'text-[#57534E] hover:text-[#1C1917]'
                       }`}
                     >
@@ -2403,6 +2551,11 @@ export function BlessingCardStudio({
                     </button>
                   ))}
                 </div>
+                {maozOption === 'all6' && (
+                  <p className="mt-1.5 text-[11px] text-[#57534E]">
+                    All 6 stanzas formatted in a balanced 2-column layout for clean card printing.
+                  </p>
+                )}
               </div>
             </div>
 
@@ -2412,7 +2565,7 @@ export function BlessingCardStudio({
                 htmlFor="card-dedication"
                 className="block text-xs font-medium text-[#57534E] mb-1.5"
               >
-                Family or Community Dedication (Optional)
+                {t.cardStudio.dedicationLabel}
               </label>
               <input
                 id="card-dedication"
@@ -2420,7 +2573,7 @@ export function BlessingCardStudio({
                 maxLength={85}
                 value={dedication}
                 onChange={(e) => setDedication(e.target.value)}
-                placeholder="e.g., With warm wishes from the Cohen Family"
+                placeholder={t.cardStudio.dedicationPlaceholder}
                 className="w-full px-3 min-h-[44px] sm:min-h-0 py-2 text-base sm:text-xs rounded-lg bg-[#F9F6F0] border border-[#D6CEBE] text-[#1C1917] placeholder:text-[#78716C] focus:outline-none focus:border-[#1D3B6E]"
               />
             </div>
@@ -2431,7 +2584,7 @@ export function BlessingCardStudio({
               onClick={() => setMobilePanel('preview')}
               className="lg:hidden w-full min-h-[46px] py-2.5 px-4 rounded-xl bg-[#EFEAE0] border border-[#D6CEBE] text-xs font-semibold text-[#1D3B6E] cursor-pointer touch-manipulation"
             >
-              Preview Your Custom Card →
+              {t.cardStudio.mobilePreview} →
             </button>
 
             {/* 8. Download & Print Actions */}
@@ -2451,8 +2604,8 @@ export function BlessingCardStudio({
                   <>
                     <Download className="w-3.5 h-3.5" />
                     {layoutMode === 'double'
-                      ? 'Download Front & Back PNGs'
-                      : 'Download Blessing Card (PNG)'}
+                      ? t.cardStudio.downloadBothPng
+                      : t.cardStudio.downloadSinglePng}
                   </>
                 )}
               </button>
@@ -2487,8 +2640,8 @@ export function BlessingCardStudio({
               >
                 <Printer className="w-3.5 h-3.5" />
                 {layoutMode === 'double'
-                  ? 'Print Double-Sided / Save 2-Page PDF'
-                  : 'Print Card / Save as PDF'}
+                  ? t.cardStudio.printDouble
+                  : t.cardStudio.printSingle}
               </button>
 
               <div className="grid grid-cols-2 gap-2">
@@ -2498,7 +2651,7 @@ export function BlessingCardStudio({
                   className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-0 py-2 px-3 rounded-xl sm:rounded-lg bg-white border border-[#D6CEBE] text-xs font-medium text-[#44403C] hover:bg-[#F9F6F0] transition-colors cursor-pointer touch-manipulation"
                 >
                   <FileText className="w-3.5 h-3.5" />
-                  Save HTML
+                  {t.cardStudio.saveHtml}
                 </button>
                 <button
                   type="button"
@@ -2508,12 +2661,12 @@ export function BlessingCardStudio({
                   {copiedText ? (
                     <>
                       <Check className="w-3.5 h-3.5 text-[#1D3B6E]" />
-                      Copied
+                      {t.cardStudio.copied}
                     </>
                   ) : (
                     <>
                       <Copy className="w-3.5 h-3.5" />
-                      Copy Text
+                      {t.cardStudio.copyText}
                     </>
                   )}
                 </button>

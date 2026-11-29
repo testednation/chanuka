@@ -12,6 +12,7 @@ import {
   COLORING_WORKSHEETS,
   ColoringWorksheetArtwork,
 } from './ColoringWorksheetsArt';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface PaletteColor {
   name: string;
@@ -47,6 +48,7 @@ interface FreehandStroke {
 }
 
 export function ColoringStudio() {
+  const { t } = useLanguage();
   const [selectedId, setSelectedId] = useState<string>(COLORING_WORKSHEETS[0].id);
   const [tool, setTool] = useState<ToolMode>('fill');
   const [activeColor, setActiveColor] = useState<string>(CRAYON_PALETTE[2].hex);
@@ -351,19 +353,16 @@ export function ColoringStudio() {
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 sm:gap-6 mb-7 sm:mb-10">
             <div className="max-w-2xl">
               <p className="text-[11px] sm:text-xs font-medium tracking-widest uppercase text-[#57534E] mb-2.5 sm:mb-3">
-                Kids Activity Studio · Printable Worksheets
+                {t.coloring.kicker}
               </p>
               <h2
                 id="coloring-heading"
                 className="text-2xl sm:text-3xl lg:text-4xl font-serif font-medium text-[#1C1917] tracking-tight"
               >
-                Chanukah Coloring Book Worksheets
+                {t.coloring.heading}
               </h2>
               <p className="mt-2.5 sm:mt-3 text-sm sm:text-base text-[#57534E] leading-relaxed">
-                Color right on screen with tap-to-fill or freehand crayons, or print crisp
-                black-and-white worksheets featuring the straight-branched Rambam Menorah, Holy
-                Temple, Maccabee shield, Menorah car parade, olive press, dreidel, and Chanukah
-                treats.
+                {t.coloring.description}
               </p>
             </div>
 
@@ -375,7 +374,7 @@ export function ColoringStudio() {
                 className="inline-flex items-center justify-center gap-2 px-4 min-h-[44px] py-2.5 rounded-xl sm:rounded-lg bg-[#1D3B6E] text-[#F9F6F0] hover:bg-[#13284D] text-sm font-medium transition-colors whitespace-nowrap cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D3B6E]"
               >
                 <Printer className="w-4 h-4" />
-                Print Blank Worksheet
+                {t.coloring.printBlank}
               </button>
               <div className="grid grid-cols-2 sm:flex items-center gap-2 sm:gap-2.5">
                 <button
@@ -384,7 +383,7 @@ export function ColoringStudio() {
                   className="inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 min-h-[44px] py-2.5 rounded-xl sm:rounded-lg bg-white border border-[#D6CEBE] text-[#1C1917] hover:bg-[#F9F6F0] text-xs sm:text-sm font-medium transition-colors whitespace-nowrap cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-[#1D3B6E]"
                 >
                   <Printer className="w-4 h-4 shrink-0" />
-                  Print All {COLORING_WORKSHEETS.length}
+                  {t.coloring.printAll(COLORING_WORKSHEETS.length)}
                 </button>
                 <button
                   type="button"
@@ -392,7 +391,7 @@ export function ColoringStudio() {
                   className="inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 min-h-[44px] py-2.5 rounded-xl sm:rounded-lg bg-white border border-[#D6CEBE] text-[#1C1917] hover:bg-[#F9F6F0] text-xs sm:text-sm font-medium transition-colors whitespace-nowrap cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D3B6E]"
                 >
                   <Download className="w-4 h-4 shrink-0" />
-                  Blank PNG
+                  {t.coloring.blankPng}
                 </button>
               </div>
             </div>
@@ -455,8 +454,8 @@ export function ColoringStudio() {
                 </span>
               </div>
 
-              {/* Layered Coloring Canvas */}
-              <div className="relative rounded-xl overflow-hidden bg-white border border-[#E2DBD0] select-none touch-manipulation">
+              {/* Layered Coloring Canvas (Always LTR for exact SVG/canvas alignment) */}
+              <div dir="ltr" className="relative rounded-xl overflow-hidden bg-white border border-[#E2DBD0] select-none touch-manipulation">
                 <ColoringWorksheetArtwork
                   svgRef={svgRef}
                   worksheetId={currentWorksheet.id}
@@ -496,14 +495,14 @@ export function ColoringStudio() {
               {/* Tool Switcher */}
               <div>
                 <p className="text-xs font-medium text-[#57534E] mb-2.5">
-                  Coloring Tool
+                  {t.coloring.coloringTool}
                 </p>
                 <div className="grid grid-cols-3 gap-1.5 p-1 bg-[#F9F6F0] rounded-xl border border-[#E2DBD0]">
                   {(
                     [
-                      { id: 'fill', label: 'Tap Fill', icon: PaintBucket },
-                      { id: 'crayon', label: 'Crayon', icon: Pencil },
-                      { id: 'eraser', label: 'Eraser', icon: Eraser },
+                      { id: 'fill', label: t.coloring.tapFill, icon: PaintBucket },
+                      { id: 'crayon', label: t.coloring.crayon, icon: Pencil },
+                      { id: 'eraser', label: t.coloring.eraser, icon: Eraser },
                     ] as const
                   ).map((item) => {
                     const Icon = item.icon;
@@ -527,7 +526,7 @@ export function ColoringStudio() {
                 </div>
                 <p className="mt-2 text-xs text-[#57534E]">
                   {tool === 'fill'
-                    ? 'Tap any shape inside the drawing to fill it cleanly.'
+                    ? t.coloring.tapFillHint
                     : tool === 'crayon'
                     ? 'Draw freely across the page with your finger or mouse.'
                     : 'Drag over crayon marks to erase freehand strokes.'}
@@ -596,7 +595,7 @@ export function ColoringStudio() {
                   className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-0 py-2.5 px-3 rounded-xl sm:rounded-lg border border-[#D6CEBE] text-xs font-medium text-[#1C1917] hover:bg-[#F9F6F0] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer touch-manipulation"
                 >
                   <Undo2 className="w-3.5 h-3.5" />
-                  Undo
+                  {t.coloring.undo}
                 </button>
                 <button
                   type="button"
@@ -604,7 +603,7 @@ export function ColoringStudio() {
                   className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-0 py-2.5 px-3 rounded-xl sm:rounded-lg border border-[#D6CEBE] text-xs font-medium text-[#1C1917] hover:bg-[#F9F6F0] transition-colors cursor-pointer touch-manipulation"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  Clear Sheet
+                  {t.coloring.clear}
                 </button>
               </div>
 

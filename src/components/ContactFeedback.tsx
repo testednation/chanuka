@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Mail, Send, Check, Copy, Download } from 'lucide-react';
+import { useLanguage } from '../i18n/LanguageContext';
 
 const RECIPIENT_EMAIL = 'ishapacha770@gmail.com';
 
@@ -12,6 +13,7 @@ const FEEDBACK_TOPICS = [
 ] as const;
 
 export function ContactFeedback() {
+  const { t } = useLanguage();
   const [name, setName] = useState('');
   const [senderEmail, setSenderEmail] = useState('');
   const [topic, setTopic] = useState<string>(FEEDBACK_TOPICS[0]);
@@ -67,7 +69,7 @@ export function ContactFeedback() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !message.trim()) {
-      setErrorMsg('Please enter your name and message before sending.');
+      setErrorMsg(t.contact.validationError);
       return;
     }
     setErrorMsg(null);
@@ -124,23 +126,21 @@ export function ContactFeedback() {
           <div className="lg:col-span-5 space-y-6">
             <div>
               <p className="text-[11px] sm:text-xs font-medium tracking-widest uppercase text-[#57534E] mb-2.5 sm:mb-3">
-                Contact & Feedback
+                {t.contact.kicker}
               </p>
               <h2
                 id="contact-heading"
                 className="text-2xl sm:text-3xl lg:text-4xl font-serif font-medium text-[#1C1917] tracking-tight"
               >
-                Share Feedback or Request a Song
+                {t.contact.heading}
               </h2>
               <p className="mt-2.5 sm:mt-3 text-sm sm:text-base text-[#57534E] leading-relaxed">
-                Have a favorite Chabad niggun you would like added, a coloring worksheet idea for
-                your Hebrew school class, or a question about lighting the Menorah? Write to us
-                directly.
+                {t.contact.description}
               </p>
             </div>
 
             <div className="pt-6 border-t border-[#E2DBD0] space-y-3">
-              <p className="text-xs font-medium text-[#57534E]">Direct Email Address</p>
+              <p className="text-xs font-medium text-[#57534E]">{t.contact.directEmail}</p>
               <div className="flex flex-wrap items-center gap-3">
                 <a
                   href={`mailto:${RECIPIENT_EMAIL}`}
@@ -157,25 +157,24 @@ export function ContactFeedback() {
                   {copiedEmail ? (
                     <>
                       <Check className="w-3.5 h-3.5 text-[#1D3B6E]" />
-                      Copied
+                      {t.contact.copied}
                     </>
                   ) : (
                     <>
                       <Copy className="w-3.5 h-3.5" />
-                      Copy
+                      {t.contact.copy}
                     </>
                   )}
                 </button>
               </div>
               <p className="text-xs text-[#57534E] leading-relaxed">
-                Submitting the form opens your email app pre-addressed to {RECIPIENT_EMAIL}, or
-                you can copy your formatted note in one click.
+                {t.contact.emailHelper}
               </p>
             </div>
 
             <div className="pt-6 border-t border-[#E2DBD0] space-y-3">
               <p className="text-xs font-medium text-[#57534E]">
-                Download &amp; Self-Host (Vercel-Ready)
+                {t.contact.selfHostLabel}
               </p>
               <button
                 type="button"
@@ -184,10 +183,10 @@ export function ContactFeedback() {
                 className="inline-flex items-center justify-center gap-2 px-4 min-h-[44px] py-2.5 rounded-xl sm:rounded-lg bg-white border border-[#D6CEBE] text-sm font-medium text-[#1C1917] hover:bg-[#EFEAE0] disabled:opacity-60 transition-colors cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D3B6E]"
               >
                 <Download className="w-4 h-4 text-[#1D3B6E]" />
-                {downloadingZip ? 'Preparing ZIP...' : 'Download App as ZIP'}
+                {downloadingZip ? t.contact.preparingZip : t.contact.downloadZip}
               </button>
               <p className="text-xs text-[#57534E] leading-relaxed">
-                Exports the complete source code, artwork, and <code className="text-[#1C1917]">vercel.json</code> ready to upload to GitHub or deploy directly on Vercel.
+                {t.contact.selfHostHelper}
               </p>
               {zipStatus && (
                 <p className="text-xs font-medium text-[#1D3B6E]">{zipStatus}</p>
@@ -204,18 +203,16 @@ export function ContactFeedback() {
                 </div>
                 <div>
                   <h3 className="text-2xl font-serif font-medium text-[#1C1917]">
-                    Ready to Send to {RECIPIENT_EMAIL}
+                    {t.contact.readyToSend} · {RECIPIENT_EMAIL}
                   </h3>
                   <p className="mt-2 text-sm text-[#44403C] leading-relaxed">
-                    Your email draft has been prepared for <strong>{RECIPIENT_EMAIL}</strong>. If
-                    your mail application did not open automatically, click below to open it or copy
-                    your formatted message.
+                    {t.contact.emailHelper}
                   </p>
                 </div>
 
                 <div className="p-4 rounded-xl bg-[#F9F6F0] border border-[#E2DBD0] text-sm text-[#292524] space-y-1.5">
                   <p className="text-xs text-[#57534E]">
-                    {topic} · From {name}
+                    {topic} · {name}
                   </p>
                   <p className="whitespace-pre-wrap leading-relaxed">{message}</p>
                 </div>
@@ -226,7 +223,7 @@ export function ContactFeedback() {
                     className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#1D3B6E] text-[#F9F6F0] hover:bg-[#13284D] text-sm font-medium transition-colors whitespace-nowrap"
                   >
                     <Mail className="w-4 h-4" />
-                    Open in Email App
+                    {t.contact.openEmailApp}
                   </a>
                   <button
                     type="button"
@@ -234,14 +231,14 @@ export function ContactFeedback() {
                     className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#F9F6F0] border border-[#D6CEBE] text-[#1C1917] hover:bg-[#EFEAE0] text-sm font-medium transition-colors whitespace-nowrap cursor-pointer"
                   >
                     {copiedMessage ? <Check className="w-4 h-4 text-[#1D3B6E]" /> : <Copy className="w-4 h-4" />}
-                    {copiedMessage ? 'Message Copied' : 'Copy Message'}
+                    {copiedMessage ? t.contact.messageCopied : t.contact.copyMessage}
                   </button>
                   <button
                     type="button"
                     onClick={handleReset}
                     className="px-3 py-2 text-sm font-medium text-[#57534E] hover:text-[#1C1917] cursor-pointer"
                   >
-                    Send Another Note
+                    {t.contact.sendAnother}
                   </button>
                 </div>
               </div>
@@ -253,7 +250,7 @@ export function ContactFeedback() {
                       htmlFor="contact-name"
                       className="block text-xs font-medium text-[#44403C] mb-1.5"
                     >
-                      Your Name
+                      {t.contact.yourName}
                     </label>
                     <input
                       id="contact-name"
@@ -270,7 +267,7 @@ export function ContactFeedback() {
                       htmlFor="contact-email"
                       className="block text-xs font-medium text-[#44403C] mb-1.5"
                     >
-                      Your Email (Optional)
+                      {t.contact.yourEmail}
                     </label>
                     <input
                       id="contact-email"
@@ -288,7 +285,7 @@ export function ContactFeedback() {
                     htmlFor="contact-topic"
                     className="block text-xs font-medium text-[#44403C] mb-1.5"
                   >
-                    Topic
+                    {t.contact.topic}
                   </label>
                   <select
                     id="contact-topic"
@@ -296,9 +293,9 @@ export function ContactFeedback() {
                     onChange={(e) => setTopic(e.target.value)}
                     className="w-full px-3.5 min-h-[48px] sm:min-h-0 py-2.5 text-base sm:text-sm rounded-lg border border-[#D6CEBE] bg-[#F9F6F0]/40 text-[#1C1917] focus:outline-none focus:border-[#1D3B6E] focus:ring-1 focus:ring-[#1D3B6E]"
                   >
-                    {FEEDBACK_TOPICS.map((t) => (
-                      <option key={t} value={t}>
-                        {t}
+                    {FEEDBACK_TOPICS.map((topicItem) => (
+                      <option key={topicItem} value={topicItem}>
+                        {topicItem}
                       </option>
                     ))}
                   </select>
@@ -309,7 +306,7 @@ export function ContactFeedback() {
                     htmlFor="contact-message"
                     className="block text-xs font-medium text-[#44403C] mb-1.5"
                   >
-                    Message or Feedback
+                    {t.contact.messageLabel}
                   </label>
                   <textarea
                     id="contact-message"
@@ -317,7 +314,7 @@ export function ContactFeedback() {
                     required
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
-                    placeholder="Share your feedback, song suggestion, or coloring page request..."
+                    placeholder={t.contact.messagePlaceholder}
                     className="w-full px-3.5 py-2.5 text-base sm:text-sm rounded-lg border border-[#D6CEBE] bg-[#F9F6F0]/40 text-[#1C1917] placeholder:text-[#A8A29E] focus:outline-none focus:border-[#1D3B6E] focus:ring-1 focus:ring-[#1D3B6E] resize-y"
                   />
                 </div>
@@ -329,15 +326,15 @@ export function ContactFeedback() {
                 )}
 
                 <div className="flex flex-col-reverse sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-between gap-3 sm:gap-4 pt-1">
-                  <span className="text-xs text-[#57534E] text-center sm:text-left">
-                    Sends directly to {RECIPIENT_EMAIL}
+                  <span className="text-xs text-[#57534E] text-center sm:text-start">
+                    {t.contact.sendsDirectly}
                   </span>
                   <button
                     type="submit"
                     className="inline-flex items-center justify-center gap-2 px-5 min-h-[48px] sm:min-h-0 py-2.5 rounded-xl sm:rounded-lg bg-[#1D3B6E] text-[#F9F6F0] hover:bg-[#13284D] text-sm font-medium transition-colors whitespace-nowrap cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D3B6E]"
                   >
                     <Send className="w-4 h-4" />
-                    Send Feedback
+                    {t.contact.sendFeedback}
                   </button>
                 </div>
               </form>

@@ -27,6 +27,7 @@ import {
   SiteFontId,
 } from '../data/chanukahData';
 import { BlessingCardStudio } from './BlessingCardStudio';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface InteractiveMenorahProps {
   onPlayTrack: (trackId: string) => void;
@@ -76,6 +77,7 @@ export function InteractiveMenorah({
   onPreviewHebrewFont,
   onOpenFontStudio,
 }: InteractiveMenorahProps) {
+  const { t } = useLanguage();
   const [night, setNight] = useState<number>(1);
   const [nusach, setNusach] = useState<NusachId>('chabad');
   const [shamashLit, setShamashLit] = useState<boolean>(false);
@@ -219,18 +221,16 @@ export function InteractiveMenorah({
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8 sm:mb-10">
           <div className="max-w-2xl">
             <p className="text-[11px] sm:text-xs font-medium tracking-widest uppercase text-[#57534E] mb-2.5 sm:mb-3">
-              Interactive Rambam Menorah · {activeNusach.label}
+              {t.menorah.kickerPrefix} · {activeNusach.label}
             </p>
             <h2
               id="candle-guide-heading"
               className="text-2xl sm:text-3xl lg:text-4xl font-serif font-medium text-[#1C1917] tracking-tight"
             >
-              Interactive Candle Lighting Guide
+              {t.menorah.heading}
             </h2>
             <p className="mt-2.5 sm:mt-3 text-sm sm:text-base text-[#57534E] leading-relaxed">
-              Choose your Nusach (Chabad, Ashkenaz, Sephardi, or Yemenite) and night of Chanukah,
-              ignite the raised center Shamash, recite the blessings, and kindle each candle from
-              left to right.
+              {t.menorah.description}
             </p>
           </div>
 
@@ -238,7 +238,7 @@ export function InteractiveMenorah({
           <div className="flex flex-col items-stretch lg:items-end gap-4 w-full lg:w-auto">
             <div className="flex flex-col items-stretch lg:items-end gap-1.5">
               <span className="text-xs text-[#57534E] font-medium">
-                Select Nusach (Tradition)
+                {t.menorah.selectNusach}
               </span>
               <div
                 className="grid grid-cols-2 sm:inline-flex sm:flex-wrap items-center gap-1 p-1 bg-[#EFEAE0] rounded-xl sm:rounded-lg border border-[#E2DBD0]"
@@ -269,7 +269,7 @@ export function InteractiveMenorah({
 
             <div className="flex flex-col items-stretch lg:items-end gap-1.5">
               <span className="text-xs text-[#57534E] font-medium">
-                Select Chanukah Night
+                {t.menorah.selectNight}
               </span>
             <div
               className="grid grid-cols-4 sm:inline-flex sm:flex-wrap items-center gap-1 p-1 bg-[#EFEAE0] rounded-xl sm:rounded-lg border border-[#E2DBD0]"
@@ -308,11 +308,11 @@ export function InteractiveMenorah({
               <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4 px-4 sm:px-5 py-3 sm:py-4 border-b border-white/10 text-[#F9F6F0]">
                 <div className="flex items-center gap-2.5 sm:gap-3 text-xs sm:text-sm">
                   <span className="font-serif text-sm sm:text-base font-medium text-[#F9F6F0]">
-                    Night {night} of 8
+                    {t.menorah.nightOf8(night)}
                   </span>
                   <span className="text-white/30" aria-hidden="true">·</span>
                   <span className="text-[#CBD5E1] tabular-nums">
-                    {litSlots.length}/{night} {night === 1 ? 'candle' : 'candles'} lit
+                    {t.menorah.candlesLit(litSlots.length, night)}
                   </span>
                 </div>
 
@@ -322,7 +322,7 @@ export function InteractiveMenorah({
                     onClick={() => setShowOrderHints((v) => !v)}
                     className="text-xs text-[#CBD5E1] hover:text-white transition-colors px-2.5 min-h-[40px] sm:min-h-0 py-1 rounded whitespace-nowrap cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-white"
                   >
-                    {showOrderHints ? 'Hide Numbers' : 'Show Numbers'}
+                    {showOrderHints ? t.menorah.hideNumbers : t.menorah.showNumbers}
                   </button>
                   <button
                     type="button"
@@ -335,8 +335,8 @@ export function InteractiveMenorah({
                 </div>
               </div>
 
-              {/* Interactive SVG Straight-Branch Rambam Menorah */}
-              <div className="relative px-3 pt-4 pb-2 select-none">
+              {/* Interactive SVG Straight-Branch Rambam Menorah (Always physical LTR for Halachic R->L placement & L->R lighting) */}
+              <div dir="ltr" className="relative px-3 pt-4 pb-2 select-none">
                 <svg
                   viewBox="0 0 640 430"
                   className="w-full h-auto max-h-[430px] block mx-auto"
@@ -831,22 +831,25 @@ export function InteractiveMenorah({
                 </svg>
 
                 {/* Contextual Halachic Hint or Completion Note */}
-                <div className="px-4 pb-3 min-h-[42px] flex items-center justify-center text-center">
+                <div className="px-4 pb-3 min-h-[42px] flex items-center justify-center text-center" dir="auto">
                   {guidedTip ? (
                     <p className="text-xs sm:text-sm text-[#FDE68A] font-medium">
                       {guidedTip}
                     </p>
                   ) : allCandlesLit ? (
                     <p className="text-xs sm:text-sm text-[#FDE68A] font-medium">
-                      Chanukah Sameach! All {night} {night === 1 ? 'light is' : 'lights are'} kindled. Sing Haneirot Halalu and Maoz Tzur together.
+                      {t.menorah.allLitMessage(night)}
                     </p>
                   ) : !shamashLit ? (
                     <p className="text-xs sm:text-sm text-[#CBD5E1]">
-                      Step 1: Click the raised center Shamash candle (or press “Light Shamash”) to begin.
+                      {t.menorah.step1Prompt}
                     </p>
                   ) : (
                     <p className="text-xs sm:text-sm text-[#CBD5E1]">
-                      Click Candle #{nextExpectedSlot} (labeled {night - (nextExpectedSlot ?? 1) + 1}) — moving from left to right.
+                      {t.menorah.clickNextPrompt(
+                        nextExpectedSlot ?? 1,
+                        night - (nextExpectedSlot ?? 1) + 1
+                      )}
                     </p>
                   )}
                 </div>
@@ -863,8 +866,8 @@ export function InteractiveMenorah({
                     >
                       <Flame className="w-4 h-4" />
                       {!shamashLit
-                        ? 'Light Shamash'
-                        : `Light Candle ${litSlots.length + 1} of ${night}`}
+                        ? t.menorah.lightShamash
+                        : t.menorah.lightCandleOf(litSlots.length + 1, night)}
                     </button>
                   ) : (
                     <button
@@ -873,7 +876,7 @@ export function InteractiveMenorah({
                       className="inline-flex items-center justify-center gap-2 px-4 min-h-[48px] sm:min-h-0 py-2.5 text-sm font-medium rounded-xl sm:rounded-lg bg-[#D98218] text-[#111827] hover:bg-[#E89B2D] active:scale-[0.99] transition-all whitespace-nowrap cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDE68A]"
                     >
                       <Music className="w-4 h-4" />
-                      Play Haneirot Halalu
+                      {t.menorah.playHaneirot}
                     </button>
                   )}
 
@@ -885,7 +888,7 @@ export function InteractiveMenorah({
                         className="inline-flex items-center justify-center gap-2 px-3.5 min-h-[44px] sm:min-h-0 py-2.5 text-sm font-medium rounded-xl sm:rounded-lg bg-white/10 text-[#F9F6F0] hover:bg-white/15 transition-colors whitespace-nowrap cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-white"
                       >
                         <Sparkles className="w-4 h-4" />
-                        Light All
+                        {t.menorah.lightAll}
                       </button>
                     )}
 
@@ -896,7 +899,7 @@ export function InteractiveMenorah({
                         className="inline-flex items-center justify-center gap-2 px-3.5 min-h-[44px] sm:min-h-0 py-2.5 text-sm font-medium rounded-xl sm:rounded-lg bg-white/10 text-[#F9F6F0] hover:bg-white/15 transition-colors whitespace-nowrap cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-white"
                       >
                         <Music className="w-4 h-4" />
-                        Play Maoz Tzur
+                        {t.menorah.playMaoz}
                       </button>
                     )}
 
@@ -906,7 +909,7 @@ export function InteractiveMenorah({
                       className="inline-flex sm:hidden items-center justify-center gap-1.5 px-3 min-h-[44px] py-2 text-xs font-medium text-[#CBD5E1] bg-white/5 hover:text-white transition-colors rounded-xl hover:bg-white/10 whitespace-nowrap cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-white"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
-                      Reset Night
+                      {t.menorah.resetNight}
                     </button>
                   </div>
                 </div>
@@ -917,7 +920,7 @@ export function InteractiveMenorah({
                   className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-[#CBD5E1] hover:text-white transition-colors rounded-md hover:bg-white/5 whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-white"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  Reset Night
+                  {t.menorah.resetNight}
                 </button>
               </div>
             </div>
@@ -927,13 +930,15 @@ export function InteractiveMenorah({
               <div className="flex items-center gap-2">
                 <ArrowLeft className="w-3.5 h-3.5 text-[#1D3B6E] shrink-0" />
                 <span>
-                  <strong className="font-semibold text-[#1C1917]">Placement:</strong> Add candles right to left
+                  <strong className="font-semibold text-[#1C1917]">{t.menorah.placementLabel}</strong>{' '}
+                  {t.menorah.placementText}
                 </span>
               </div>
               <div className="flex items-center gap-2">
                 <ArrowRight className="w-3.5 h-3.5 text-[#B86F14] shrink-0" />
                 <span>
-                  <strong className="font-semibold text-[#1C1917]">Lighting:</strong> Kindle newest (leftmost) first, moving right
+                  <strong className="font-semibold text-[#1C1917]">{t.menorah.lightingLabel}</strong>{' '}
+                  {t.menorah.lightingText}
                 </span>
               </div>
             </div>
@@ -945,9 +950,9 @@ export function InteractiveMenorah({
             <div className="grid grid-cols-3 items-center border-b border-[#E2DBD0] bg-[#F9F6F0]/60 p-1.5 gap-1">
               {(
                 [
-                  { id: 'steps', label: 'Steps', desktopLabel: 'Lighting Steps' },
-                  { id: 'blessings', label: 'Blessings', desktopLabel: 'Blessings & Songs' },
-                  { id: 'laws', label: 'Customs', desktopLabel: 'Customs & Laws' },
+                  { id: 'steps', label: t.menorah.tabStepsMobile, desktopLabel: t.menorah.tabSteps },
+                  { id: 'blessings', label: t.menorah.tabBlessingsMobile, desktopLabel: t.menorah.tabBlessings },
+                  { id: 'laws', label: t.menorah.tabLawsMobile, desktopLabel: t.menorah.tabLaws },
                 ] as const
               ).map((tab) => (
                 <button
@@ -971,9 +976,9 @@ export function InteractiveMenorah({
               {activeTab === 'steps' && (
                 <div className="space-y-6">
                   <div className="flex items-center justify-between text-xs text-[#57534E]">
-                    <span>Night {night} Checklist</span>
+                    <span>{t.menorah.checklistLabel(night)}</span>
                     <span>
-                      {includeShehecheyanu ? '3 Blessings Tonight' : '2 Blessings Tonight'}
+                      {t.menorah.blessingsTonight(includeShehecheyanu ? 3 : 2)}
                     </span>
                   </div>
 
@@ -1055,7 +1060,7 @@ export function InteractiveMenorah({
                         onClick={() => setActiveTab('blessings')}
                         className="text-xs font-medium text-[#1D3B6E] hover:underline cursor-pointer"
                       >
-                        View all blessings
+                        {t.menorah.viewAllBlessings}
                       </button>
                     </div>
                     <p className="font-hebrew text-lg leading-loose text-[#1C1917]">
@@ -1075,7 +1080,7 @@ export function InteractiveMenorah({
                         onChange={(e) => setFirstTimeThisYear(e.target.checked)}
                         className="w-4 h-4 accent-[#1D3B6E] rounded cursor-pointer"
                       />
-                      <span>This is my first time lighting Chanukah candles this year (include Shehecheyanu)</span>
+                      <span>{t.menorah.firstTimeCheckbox}</span>
                     </label>
                   )}
                 </div>
@@ -1267,14 +1272,13 @@ export function InteractiveMenorah({
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 mb-8">
             <div className="max-w-2xl">
               <p className="text-xs font-medium tracking-widest uppercase text-[#57534E] mb-2">
-                Complete Chanukah Siddur · {activeNusach.label}
+                {t.menorah.siddurKicker} · {activeNusach.label}
               </p>
               <h3 className="text-2xl lg:text-3xl font-serif font-medium text-[#1C1917] tracking-tight">
-                Blessings, Haneirot Halalu & Maoz Tzur
+                {t.menorah.siddurHeading}
               </h3>
               <p className="mt-2 text-sm text-[#57534E] leading-relaxed">
-                {activeNusach.tagline}. Switch between Chabad, Ashkenaz, Sephardi, and Yemenite
-                traditions with full Hebrew vowels, transliteration, and English.
+                {t.menorah.siddurDesc}
               </p>
             </div>
 
@@ -1313,9 +1317,9 @@ export function InteractiveMenorah({
               >
                 {(
                   [
-                    { id: 'all', mobileLabel: 'All', label: 'Hebrew + English' },
-                    { id: 'hebrew', mobileLabel: 'Hebrew', label: 'Hebrew Only' },
-                    { id: 'english', mobileLabel: 'English', label: 'English Only' },
+                    { id: 'all', mobileLabel: t.menorah.displayAll, label: t.menorah.displayAll },
+                    { id: 'hebrew', mobileLabel: t.menorah.displayHebrew, label: t.menorah.displayHebrew },
+                    { id: 'english', mobileLabel: t.menorah.displayEnglish, label: t.menorah.displayEnglish },
                   ] as const
                 ).map((opt) => (
                   <button
@@ -1328,8 +1332,7 @@ export function InteractiveMenorah({
                         : 'text-[#57534E] hover:text-[#1C1917]'
                     }`}
                   >
-                    <span className="sm:hidden">{opt.mobileLabel}</span>
-                    <span className="hidden sm:inline">{opt.label}</span>
+                    <span className="truncate">{opt.label}</span>
                   </button>
                 ))}
               </div>
@@ -1340,7 +1343,7 @@ export function InteractiveMenorah({
                 className="inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[44px] sm:min-h-0 py-2 text-xs font-medium rounded-xl sm:rounded-lg bg-[#1D3B6E] text-[#F9F6F0] hover:bg-[#13284D] transition-colors whitespace-nowrap"
               >
                 <Download className="w-3.5 h-3.5" />
-                Download Blessing Card
+                {t.menorah.downloadBlessingCard}
               </a>
             </div>
           </div>
@@ -1351,13 +1354,13 @@ export function InteractiveMenorah({
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#57534E]">
                   <span className="font-semibold text-[#1C1917]">
-                    Live Font Preview &amp; Switcher
+                    {t.menorah.fontBarTitle}
                   </span>
                   <span aria-hidden="true">·</span>
                   <span>
                     {isPreviewingFonts
-                      ? `Previewing ${effectiveSiteFont.label} & ${effectiveHebrewFont.label} — click to apply`
-                      : 'Hover any font for instant live preview across the entire site & card'}
+                      ? `${effectiveSiteFont.label} & ${effectiveHebrewFont.label}`
+                      : t.menorah.fontBarHoverHint}
                   </span>
                 </div>
                 <button
@@ -1366,7 +1369,7 @@ export function InteractiveMenorah({
                   className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1D3B6E] hover:underline whitespace-nowrap cursor-pointer"
                 >
                   <Type className="w-3.5 h-3.5" />
-                  Try Custom Text Studio
+                  {t.menorah.tryCustomStudio}
                 </button>
               </div>
 
@@ -1376,7 +1379,7 @@ export function InteractiveMenorah({
                   {/* Hebrew Script Buttons */}
                   <div className="flex flex-col sm:flex-row sm:items-center gap-2">
                     <span className="text-[11px] font-medium text-[#57534E] sm:w-24 shrink-0">
-                      Hebrew Script
+                      {t.menorah.hebrewScript}
                     </span>
                     <div
                       className="flex sm:inline-flex overflow-x-auto no-scrollbar sm:flex-wrap items-center gap-1 p-1 bg-[#F9F6F0] rounded-lg border border-[#E2DBD0] max-w-full"
@@ -1424,7 +1427,7 @@ export function InteractiveMenorah({
                   {/* Site Typography Buttons */}
                   <div className="flex flex-col sm:flex-row sm:items-center gap-2">
                     <span className="text-[11px] font-medium text-[#57534E] sm:w-24 shrink-0">
-                      Site English
+                      {t.menorah.siteEnglish}
                     </span>
                     <div
                       className="flex sm:inline-flex overflow-x-auto no-scrollbar sm:flex-wrap items-center gap-1 p-1 bg-[#F9F6F0] rounded-lg border border-[#E2DBD0] max-w-full"
@@ -1476,7 +1479,7 @@ export function InteractiveMenorah({
                 >
                   <div className="flex items-center justify-between text-[11px] text-[#57534E] mb-1.5">
                     <span className="font-medium text-[#B86F14]">
-                      {isPreviewingFonts ? 'Live Preview' : 'Active Typography'}
+                      {isPreviewingFonts ? t.menorah.livePreview : t.menorah.activeTypography}
                     </span>
                     <span>
                       {effectiveSiteFont.label} · {effectiveHebrewFont.label}

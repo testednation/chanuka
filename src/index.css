@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 @theme {
-  --font-serif: "Fraunces", Georgia, serif;
-  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-serif: "Fraunces", "Lora", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", "Manrope", system-ui, -apple-system, sans-serif;
   --font-hebrew: "Frank Ruhl Libre", Georgia, serif;
 
   --color-alabaster: #F9F6F0;
@@ -78,8 +78,8 @@
   }
 
   .site-font-editorial {
-    --font-serif: "Fraunces", Georgia, serif;
-    --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    --font-serif: "Fraunces", "Lora", Georgia, serif;
+    --font-sans: "Plus Jakarta Sans", "Manrope", system-ui, -apple-system, sans-serif;
   }
 
   .site-font-classic {

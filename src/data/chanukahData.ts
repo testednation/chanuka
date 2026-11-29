@@ -22,8 +22,8 @@ export const SITE_FONTS: Record<SiteFontId, SiteFontOption> = {
     pairingLabel: 'Fraunces + Plus Jakarta Sans',
     styleNote: 'Default · Expressive serif & clean sans',
     className: 'site-font-editorial',
-    displayFamily: '"Fraunces", Georgia, serif',
-    bodyFamily: '"Plus Jakarta Sans", system-ui, -apple-system, sans-serif',
+    displayFamily: '"Fraunces", "Lora", Georgia, serif',
+    bodyFamily: '"Plus Jakarta Sans", "Manrope", system-ui, -apple-system, sans-serif',
     googleSpec:
       'family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400',
   },

@@ -11,6 +11,7 @@ import {
   SITE_FONT_ORDER,
   SiteFontId,
 } from '../data/chanukahData';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface SiteFontStudioProps {
   isOpen: boolean;
@@ -84,6 +85,7 @@ export function SiteFontStudio({
   onPreviewFontScale,
   onResetDefaults,
 }: SiteFontStudioProps) {
+  const { t } = useLanguage();
   const [preset, setPreset] = useState<SpecimenPresetId>('blessing');
   const [customEnglish, setCustomEnglish] = useState<string>(
     'Wishing our family a bright and joyful Chanukah!'
@@ -161,10 +163,10 @@ export function SiteFontStudio({
                 id="font-studio-title"
                 className="font-serif text-base font-semibold text-[#1C1917] truncate"
               >
-                Site &amp; Hebrew Typography
+                {t.fontStudio.title}
               </h2>
               <p className="text-[11px] text-[#57534E] truncate">
-                Hover or tap any font for instant live site preview
+                {t.fontStudio.subtitle}
               </p>
             </div>
           </div>
@@ -187,7 +189,7 @@ export function SiteFontStudio({
               <div className="flex items-center gap-1.5 text-xs font-medium text-[#1D3B6E]">
                 <Eye className="w-3.5 h-3.5 shrink-0" />
                 <span>
-                  {isHoverPreviewing ? 'Live Previewing' : 'Live Active Specimen'}
+                  {isHoverPreviewing ? t.fontStudio.livePreviewing : t.fontStudio.liveActive}
                 </span>
               </div>
               <span className="text-[11px] text-[#57534E]">
@@ -286,9 +288,9 @@ export function SiteFontStudio({
           <div className="space-y-2.5">
             <div className="flex items-baseline justify-between gap-2">
               <h3 className="font-sans text-xs font-semibold uppercase tracking-wider text-[#57534E]">
-                Site &amp; Card Typography
+                {t.fontStudio.siteTypography}
               </h3>
-              <span className="text-[11px] text-[#78716C]">Headings + Body</span>
+              <span className="text-[11px] text-[#78716C]">{t.fontStudio.headingsAndBody}</span>
             </div>
 
             <div
@@ -356,10 +358,10 @@ export function SiteFontStudio({
           <div className="space-y-2.5">
             <div className="flex items-baseline justify-between gap-2">
               <h3 className="font-sans text-xs font-semibold uppercase tracking-wider text-[#57534E]">
-                Hebrew Script
+                {t.fontStudio.hebrewScript}
               </h3>
               <span className="text-[11px] text-[#78716C]">
-                Siddur, Songs &amp; Cards
+                {t.fontStudio.siddurSongsCards}
               </span>
             </div>
 
@@ -418,7 +420,7 @@ export function SiteFontStudio({
           <div className="space-y-2.5">
             <div className="flex items-baseline justify-between gap-2">
               <h3 className="font-sans text-xs font-semibold uppercase tracking-wider text-[#57534E]">
-                Reading Text Size
+                {t.fontStudio.readingSize}
               </h3>
               <span className="text-[11px] text-[#78716C] tabular-nums">
                 {FONT_SCALES[effectiveScaleId].percent}%
@@ -469,7 +471,7 @@ export function SiteFontStudio({
             className="inline-flex items-center gap-1.5 px-3 min-h-[40px] text-xs font-medium text-[#57534E] hover:text-[#1C1917] disabled:opacity-40 transition-colors cursor-pointer touch-manipulation"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            Reset Defaults
+            {t.fontStudio.resetDefaults}
           </button>
 
           <button
@@ -477,7 +479,7 @@ export function SiteFontStudio({
             onClick={handleClose}
             className="px-5 min-h-[42px] text-xs font-semibold text-[#F9F6F0] bg-[#1D3B6E] rounded-lg hover:bg-[#13284D] transition-colors cursor-pointer touch-manipulation"
           >
-            Apply &amp; Close
+            {t.fontStudio.applyClose}
           </button>
         </div>
       </div>

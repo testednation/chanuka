@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Play,
   Pause,
@@ -11,6 +11,7 @@ import {
   Radio,
   Disc3,
   ListMusic,
+  Keyboard,
 } from 'lucide-react';
 import {
   CHABAD_TRACKS,
@@ -22,6 +23,7 @@ import {
 } from '../audio/chabadMusicEngine';
 import { SITE_IMAGES } from '../data/chanukahData';
 import { SafeImage } from './SafeImage';
+import { useLanguage } from '../i18n/LanguageContext';
 
 export type YouTubeStyleFilter = 'all' | 'yeshivish' | 'chabad' | 'upmix';
 
@@ -290,9 +292,31 @@ interface ChabadMusicPlayerProps {
   onChangeVoicing: (v: InstrumentVoicing) => void;
   onChangeTempo: (t: TempoMood) => void;
   onChangeVolume: (vol: number) => void;
+  isActiveSection?: boolean;
+  shortcutsDisabled?: boolean;
 }
 
 const VISUALIZER_WEIGHTS = [0.42, 0.72, 0.56, 0.94, 0.68, 0.85, 0.5, 0.78, 0.62, 0.9, 0.48, 0.66];
+
+const KBD_CLASS =
+  'inline-flex items-center justify-center px-1.5 py-0.5 text-[11px] font-mono font-medium leading-none rounded border border-[#D6CEBE] bg-[#F9F6F0] text-[#1C1917] shadow-[0_1px_0_#D6CEBE]';
+
+function isEditableElement(el: HTMLElement | null): boolean {
+  if (!el) return false;
+  const tag = el.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+  if (el.isContentEditable) return true;
+  return Boolean(el.closest('[contenteditable="true"]'));
+}
+
+function isNativeSpaceControl(el: HTMLElement | null): boolean {
+  if (!el) return false;
+  return Boolean(
+    el.closest(
+      'button, a[href], summary, [role="button"], [role="tab"], [role="checkbox"], [role="switch"], [role="menuitem"], [role="option"]'
+    )
+  );
+}
 
 export function ChabadMusicPlayer({
   currentTrack,
@@ -314,57 +338,314 @@ export function ChabadMusicPlayer({
   onChangeVoicing,
   onChangeTempo,
   onChangeVolume,
+  isActiveSection = false,
+  shortcutsDisabled = false,
 }: ChabadMusicPlayerProps) {
+  const { t } = useLanguage();
   const [musicSource, setMusicSource] = useState<'youtube' | 'soundcloud' | 'instrumental'>('youtube');
   const [ytStyleFilter, setYtStyleFilter] = useState<YouTubeStyleFilter>('all');
   const [selectedYtTrack, setSelectedYtTrack] = useState<YouTubeChanukahTrack>(
     YOUTUBE_CHANUKAH_TRACKS[0]
   );
+  const [ytIsPlaying, setYtIsPlaying] = useState<boolean>(false);
+  const [ytIsMuted, setYtIsMuted] = useState<boolean>(false);
+  const [shortcutFeedback, setShortcutFeedback] = useState<string>('');
+
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const ytIframeRef = useRef<HTMLIFrameElement | null>(null);
+  const lastNonZeroVolumeRef = useRef<number>(volume > 0 ? volume : 0.72);
+  const feedbackTimerRef = useRef<number | null>(null);
+
+  if (volume > 0) {
+    lastNonZeroVolumeRef.current = volume;
+  }
+
+  const announceShortcut = useCallback((message: string) => {
+    setShortcutFeedback(message);
+    if (feedbackTimerRef.current !== null) {
+      window.clearTimeout(feedbackTimerRef.current);
+    }
+    feedbackTimerRef.current = window.setTimeout(() => {
+      setShortcutFeedback('');
+      feedbackTimerRef.current = null;
+    }, 1800);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (feedbackTimerRef.current !== null) {
+        window.clearTimeout(feedbackTimerRef.current);
+      }
+    };
+  }, []);
 
   const filteredYtTracks =
     ytStyleFilter === 'all'
       ? YOUTUBE_CHANUKAH_TRACKS
-      : YOUTUBE_CHANUKAH_TRACKS.filter((t) => t.styleTag === ytStyleFilter);
+      : YOUTUBE_CHANUKAH_TRACKS.filter((tr) => tr.styleTag === ytStyleFilter);
+
+  const sendYoutubeCommand = useCallback((func: 'playVideo' | 'pauseVideo' | 'mute' | 'unMute') => {
+    const win = ytIframeRef.current?.contentWindow;
+    if (!win) return;
+    win.postMessage(JSON.stringify({ event: 'command', func, args: '' }), 'https://www.youtube-nocookie.com');
+  }, []);
+
+  // Listen for YouTube embed state updates so Space/Mute stay synced with user clicks inside the iframe
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      if (
+        event.origin !== 'https://www.youtube-nocookie.com' &&
+        event.origin !== 'https://www.youtube.com'
+      ) {
+        return;
+      }
+      if (typeof event.data !== 'string') return;
+      try {
+        const data = JSON.parse(event.data) as {
+          event?: string;
+          info?: { playerState?: number; muted?: boolean };
+        };
+        if (data.event === 'infoDelivery' && data.info) {
+          if (typeof data.info.playerState === 'number') {
+            setYtIsPlaying(data.info.playerState === 1 || data.info.playerState === 3);
+          }
+          if (typeof data.info.muted === 'boolean') {
+            setYtIsMuted(data.info.muted);
+          }
+        }
+      } catch {
+        // Ignore non-JSON postMessages
+      }
+    };
+
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, []);
+
+  const handleToggleYtPlay = useCallback(() => {
+    if (isPlaying) onPauseSynth();
+    if (ytIsPlaying) {
+      sendYoutubeCommand('pauseVideo');
+      setYtIsPlaying(false);
+      announceShortcut(`Paused · ${selectedYtTrack.title}`);
+    } else {
+      sendYoutubeCommand('playVideo');
+      setYtIsPlaying(true);
+      announceShortcut(`Playing · ${selectedYtTrack.title}`);
+    }
+  }, [announceShortcut, isPlaying, onPauseSynth, selectedYtTrack.title, sendYoutubeCommand, ytIsPlaying]);
+
+  const handleToggleYtMute = useCallback(() => {
+    if (ytIsMuted) {
+      sendYoutubeCommand('unMute');
+      setYtIsMuted(false);
+      announceShortcut('Unmuted');
+    } else {
+      sendYoutubeCommand('mute');
+      setYtIsMuted(true);
+      announceShortcut('Muted');
+    }
+  }, [announceShortcut, sendYoutubeCommand, ytIsMuted]);
+
+  const handleToggleSynthMute = useCallback(() => {
+    if (volume > 0) {
+      lastNonZeroVolumeRef.current = volume;
+      onChangeVolume(0);
+      announceShortcut('Muted');
+    } else {
+      const restored = lastNonZeroVolumeRef.current || 0.72;
+      onChangeVolume(restored);
+      announceShortcut(`Volume ${Math.round(restored * 100)}%`);
+    }
+  }, [announceShortcut, onChangeVolume, volume]);
 
   // If synth playback gets triggered externally (e.g. from Interactive Menorah "Play Maoz Tzur"),
   // let the user switch freely or see active status clearly.
-  const handleSelectYt = (track: YouTubeChanukahTrack) => {
-    if (isPlaying) onPauseSynth();
-    setSelectedYtTrack(track);
-    setMusicSource('youtube');
-  };
+  const handleSelectYt = useCallback(
+    (track: YouTubeChanukahTrack) => {
+      if (isPlaying) onPauseSynth();
+      setSelectedYtTrack(track);
+      setYtIsPlaying(false);
+      setYtIsMuted(false);
+      setMusicSource('youtube');
+    },
+    [isPlaying, onPauseSynth]
+  );
 
-  const handleSelectYtOffset = (delta: number) => {
-    const list = filteredYtTracks.length > 0 ? filteredYtTracks : YOUTUBE_CHANUKAH_TRACKS;
-    const idx = list.findIndex((t) => t.id === selectedYtTrack.id);
-    const safeIdx = idx === -1 ? 0 : idx;
-    const nextIdx = (safeIdx + delta + list.length) % list.length;
-    handleSelectYt(list[nextIdx]);
-  };
+  const handleSelectYtOffset = useCallback(
+    (delta: number) => {
+      const list = filteredYtTracks.length > 0 ? filteredYtTracks : YOUTUBE_CHANUKAH_TRACKS;
+      const idx = list.findIndex((tr) => tr.id === selectedYtTrack.id);
+      const safeIdx = idx === -1 ? 0 : idx;
+      const nextIdx = (safeIdx + delta + list.length) % list.length;
+      const nextTrack = list[nextIdx];
+      handleSelectYt(nextTrack);
+      return nextTrack;
+    },
+    [filteredYtTracks, handleSelectYt, selectedYtTrack.id]
+  );
+
+  // Accessible keyboard shortcuts for the music player
+  useEffect(() => {
+    if (shortcutsDisabled) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+
+      const target = e.target as HTMLElement | null;
+      if (isEditableElement(target)) return;
+
+      const isFocusedInsidePlayer = Boolean(
+        (sectionRef.current && target && sectionRef.current.contains(target)) ||
+          target?.closest('[data-music-minibar="true"]')
+      );
+
+      // Only handle shortcuts when user is viewing or focused in the music player, or synth is actively playing
+      if (!isFocusedInsidePlayer && !isActiveSection && !isPlaying) return;
+
+      const controlSynth = isPlaying || musicSource === 'instrumental';
+      const controlYoutube = !controlSynth && musicSource === 'youtube';
+      if (!controlSynth && !controlYoutube) return;
+
+      const key = e.key;
+      const isSpace = e.code === 'Space' || key === ' ';
+
+      // Play / Pause: Space (when not on a native interactive button/link) or K
+      if (isSpace || key === 'k' || key === 'K') {
+        if (isSpace && isNativeSpaceControl(target)) return;
+        e.preventDefault();
+        if (controlSynth) {
+          onTogglePlay();
+          announceShortcut(`${isPlaying ? 'Paused' : 'Playing'} · ${currentTrack.title}`);
+        } else if (controlYoutube) {
+          handleToggleYtPlay();
+        }
+        return;
+      }
+
+      // Seek ±10s (Instrumental): Shift + Left/Right or J / L
+      if (
+        controlSynth &&
+        totalSec > 0 &&
+        ((e.shiftKey && (key === 'ArrowLeft' || key === 'ArrowRight')) ||
+          key === 'j' ||
+          key === 'J' ||
+          key === 'l' ||
+          key === 'L')
+      ) {
+        e.preventDefault();
+        const deltaSec = key === 'ArrowLeft' || key === 'j' || key === 'J' ? -10 : 10;
+        const nextSec = Math.max(0, Math.min(totalSec, elapsedSec + deltaSec));
+        onSeek(nextSec / totalSec);
+        announceShortcut(`${deltaSec > 0 ? '+10s' : '-10s'} · ${formatTime(nextSec)}`);
+        return;
+      }
+
+      // Skip Previous / Next Track: Left / Right Arrows
+      if (!e.shiftKey && (key === 'ArrowLeft' || key === 'ArrowRight')) {
+        if (target?.closest('[role="slider"]')) return;
+        e.preventDefault();
+        const isNext = key === 'ArrowRight';
+        if (controlSynth) {
+          const idx = CHABAD_TRACKS.findIndex((tr) => tr.id === currentTrack.id);
+          const targetTrack =
+            CHABAD_TRACKS[(idx + (isNext ? 1 : -1) + CHABAD_TRACKS.length) % CHABAD_TRACKS.length];
+          if (isNext) {
+            onNext();
+          } else {
+            onPrev();
+          }
+          announceShortcut(`${isNext ? 'Next' : 'Previous'} · ${targetTrack.title}`);
+        } else if (controlYoutube) {
+          const nextYt = handleSelectYtOffset(isNext ? 1 : -1);
+          announceShortcut(`${isNext ? 'Next' : 'Previous'} · ${nextYt.title}`);
+        }
+        return;
+      }
+
+      // Mute / Unmute: M
+      if (!e.shiftKey && (key === 'm' || key === 'M')) {
+        e.preventDefault();
+        if (controlSynth) {
+          handleToggleSynthMute();
+        } else if (controlYoutube) {
+          handleToggleYtMute();
+        }
+        return;
+      }
+
+      // Volume Up / Down (only when focus is inside the player so page vertical scrolling is never hijacked)
+      if (
+        controlSynth &&
+        isFocusedInsidePlayer &&
+        !e.shiftKey &&
+        (key === 'ArrowUp' || key === 'ArrowDown')
+      ) {
+        if (target?.closest('[role="slider"]')) return;
+        e.preventDefault();
+        const delta = key === 'ArrowUp' ? 0.1 : -0.1;
+        const nextVol = Math.round(Math.max(0, Math.min(1, volume + delta)) * 100) / 100;
+        onChangeVolume(nextVol);
+        announceShortcut(`Volume ${Math.round(nextVol * 100)}%`);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [
+    announceShortcut,
+    currentTrack.id,
+    currentTrack.title,
+    elapsedSec,
+    handleSelectYtOffset,
+    handleToggleSynthMute,
+    handleToggleYtMute,
+    handleToggleYtPlay,
+    isActiveSection,
+    isPlaying,
+    musicSource,
+    onChangeVolume,
+    onNext,
+    onPrev,
+    onSeek,
+    onTogglePlay,
+    shortcutsDisabled,
+    totalSec,
+    volume,
+  ]);
+
+  const ytOriginParam =
+    typeof window !== 'undefined' && window.location.origin
+      ? `&origin=${encodeURIComponent(window.location.origin)}`
+      : '';
 
   return (
     <section
+      ref={sectionRef}
       id="chabad-music"
       className="py-12 sm:py-16 lg:py-24 scroll-mt-4 md:scroll-mt-16 border-t border-[#E2DBD0] bg-[#EFEAE0]/50"
       aria-labelledby="music-heading"
     >
+      {/* Screen-reader live region announcing keyboard playback actions */}
+      <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+        {shortcutFeedback}
+      </div>
+
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header + Source Mode Switcher */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8 sm:mb-10">
           <div className="max-w-2xl">
             <p className="text-[11px] sm:text-xs font-medium tracking-widest uppercase text-[#57534E] mb-2.5 sm:mb-3">
-              Chabad · Yeshivish Classics · Chanukah Upmix · SoundCloud
+              {t.music.kicker}
             </p>
             <h2
               id="music-heading"
               className="text-2xl sm:text-3xl lg:text-4xl font-serif font-medium text-[#1C1917] tracking-tight"
             >
-              Chabad, Yeshivish & Chanukah Music
+              {t.music.heading}
             </h2>
             <p className="mt-2.5 sm:mt-3 text-sm sm:text-base text-[#57534E] leading-relaxed">
-              Stream the Chanukah Upmix, beloved Yeshivish songs (Shira Choir, Yeshiva Boys Choir,
-              Miami Boys Choir, Shmueli Ungar, Baruch Levine, Lipa), authentic Chabad niggunim,
-              SoundCloud sets, and 5+ minute offline instrumental suites.
+              {t.music.description}
             </p>
           </div>
 
@@ -389,8 +670,8 @@ export function ChabadMusicPlayer({
               }`}
             >
               <Radio className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-              <span className="sm:hidden">YouTube</span>
-              <span className="hidden sm:inline">YouTube Upmix</span>
+              <span className="sm:hidden">{t.music.tabYoutubeMobile}</span>
+              <span className="hidden sm:inline">{t.music.tabYoutube}</span>
             </button>
             <button
               type="button"
@@ -407,8 +688,8 @@ export function ChabadMusicPlayer({
               }`}
             >
               <ListMusic className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-              <span className="sm:hidden">SoundCloud</span>
-              <span className="hidden sm:inline">SoundCloud Set</span>
+              <span className="sm:hidden">{t.music.tabSoundcloudMobile}</span>
+              <span className="hidden sm:inline">{t.music.tabSoundcloud}</span>
             </button>
             <button
               type="button"
@@ -422,8 +703,8 @@ export function ChabadMusicPlayer({
               }`}
             >
               <Disc3 className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-              <span className="sm:hidden">5+ Min</span>
-              <span className="hidden sm:inline">5+ Min Instrumentals</span>
+              <span className="sm:hidden">{t.music.tabInstrumentalMobile}</span>
+              <span className="hidden sm:inline">{t.music.tabInstrumental}</span>
             </button>
           </div>
         </div>
@@ -438,12 +719,19 @@ export function ChabadMusicPlayer({
               {/* 16:9 Responsive YouTube Embed */}
               <div className="relative w-full aspect-video bg-[#0F1A2E]">
                 <iframe
+                  ref={ytIframeRef}
                   key={selectedYtTrack.videoId}
-                  src={`https://www.youtube-nocookie.com/embed/${selectedYtTrack.videoId}?rel=0&modestbranding=1`}
+                  src={`https://www.youtube-nocookie.com/embed/${selectedYtTrack.videoId}?rel=0&modestbranding=1&enablejsapi=1${ytOriginParam}`}
                   title={`${selectedYtTrack.title} — ${selectedYtTrack.artist}`}
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                   allowFullScreen
                   referrerPolicy="strict-origin-when-cross-origin"
+                  onLoad={() => {
+                    ytIframeRef.current?.contentWindow?.postMessage(
+                      JSON.stringify({ event: 'listening', id: 1 }),
+                      'https://www.youtube-nocookie.com'
+                    );
+                  }}
                   className="absolute inset-0 w-full h-full border-0"
                 />
               </div>
@@ -461,7 +749,7 @@ export function ChabadMusicPlayer({
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 text-[#1D3B6E] font-medium hover:underline whitespace-nowrap"
                     >
-                      Open on YouTube
+                      {t.music.openYoutube}
                       <ExternalLink className="w-3.5 h-3.5" />
                     </a>
                   </div>
@@ -482,34 +770,93 @@ export function ChabadMusicPlayer({
                   </p>
                 </div>
 
-                {/* Previous / Next Track Controls */}
-                <div className="pt-4 border-t border-[#EFEAE0] flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3">
-                  <div className="grid grid-cols-2 sm:flex items-center gap-2">
+                {/* Previous / Play-Pause / Next Track Controls */}
+                <div className="pt-4 border-t border-[#EFEAE0] space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3">
+                    <div className="grid grid-cols-3 sm:flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const prev = handleSelectYtOffset(-1);
+                          announceShortcut(`Previous · ${prev.title}`);
+                        }}
+                        aria-label={`${t.music.previous} (Left Arrow)`}
+                        aria-keyshortcuts="ArrowLeft"
+                        className="inline-flex items-center justify-center gap-1.5 px-3 min-h-[44px] sm:min-h-0 py-2 text-xs font-medium rounded-xl sm:rounded-lg border border-[#D6CEBE] text-[#1C1917] hover:bg-[#F9F6F0] transition-colors cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D3B6E]"
+                      >
+                        <SkipBack className="w-3.5 h-3.5 shrink-0" />
+                        <span>{t.music.previous}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleToggleYtPlay}
+                        aria-label={`${ytIsPlaying ? 'Pause' : 'Play'} ${selectedYtTrack.title} (Space)`}
+                        aria-keyshortcuts="Space k"
+                        className="inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[44px] sm:min-h-0 py-2 text-xs font-medium rounded-xl sm:rounded-lg bg-[#1D3B6E] text-[#F9F6F0] hover:bg-[#13284D] transition-colors cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D3B6E]"
+                      >
+                        {ytIsPlaying ? (
+                          <Pause className="w-3.5 h-3.5 shrink-0" />
+                        ) : (
+                          <Play className="w-3.5 h-3.5 shrink-0" />
+                        )}
+                        <span>{ytIsPlaying ? 'Pause' : 'Play'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = handleSelectYtOffset(1);
+                          announceShortcut(`Next · ${next.title}`);
+                        }}
+                        aria-label={`${t.music.nextTrack} (Right Arrow)`}
+                        aria-keyshortcuts="ArrowRight"
+                        className="inline-flex items-center justify-center gap-1.5 px-3 min-h-[44px] sm:min-h-0 py-2 text-xs font-medium rounded-xl sm:rounded-lg border border-[#D6CEBE] text-[#1C1917] hover:bg-[#F9F6F0] transition-colors cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D3B6E]"
+                      >
+                        <span>{t.music.nextTrack}</span>
+                        <SkipForward className="w-3.5 h-3.5 shrink-0" />
+                      </button>
+                    </div>
+
                     <button
                       type="button"
-                      onClick={() => handleSelectYtOffset(-1)}
-                      className="inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[44px] sm:min-h-0 py-2 text-xs font-medium rounded-xl sm:rounded-lg border border-[#D6CEBE] text-[#1C1917] hover:bg-[#F9F6F0] transition-colors cursor-pointer touch-manipulation"
+                      onClick={() => setMusicSource('instrumental')}
+                      className="text-xs font-medium text-[#57534E] hover:text-[#1D3B6E] transition-colors cursor-pointer py-1 text-left sm:text-right focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D3B6E] rounded-xs"
                     >
-                      <SkipBack className="w-3.5 h-3.5" />
-                      Previous
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleSelectYtOffset(1)}
-                      className="inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[44px] sm:min-h-0 py-2 text-xs font-medium rounded-xl sm:rounded-lg bg-[#1D3B6E] text-[#F9F6F0] hover:bg-[#13284D] transition-colors cursor-pointer touch-manipulation"
-                    >
-                      Next Track
-                      <SkipForward className="w-3.5 h-3.5" />
+                      {t.music.switchOffline}
                     </button>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setMusicSource('instrumental')}
-                    className="text-xs font-medium text-[#57534E] hover:text-[#1D3B6E] transition-colors cursor-pointer py-1 text-left sm:text-right"
+                  {/* Subtle Keyboard Shortcuts Legend (Desktop) */}
+                  <div
+                    aria-label={t.music.shortcutsLabel}
+                    className="hidden sm:flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 pt-2.5 border-t border-[#F4EFE6] text-[11px] text-[#57534E]"
                   >
-                    Switch to offline 5+ min instrumentals
-                  </button>
+                    <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
+                      <span className="inline-flex items-center gap-1 font-medium text-[#1C1917]">
+                        <Keyboard className="w-3.5 h-3.5 text-[#B86F14]" aria-hidden="true" />
+                        {t.music.shortcutsLabel}:
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <kbd className={KBD_CLASS}>{t.music.spaceKey}</kbd>
+                        <span>{t.music.shortcutPlayPause}</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <span dir="ltr" className="inline-flex items-center gap-0.5">
+                          <kbd className={KBD_CLASS}>←</kbd>
+                          <kbd className={KBD_CLASS}>→</kbd>
+                        </span>
+                        <span>{t.music.shortcutSkip}</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <kbd className={KBD_CLASS}>M</kbd>
+                        <span>{t.music.shortcutMute}</span>
+                      </span>
+                    </div>
+                    {shortcutFeedback && (
+                      <span className="text-[11px] font-medium text-[#1D3B6E] truncate max-w-[200px]">
+                        {shortcutFeedback}
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
@@ -520,7 +867,7 @@ export function ChabadMusicPlayer({
                 <div className="flex items-center justify-between">
                   <div>
                     <h3 className="text-lg font-serif font-medium text-[#1C1917]">
-                      Yeshivish, Chabad & Upmix Playlist
+                      {t.music.playlistTitle}
                     </h3>
                     <p className="text-xs text-[#57534E] mt-0.5">
                       {filteredYtTracks.length} curated YouTube recordings &amp; party mixes
@@ -537,10 +884,10 @@ export function ChabadMusicPlayer({
                 >
                   {(
                     [
-                      { id: 'all', label: 'All' },
-                      { id: 'yeshivish', label: 'Yeshivish' },
-                      { id: 'chabad', label: 'Chabad' },
-                      { id: 'upmix', label: 'Upmix' },
+                      { id: 'all', label: t.music.filterAll },
+                      { id: 'yeshivish', label: t.music.filterYeshivish },
+                      { id: 'chabad', label: t.music.filterChabad },
+                      { id: 'upmix', label: t.music.filterUpmix },
                     ] as const
                   ).map((tab) => (
                     <button
@@ -577,6 +924,7 @@ export function ChabadMusicPlayer({
                       <button
                         type="button"
                         onClick={() => handleSelectYt(track)}
+                        aria-current={active ? 'true' : undefined}
                         className={`w-full text-left px-4 sm:px-5 min-h-[60px] py-3 flex items-center justify-between gap-3 transition-colors cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#1D3B6E] ${
                           active ? 'bg-[#F9F6F0]' : 'hover:bg-[#F9F6F0]/60'
                         }`}
@@ -728,6 +1076,7 @@ export function ChabadMusicPlayer({
                     value={Math.round(progress * 1000)}
                     onChange={(e) => onSeek(Number(e.target.value) / 1000)}
                     aria-label="Seek melody timeline"
+                    aria-keyshortcuts="Shift+ArrowLeft Shift+ArrowRight j l"
                     className="w-full h-1.5 bg-[#EFEAE0] rounded-lg appearance-none cursor-pointer accent-[#1D3B6E]"
                   />
                 </div>
@@ -738,7 +1087,8 @@ export function ChabadMusicPlayer({
                     <button
                       type="button"
                       onClick={onPrev}
-                      aria-label="Previous melody"
+                      aria-label="Previous melody (Left Arrow)"
+                      aria-keyshortcuts="ArrowLeft"
                       className="w-11 h-11 sm:w-10 sm:h-10 rounded-full border border-[#E2DBD0] flex items-center justify-center text-[#1C1917] hover:bg-[#F9F6F0] transition-colors cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-[#1D3B6E]"
                     >
                       <SkipBack className="w-4 h-4" />
@@ -746,7 +1096,8 @@ export function ChabadMusicPlayer({
                     <button
                       type="button"
                       onClick={onTogglePlay}
-                      aria-label={isPlaying ? 'Pause melody' : 'Play melody'}
+                      aria-label={isPlaying ? 'Pause melody (Space)' : 'Play melody (Space)'}
+                      aria-keyshortcuts="Space k"
                       className="inline-flex items-center gap-2 px-5 h-12 sm:h-11 rounded-full bg-[#1D3B6E] text-[#F9F6F0] hover:bg-[#13284D] text-sm font-medium transition-colors whitespace-nowrap cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D3B6E]"
                     >
                       {isPlaying ? (
@@ -764,7 +1115,8 @@ export function ChabadMusicPlayer({
                     <button
                       type="button"
                       onClick={onNext}
-                      aria-label="Next melody"
+                      aria-label="Next melody (Right Arrow)"
+                      aria-keyshortcuts="ArrowRight"
                       className="w-11 h-11 sm:w-10 sm:h-10 rounded-full border border-[#E2DBD0] flex items-center justify-center text-[#1C1917] hover:bg-[#F9F6F0] transition-colors cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-[#1D3B6E]"
                     >
                       <SkipForward className="w-4 h-4" />
@@ -775,9 +1127,10 @@ export function ChabadMusicPlayer({
                   <div className="flex items-center gap-2.5">
                     <button
                       type="button"
-                      onClick={() => onChangeVolume(volume > 0 ? 0 : 0.72)}
-                      aria-label={volume === 0 ? 'Unmute audio' : 'Mute audio'}
-                      className="min-w-[40px] min-h-[40px] flex items-center justify-center p-2 text-[#57534E] hover:text-[#1C1917] cursor-pointer touch-manipulation"
+                      onClick={handleToggleSynthMute}
+                      aria-label={volume === 0 ? 'Unmute audio (M)' : 'Mute audio (M)'}
+                      aria-keyshortcuts="m"
+                      className="min-w-[40px] min-h-[40px] flex items-center justify-center p-2 text-[#57534E] hover:text-[#1C1917] cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-[#1D3B6E] rounded-lg"
                     >
                       {volume === 0 ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
                     </button>
@@ -788,9 +1141,57 @@ export function ChabadMusicPlayer({
                       value={Math.round(volume * 100)}
                       onChange={(e) => onChangeVolume(Number(e.target.value) / 100)}
                       aria-label="Volume"
+                      aria-keyshortcuts="ArrowUp ArrowDown"
                       className="w-24 h-2 sm:h-1.5 bg-[#EFEAE0] rounded-lg appearance-none cursor-pointer accent-[#1D3B6E]"
                     />
                   </div>
+                </div>
+
+                {/* Subtle Keyboard Shortcuts Legend (Desktop) */}
+                <div
+                  aria-label={t.music.shortcutsLabel}
+                  className="hidden sm:flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-3 py-2 rounded-lg bg-[#F9F6F0]/80 border border-[#EFEAE0] text-[11px] text-[#57534E]"
+                >
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span className="inline-flex items-center gap-1 font-medium text-[#1C1917]">
+                      <Keyboard className="w-3.5 h-3.5 text-[#B86F14]" aria-hidden="true" />
+                      {t.music.shortcutsLabel}:
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <kbd className={KBD_CLASS}>{t.music.spaceKey}</kbd>
+                      <span>{t.music.shortcutPlayPause}</span>
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <span dir="ltr" className="inline-flex items-center gap-0.5">
+                        <kbd className={KBD_CLASS}>←</kbd>
+                        <kbd className={KBD_CLASS}>→</kbd>
+                      </span>
+                      <span>{t.music.shortcutSkip}</span>
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <span dir="ltr" className="inline-flex items-center gap-0.5">
+                        <kbd className={KBD_CLASS}>J</kbd>
+                        <kbd className={KBD_CLASS}>L</kbd>
+                      </span>
+                      <span>{t.music.shortcutSeek}</span>
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <kbd className={KBD_CLASS}>M</kbd>
+                      <span>{t.music.shortcutMute}</span>
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <span dir="ltr" className="inline-flex items-center gap-0.5">
+                        <kbd className={KBD_CLASS}>↑</kbd>
+                        <kbd className={KBD_CLASS}>↓</kbd>
+                      </span>
+                      <span>{t.music.shortcutVolume}</span>
+                    </span>
+                  </div>
+                  {shortcutFeedback && (
+                    <span className="text-[11px] font-medium text-[#1D3B6E] truncate max-w-[180px]">
+                      {shortcutFeedback}
+                    </span>
+                  )}
                 </div>
 
                 {/* Instrument Voicing & Tempo Selectors */}
@@ -909,6 +1310,7 @@ export function ChabadMusicPlayer({
                             onSelectTrack(track, true);
                           }
                         }}
+                        aria-current={isSelected ? 'true' : undefined}
                         className={`w-full text-left px-6 py-3.5 flex items-center justify-between gap-4 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#1D3B6E] ${
                           isSelected ? 'bg-[#F9F6F0]' : 'hover:bg-[#F9F6F0]/60'
                         }`}

@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import { DAILY_INSIGHTS } from '../data/chanukahData';
 import { SafeImage } from './SafeImage';
+import { useLanguage } from '../i18n/LanguageContext';
 
 const STORAGE_KEY = 'ohr_chanukah_completed_days_v1';
 
 export function DailyInspiration() {
+  const { t, langMeta } = useLanguage();
   const [selectedDay, setSelectedDay] = useState<number>(1);
   const [completedDays, setCompletedDays] = useState<number[]>(() => {
     try {
@@ -48,24 +50,23 @@ export function DailyInspiration() {
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 sm:gap-6 mb-8 sm:mb-10">
           <div className="max-w-2xl">
             <p className="text-[11px] sm:text-xs font-medium tracking-widest uppercase text-[#57534E] mb-2.5 sm:mb-3">
-              25 Kislev – 2 Tevet · Daily Chassidic Reflections
+              {t.daily.kicker}
             </p>
             <h2
               id="daily-inspiration-heading"
               className="text-2xl sm:text-3xl lg:text-4xl font-serif font-medium text-[#1C1917] tracking-tight"
             >
-              Eight Days of Daily Light
+              {t.daily.heading}
             </h2>
             <p className="mt-2.5 sm:mt-3 text-sm sm:text-base text-[#57534E] leading-relaxed">
-              Each evening of Chanukah brings its own spiritual theme from Chabad Chassidus, paired
-              with one practical act of light to brighten your home and community.
+              {t.daily.description}
             </p>
           </div>
 
           <div className="text-xs sm:text-sm text-[#57534E] tabular-nums">
-            Daily Actions Completed:{' '}
+            {t.daily.actionsCompleted}{' '}
             <strong className="font-semibold text-[#1D3B6E]">
-              {completedDays.length} of 8
+              {completedDays.length} {t.daily.of8}
             </strong>
           </div>
         </div>
@@ -98,7 +99,7 @@ export function DailyInspiration() {
                       active ? 'text-[#FDE68A]' : 'text-[#57534E]'
                     }`}
                   >
-                    Day {item.day}
+                    {t.daily.dayLabel(item.day)}
                   </span>
                   {done && (
                     <Check
@@ -127,14 +128,14 @@ export function DailyInspiration() {
           <div className="lg:col-span-8">
             <div className="pb-6 border-b border-[#E2DBD0]">
               <div className="flex flex-wrap items-center gap-2 text-xs text-[#57534E] mb-3">
-                <span>Day {insight.day} of 8</span>
+                <span>{t.daily.dayOf8(insight.day)}</span>
                 <span aria-hidden="true">·</span>
                 <span>{insight.hebrewDate}</span>
                 <span aria-hidden="true">·</span>
                 <span>{insight.source}</span>
               </div>
               <h3 className="text-2xl sm:text-3xl lg:text-4xl font-serif font-medium text-[#1C1917] leading-tight">
-                {insight.title}
+                {t.daily.dayTitles[insight.day] ?? insight.title}
               </h3>
               <p className="mt-3 text-base sm:text-lg text-[#57534E] font-serif italic">
                 {insight.subtitle}
@@ -166,18 +167,18 @@ export function DailyInspiration() {
               <button
                 type="button"
                 onClick={() => setSelectedDay((d) => (d > 1 ? d - 1 : 8))}
-                className="inline-flex items-center gap-2 min-h-[44px] px-2 -ml-2 text-sm font-medium text-[#44403C] hover:text-[#1D3B6E] transition-colors cursor-pointer touch-manipulation"
+                className="inline-flex items-center gap-2 min-h-[44px] px-2 -ms-2 text-sm font-medium text-[#44403C] hover:text-[#1D3B6E] transition-colors cursor-pointer touch-manipulation"
               >
-                <ChevronLeft className="w-4 h-4" />
-                Day {selectedDay > 1 ? selectedDay - 1 : 8}
+                <ChevronLeft className={`w-4 h-4 ${langMeta.dir === 'rtl' ? 'rotate-180' : ''}`} />
+                {t.daily.dayLabel(selectedDay > 1 ? selectedDay - 1 : 8)}
               </button>
               <button
                 type="button"
                 onClick={() => setSelectedDay((d) => (d < 8 ? d + 1 : 1))}
-                className="inline-flex items-center gap-2 min-h-[44px] px-2 -mr-2 text-sm font-medium text-[#44403C] hover:text-[#1D3B6E] transition-colors cursor-pointer touch-manipulation"
+                className="inline-flex items-center gap-2 min-h-[44px] px-2 -me-2 text-sm font-medium text-[#44403C] hover:text-[#1D3B6E] transition-colors cursor-pointer touch-manipulation"
               >
-                Day {selectedDay < 8 ? selectedDay + 1 : 1}
-                <ChevronRight className="w-4 h-4" />
+                {t.daily.dayLabel(selectedDay < 8 ? selectedDay + 1 : 1)}
+                <ChevronRight className={`w-4 h-4 ${langMeta.dir === 'rtl' ? 'rotate-180' : ''}`} />
               </button>
             </div>
           </div>
@@ -202,7 +203,7 @@ export function DailyInspiration() {
             <div className="p-5 sm:p-6 rounded-2xl bg-white border border-[#E2DBD0] space-y-4">
               <div>
                 <p className="text-xs font-medium text-[#B86F14] mb-1">
-                  Day {insight.day} Action · Bring Light Into Practice
+                  {t.daily.dayActionKicker(insight.day)}
                 </p>
                 <h4 className="text-lg font-serif font-medium text-[#1C1917]">
                   {insight.dailyActionTitle}
@@ -223,7 +224,7 @@ export function DailyInspiration() {
                 }`}
               >
                 <Check className="w-4 h-4" />
-                {isCompleted ? 'Action Completed' : 'Mark Action Complete'}
+                {isCompleted ? t.daily.completed : t.daily.markComplete}
               </button>
             </div>
           </aside>

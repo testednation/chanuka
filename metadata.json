@@ -1,0 +1,6 @@
+{
+  "name": "Ohr Chanukah",
+  "description": "A Chabad-inspired Chanukah experience featuring an interactive straight-branch Rambam Menorah candle lighting guide, synthesized Chabad niggunim and Chanukah music, eight days of daily Chassidic inspiration, and printable interactive kids coloring book worksheets.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

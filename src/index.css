@@ -1,0 +1,145 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Fraunces", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-hebrew: "Frank Ruhl Libre", Georgia, serif;
+
+  --color-alabaster: #F9F6F0;
+  --color-limestone: #EFEAE0;
+  --color-parchment: #E2DBD0;
+  --color-ink: #1C1917;
+  --color-muted: #57534E;
+  --color-lapis: #1D3B6E;
+  --color-lapis-deep: #13284D;
+  --color-gold: #B86F14;
+  --color-flame: #E89B2D;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #F9F6F0;
+    color: #1C1917;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-serif);
+    text-wrap: balance;
+  }
+
+  .font-hebrew {
+    font-family: var(--font-hebrew);
+    direction: rtl;
+  }
+}
+
+/* Gentle, organic candle flame flicker */
+@keyframes flame-sway {
+  0%, 100% {
+    transform: scaleY(1) scaleX(1) rotate(-1deg);
+    opacity: 0.96;
+  }
+  35% {
+    transform: scaleY(1.06) scaleX(0.95) rotate(1.5deg);
+    opacity: 1;
+  }
+  70% {
+    transform: scaleY(0.96) scaleX(1.03) rotate(-0.8deg);
+    opacity: 0.93;
+  }
+}
+
+@keyframes halo-breathe {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.42;
+  }
+  50% {
+    transform: scale(1.1);
+    opacity: 0.58;
+  }
+}
+
+.animate-flame {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: flame-sway 2.1s ease-in-out infinite;
+}
+
+.animate-halo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: halo-breathe 2.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-flame,
+  .animate-halo {
+    animation: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* Dedicated print layouts for kids coloring worksheets and Chanukah blessing cards */
+@media print {
+  @page {
+    size: letter portrait;
+    margin: 0.45in;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only-sheet {
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    height: 9.8in;
+    page-break-inside: avoid;
+    background: #ffffff !important;
+  }
+
+  .print-only-book {
+    display: block !important;
+    width: 100%;
+  }
+
+  .print-only-book .print-only-sheet {
+    break-after: page;
+    page-break-after: always;
+  }
+
+  .print-only-book .print-only-sheet:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+
+  .print-blessing-card {
+    display: none !important;
+  }
+
+  body[data-print-target="blessing-card"] .print-only-sheet,
+  body[data-print-target="blessing-card"] .print-only-book {
+    display: none !important;
+  }
+
+  body[data-print-target="blessing-card"] .print-blessing-card {
+    display: block !important;
+    width: 100%;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

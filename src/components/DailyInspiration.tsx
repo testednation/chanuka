@@ -1,0 +1,234 @@
+import { useEffect, useState } from 'react';
+import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
+import { DAILY_INSIGHTS } from '../data/chanukahData';
+import { SafeImage } from './SafeImage';
+
+const STORAGE_KEY = 'ohr_chanukah_completed_days_v1';
+
+export function DailyInspiration() {
+  const [selectedDay, setSelectedDay] = useState<number>(1);
+  const [completedDays, setCompletedDays] = useState<number[]>(() => {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed.filter((n) => typeof n === 'number');
+      }
+    } catch {
+      // Ignore storage read errors
+    }
+    return [];
+  });
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(completedDays));
+    } catch {
+      // Ignore storage write errors
+    }
+  }, [completedDays]);
+
+  const insight = DAILY_INSIGHTS.find((d) => d.day === selectedDay) ?? DAILY_INSIGHTS[0];
+  const isCompleted = completedDays.includes(insight.day);
+
+  const toggleCompleted = (day: number) => {
+    setCompletedDays((prev) =>
+      prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]
+    );
+  };
+
+  return (
+    <section
+      id="daily-inspiration"
+      className="py-16 lg:py-24 border-t border-[#E2DBD0]"
+      aria-labelledby="daily-inspiration-heading"
+    >
+      <div className="max-w-7xl mx-auto px-6 lg:px-8">
+        {/* Section Header */}
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
+          <div className="max-w-2xl">
+            <p className="text-xs font-medium tracking-widest uppercase text-[#57534E] mb-3">
+              25 Kislev – 2 Tevet · Daily Chassidic Reflections
+            </p>
+            <h2
+              id="daily-inspiration-heading"
+              className="text-3xl lg:text-4xl font-serif font-medium text-[#1C1917] tracking-tight"
+            >
+              Eight Days of Daily Light
+            </h2>
+            <p className="mt-3 text-[#57534E] leading-relaxed">
+              Each evening of Chanukah brings its own spiritual theme from Chabad Chassidus, paired
+              with one practical act of light to brighten your home and community.
+            </p>
+          </div>
+
+          <div className="text-xs sm:text-sm text-[#57534E] tabular-nums">
+            Daily Actions Completed:{' '}
+            <strong className="font-semibold text-[#1D3B6E]">
+              {completedDays.length} of 8
+            </strong>
+          </div>
+        </div>
+
+        {/* Horizontal 8-Day Editorial Timeline Rail */}
+        <div
+          className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2 mb-12"
+          role="tablist"
+          aria-label="Days of Chanukah"
+        >
+          {DAILY_INSIGHTS.map((item) => {
+            const active = item.day === selectedDay;
+            const done = completedDays.includes(item.day);
+            return (
+              <button
+                key={item.day}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setSelectedDay(item.day)}
+                className={`px-3 py-3 rounded-xl text-left transition-colors border cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1D3B6E] ${
+                  active
+                    ? 'bg-[#1D3B6E] text-[#F9F6F0] border-[#1D3B6E]'
+                    : 'bg-white text-[#1C1917] border-[#E2DBD0] hover:bg-[#EFEAE0]/60'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <span
+                    className={`text-xs font-medium tabular-nums whitespace-nowrap ${
+                      active ? 'text-[#FDE68A]' : 'text-[#57534E]'
+                    }`}
+                  >
+                    Day {item.day}
+                  </span>
+                  {done && (
+                    <Check
+                      className={`w-3.5 h-3.5 shrink-0 ${
+                        active ? 'text-[#FDE68A]' : 'text-[#1D3B6E]'
+                      }`}
+                      aria-label="Completed"
+                    />
+                  )}
+                </div>
+                <p
+                  className={`text-xs mt-1 truncate ${
+                    active ? 'text-[#F9F6F0]/90' : 'text-[#44403C]'
+                  }`}
+                >
+                  {item.hebrewDate.split('·')[0].trim()}
+                </p>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Asymmetric Museum Editorial Layout (70% Narrative / 30% Margin Notes & Action) */}
+        <article className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+          {/* Main Essay Column (8 cols) */}
+          <div className="lg:col-span-8">
+            <div className="pb-6 border-b border-[#E2DBD0]">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-[#57534E] mb-3">
+                <span>Day {insight.day} of 8</span>
+                <span aria-hidden="true">·</span>
+                <span>{insight.hebrewDate}</span>
+                <span aria-hidden="true">·</span>
+                <span>{insight.source}</span>
+              </div>
+              <h3 className="text-2xl sm:text-3xl lg:text-4xl font-serif font-medium text-[#1C1917] leading-tight">
+                {insight.title}
+              </h3>
+              <p className="mt-3 text-base sm:text-lg text-[#57534E] font-serif italic">
+                {insight.subtitle}
+              </p>
+            </div>
+
+            {/* Essay Body Prose (65-72ch comfortable measure with opening drop cap) */}
+            <div className="mt-8 max-w-prose space-y-5 text-[#292524] text-base leading-[1.8]">
+              <p className="first-letter:text-5xl first-letter:font-serif first-letter:font-medium first-letter:float-left first-letter:mr-3 first-letter:mt-1 first-letter:leading-none first-letter:text-[#1D3B6E]">
+                {insight.openingParagraph}
+              </p>
+              {insight.bodyParagraphs.map((para, idx) => (
+                <p key={idx}>{para}</p>
+              ))}
+            </div>
+
+            {/* Editorial Pull Quote (Hairline top/bottom dividers, NO thick left accent bar) */}
+            <blockquote className="my-10 py-7 border-y border-[#D6CEBE] max-w-2xl">
+              <p className="font-serif italic text-xl sm:text-2xl text-[#1C1917] leading-relaxed">
+                “{insight.pullQuote}”
+              </p>
+              <footer className="mt-3 text-xs tracking-wide text-[#57534E]">
+                — {insight.pullQuoteAttribution}
+              </footer>
+            </blockquote>
+
+            {/* Prev / Next Day Navigation */}
+            <div className="flex items-center justify-between pt-2 max-w-prose">
+              <button
+                type="button"
+                onClick={() => setSelectedDay((d) => (d > 1 ? d - 1 : 8))}
+                className="inline-flex items-center gap-2 text-sm font-medium text-[#44403C] hover:text-[#1D3B6E] transition-colors cursor-pointer"
+              >
+                <ChevronLeft className="w-4 h-4" />
+                Day {selectedDay > 1 ? selectedDay - 1 : 8}
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedDay((d) => (d < 8 ? d + 1 : 1))}
+                className="inline-flex items-center gap-2 text-sm font-medium text-[#44403C] hover:text-[#1D3B6E] transition-colors cursor-pointer"
+              >
+                Day {selectedDay < 8 ? selectedDay + 1 : 1}
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          {/* Margin Sidebar: Archival Figure + Daily Light Action (4 cols) */}
+          <aside className="lg:col-span-4 space-y-8">
+            <figure className="space-y-2.5">
+              <div className="rounded-xl overflow-hidden border border-[#E2DBD0] bg-[#EFEAE0] aspect-[4/3]">
+                <SafeImage
+                  src={insight.figureImage}
+                  alt={insight.figureCaption}
+                  fallbackTitle={`Day ${insight.day} — ${insight.title}`}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <figcaption className="text-xs font-serif italic text-[#57534E] leading-relaxed">
+                {insight.figureCaption}
+              </figcaption>
+            </figure>
+
+            {/* Daily Mitzvah Action Card */}
+            <div className="p-6 rounded-2xl bg-white border border-[#E2DBD0] space-y-4">
+              <div>
+                <p className="text-xs font-medium text-[#B86F14] mb-1">
+                  Day {insight.day} Action · Bring Light Into Practice
+                </p>
+                <h4 className="text-lg font-serif font-medium text-[#1C1917]">
+                  {insight.dailyActionTitle}
+                </h4>
+              </div>
+
+              <p className="text-sm text-[#44403C] leading-relaxed">
+                {insight.dailyActionDescription}
+              </p>
+
+              <button
+                type="button"
+                onClick={() => toggleCompleted(insight.day)}
+                className={`w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D3B6E] ${
+                  isCompleted
+                    ? 'bg-[#1D3B6E] text-[#F9F6F0] hover:bg-[#13284D]'
+                    : 'bg-[#F9F6F0] text-[#1C1917] border border-[#D6CEBE] hover:bg-[#EFEAE0]'
+                }`}
+              >
+                <Check className="w-4 h-4" />
+                {isCompleted ? 'Action Completed' : 'Mark Action Complete'}
+              </button>
+            </div>
+          </aside>
+        </article>
+      </div>
+    </section>
+  );
+}

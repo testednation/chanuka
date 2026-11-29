@@ -12,6 +12,7 @@ import {
   Disc3,
   ListMusic,
   Keyboard,
+  ChevronDown,
 } from 'lucide-react';
 import {
   CHABAD_TRACKS,
@@ -350,6 +351,7 @@ export function ChabadMusicPlayer({
   const [ytIsPlaying, setYtIsPlaying] = useState<boolean>(false);
   const [ytIsMuted, setYtIsMuted] = useState<boolean>(false);
   const [shortcutFeedback, setShortcutFeedback] = useState<string>('');
+  const [showExternalArchive, setShowExternalArchive] = useState<boolean>(false);
 
   const sectionRef = useRef<HTMLElement | null>(null);
   const ytIframeRef = useRef<HTMLIFrameElement | null>(null);
@@ -1368,43 +1370,55 @@ export function ChabadMusicPlayer({
           </div>
         )}
 
-        {/* Official Chabad.org Chanukah Audio & Music Archive Strip */}
-        <div className="mt-10 pt-8 border-t border-[#E2DBD0]">
-          <div className="flex flex-wrap items-baseline justify-between gap-2 mb-5">
+        {/* Official Chabad.org Chanukah Audio & Music Archive Strip (Collapsible for simplicity) */}
+        <div className="mt-8 pt-6 border-t border-[#E2DBD0]">
+          <button
+            type="button"
+            onClick={() => setShowExternalArchive((prev) => !prev)}
+            aria-expanded={showExternalArchive}
+            className="w-full flex items-center justify-between gap-4 text-left py-1 group cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1D3B6E] rounded-lg"
+          >
             <div>
-              <h3 className="text-lg font-serif font-medium text-[#1C1917]">
-                Official Chabad.org Chanukah Music & Audio Collections
+              <h3 className="text-base font-serif font-medium text-[#1C1917] group-hover:text-[#1D3B6E] transition-colors">
+                Official Chabad.org Chanukah Audio Archives
               </h3>
               <p className="text-xs text-[#57534E] mt-0.5">
-                Listen directly on Chabad.org to authentic recordings, Menorah blessings audio, and Chanukah classics
+                {CHABAD_ORG_AUDIO_COLLECTIONS.length} curated external collections on Chabad.org
               </p>
             </div>
-          </div>
+            <ChevronDown
+              className={`w-4 h-4 text-[#57534E] shrink-0 transition-transform duration-200 ${
+                showExternalArchive ? 'rotate-180' : ''
+              }`}
+            />
+          </button>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {CHABAD_ORG_AUDIO_COLLECTIONS.map((col) => (
-              <a
-                key={col.url}
-                href={col.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group p-4 rounded-xl bg-white border border-[#E2DBD0] hover:border-[#1D3B6E] transition-colors flex flex-col justify-between gap-3"
-              >
-                <div>
-                  <p className="text-sm font-medium text-[#1C1917] group-hover:text-[#1D3B6E] transition-colors leading-snug">
-                    {col.title}
-                  </p>
-                  <p className="text-xs text-[#57534E] mt-1.5 leading-relaxed">
-                    {col.subtitle}
-                  </p>
-                </div>
-                <span className="inline-flex items-center gap-1 text-xs font-medium text-[#1D3B6E]">
-                  Listen on Chabad.org
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </span>
-              </a>
-            ))}
-          </div>
+          {showExternalArchive && (
+            <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {CHABAD_ORG_AUDIO_COLLECTIONS.map((col) => (
+                <a
+                  key={col.url}
+                  href={col.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group p-4 rounded-xl bg-white border border-[#E2DBD0] hover:border-[#1D3B6E] transition-colors flex flex-col justify-between gap-3"
+                >
+                  <div>
+                    <p className="text-sm font-medium text-[#1C1917] group-hover:text-[#1D3B6E] transition-colors leading-snug">
+                      {col.title}
+                    </p>
+                    <p className="text-xs text-[#57534E] mt-1.5 leading-relaxed">
+                      {col.subtitle}
+                    </p>
+                  </div>
+                  <span className="inline-flex items-center gap-1 text-xs font-medium text-[#1D3B6E]">
+                    Listen on Chabad.org
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </span>
+                </a>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </section>

@@ -15,21 +15,21 @@ import {
 import {
   CHABAD_LAWS,
   HEBREW_FONTS,
-  HEBREW_FONT_ORDER,
   HebrewFontId,
   MAOZ_TZUR,
   NUSACH_CONFIGS,
   NUSACH_ORDER,
   NusachId,
   PSALM_30,
-  SITE_FONTS,
-  SITE_FONT_ORDER,
   SiteFontId,
 } from '../data/chanukahData';
+import { ChapterId } from '../data/siteNavigation';
 import { BlessingCardStudio } from './BlessingCardStudio';
 import { useLanguage } from '../i18n/LanguageContext';
 
 interface InteractiveMenorahProps {
+  sectionView?: 'all' | 'menorah' | 'siddur' | 'card';
+  onOpenChapter?: (chapter: ChapterId) => void;
   onPlayTrack: (trackId: string) => void;
   onPlayChime: (step: number) => void;
   siteFont: SiteFontId;
@@ -65,6 +65,8 @@ const SHAMASH_X = 320;
 const SHAMASH_CUP_Y = 148;
 
 export function InteractiveMenorah({
+  sectionView = 'all',
+  onOpenChapter,
   onPlayTrack,
   onPlayChime,
   siteFont,
@@ -89,6 +91,9 @@ export function InteractiveMenorah({
   const [guidedTip, setGuidedTip] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'steps' | 'blessings' | 'laws'>('steps');
   const [blessingLang, setBlessingLang] = useState<'all' | 'hebrew' | 'english'>('all');
+  const [siddurPrayerTab, setSiddurPrayerTab] = useState<
+    'blessings' | 'haneirot' | 'psalm30' | 'maoz' | 'all'
+  >('blessings');
 
   // Reset lighting state when night changes
   useEffect(() => {
@@ -206,17 +211,24 @@ export function InteractiveMenorah({
   const ambientGlowOpacity = Math.min(0.45, totalFlamesLit * 0.05);
 
   const effectiveHebrewFont = HEBREW_FONTS[previewHebrewFont ?? hebrewFont];
-  const effectiveSiteFont = SITE_FONTS[previewSiteFont ?? siteFont];
-  const isPreviewingFonts = previewSiteFont !== null || previewHebrewFont !== null;
+  const showMenorah = sectionView === 'all' || sectionView === 'menorah';
+  const showSiddur = sectionView === 'all' || sectionView === 'siddur';
+  const showCard = sectionView === 'all' || sectionView === 'card';
+  const isSingleChapter = sectionView !== 'all';
 
   return (
     <section
-      id="candle-guide"
-      className={`py-12 sm:py-16 lg:py-24 scroll-mt-4 md:scroll-mt-16 border-t border-[#E2DBD0] print:py-0 print:border-0 ${effectiveHebrewFont.className}`}
-      aria-labelledby="candle-guide-heading"
+      id={showMenorah ? 'candle-guide' : undefined}
+      className={`${
+        isSingleChapter ? 'py-8 sm:py-12' : 'py-12 sm:py-16 lg:py-24 border-t border-[#E2DBD0]'
+      } scroll-mt-4 md:scroll-mt-16 print:py-0 print:border-0 ${effectiveHebrewFont.className}`}
+      aria-labelledby={showMenorah ? 'candle-guide-heading' : undefined}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 print:max-w-none print:px-0">
+        {(showMenorah || showSiddur) && (
         <div className="no-print">
+        {showMenorah && (
+        <>
         {/* Section Header */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8 sm:mb-10">
           <div className="max-w-2xl">
@@ -1263,11 +1275,14 @@ export function InteractiveMenorah({
             </div>
           </div>
         </div>
+        </>
+        )}
 
         {/* Complete Side-by-Side Hebrew & English Candle Lighting Siddur Guide */}
+        {showSiddur && (
         <div
           id="blessings-guide"
-          className="mt-14 pt-12 border-t border-[#E2DBD0]"
+          className={showMenorah ? 'mt-14 pt-12 border-t border-[#E2DBD0]' : ''}
         >
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 mb-8">
             <div className="max-w-2xl">
@@ -1338,196 +1353,80 @@ export function InteractiveMenorah({
               </div>
 
               {/* Jump to Printable Blessing Card Generator */}
-              <a
-                href="#blessing-card-studio"
-                className="inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[44px] sm:min-h-0 py-2 text-xs font-medium rounded-xl sm:rounded-lg bg-[#1D3B6E] text-[#F9F6F0] hover:bg-[#13284D] transition-colors whitespace-nowrap"
-              >
-                <Download className="w-3.5 h-3.5" />
-                {t.menorah.downloadBlessingCard}
-              </a>
-            </div>
-          </div>
-
-          {/* Live Typography Switcher & Instant Preview Bar (Site + Hebrew) */}
-          <div className="mb-6 rounded-2xl bg-white border border-[#E2DBD0] overflow-hidden">
-            <div className="p-4 sm:p-5 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#57534E]">
-                  <span className="font-semibold text-[#1C1917]">
-                    {t.menorah.fontBarTitle}
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <span>
-                    {isPreviewingFonts
-                      ? `${effectiveSiteFont.label} & ${effectiveHebrewFont.label}`
-                      : t.menorah.fontBarHoverHint}
-                  </span>
-                </div>
+              {onOpenChapter && sectionView === 'siddur' ? (
                 <button
                   type="button"
-                  onClick={onOpenFontStudio}
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1D3B6E] hover:underline whitespace-nowrap cursor-pointer"
+                  onClick={() => onOpenChapter('card')}
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[44px] sm:min-h-0 py-2 text-xs font-medium rounded-xl sm:rounded-lg bg-[#1D3B6E] text-[#F9F6F0] hover:bg-[#13284D] transition-colors whitespace-nowrap cursor-pointer"
                 >
-                  <Type className="w-3.5 h-3.5" />
-                  {t.menorah.tryCustomStudio}
+                  <Download className="w-3.5 h-3.5" />
+                  {t.menorah.downloadBlessingCard}
                 </button>
-              </div>
-
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
-                {/* Font Controls (7 cols) */}
-                <div className="lg:col-span-7 space-y-3">
-                  {/* Hebrew Script Buttons */}
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-                    <span className="text-[11px] font-medium text-[#57534E] sm:w-24 shrink-0">
-                      {t.menorah.hebrewScript}
-                    </span>
-                    <div
-                      className="flex sm:inline-flex overflow-x-auto no-scrollbar sm:flex-wrap items-center gap-1 p-1 bg-[#F9F6F0] rounded-lg border border-[#E2DBD0] max-w-full"
-                      role="group"
-                      aria-label="Choose Hebrew typeface"
-                      onMouseLeave={() => onPreviewHebrewFont(null)}
-                    >
-                      {HEBREW_FONT_ORDER.map((fid) => {
-                        const fontOpt = HEBREW_FONTS[fid];
-                        const active = hebrewFont === fid;
-                        const hovered = previewHebrewFont === fid;
-                        return (
-                          <button
-                            key={`siddur-font-${fid}`}
-                            type="button"
-                            onClick={() => {
-                              onChangeHebrewFont(fid);
-                              onPreviewHebrewFont(null);
-                            }}
-                            onMouseEnter={() => onPreviewHebrewFont(fid)}
-                            onFocus={() => onPreviewHebrewFont(fid)}
-                            onBlur={() => onPreviewHebrewFont(null)}
-                            className={`inline-flex items-center gap-1.5 px-3 sm:px-2.5 min-h-[40px] sm:min-h-0 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer touch-manipulation ${
-                              active
-                                ? 'bg-[#1D3B6E] text-[#F9F6F0]'
-                                : hovered
-                                ? 'bg-white text-[#B86F14] ring-1 ring-[#B86F14]/50'
-                                : 'text-[#44403C] hover:text-[#1C1917] hover:bg-white'
-                            }`}
-                            aria-pressed={active}
-                          >
-                            <span>{fontOpt.label}</span>
-                            <span
-                              className={`font-hebrew text-sm ${fontOpt.className}`}
-                              style={{ fontFamily: fontOpt.cssFamily }}
-                            >
-                              אב
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Site Typography Buttons */}
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-                    <span className="text-[11px] font-medium text-[#57534E] sm:w-24 shrink-0">
-                      {t.menorah.siteEnglish}
-                    </span>
-                    <div
-                      className="flex sm:inline-flex overflow-x-auto no-scrollbar sm:flex-wrap items-center gap-1 p-1 bg-[#F9F6F0] rounded-lg border border-[#E2DBD0] max-w-full"
-                      role="group"
-                      aria-label="Choose site English typography"
-                      onMouseLeave={() => onPreviewSiteFont(null)}
-                    >
-                      {SITE_FONT_ORDER.map((sid) => {
-                        const sOpt = SITE_FONTS[sid];
-                        const active = siteFont === sid;
-                        const hovered = previewSiteFont === sid;
-                        return (
-                          <button
-                            key={`siddur-site-font-${sid}`}
-                            type="button"
-                            onClick={() => {
-                              onChangeSiteFont(sid);
-                              onPreviewSiteFont(null);
-                            }}
-                            onMouseEnter={() => onPreviewSiteFont(sid)}
-                            onFocus={() => onPreviewSiteFont(sid)}
-                            onBlur={() => onPreviewSiteFont(null)}
-                            className={`inline-flex items-center gap-1.5 px-3 sm:px-2.5 min-h-[40px] sm:min-h-0 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer touch-manipulation ${
-                              active
-                                ? 'bg-[#1D3B6E] text-[#F9F6F0]'
-                                : hovered
-                                ? 'bg-white text-[#B86F14] ring-1 ring-[#B86F14]/50'
-                                : 'text-[#44403C] hover:text-[#1C1917] hover:bg-white'
-                            }`}
-                            aria-pressed={active}
-                          >
-                            <span style={{ fontFamily: sOpt.displayFamily }}>
-                              {sOpt.label}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Live Bilingual Specimen Strip (5 cols) */}
-                <div
-                  className={`lg:col-span-5 rounded-xl p-3.5 border transition-colors ${
-                    isPreviewingFonts
-                      ? 'border-[#B86F14] bg-[#FBF8F1]'
-                      : 'border-[#E2DBD0] bg-[#F9F6F0]'
-                  }`}
+              ) : (
+                <a
+                  href="#blessing-card-studio"
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[44px] sm:min-h-0 py-2 text-xs font-medium rounded-xl sm:rounded-lg bg-[#1D3B6E] text-[#F9F6F0] hover:bg-[#13284D] transition-colors whitespace-nowrap"
                 >
-                  <div className="flex items-center justify-between text-[11px] text-[#57534E] mb-1.5">
-                    <span className="font-medium text-[#B86F14]">
-                      {isPreviewingFonts ? t.menorah.livePreview : t.menorah.activeTypography}
-                    </span>
-                    <span>
-                      {effectiveSiteFont.label} · {effectiveHebrewFont.label}
-                    </span>
-                  </div>
-                  <p
-                    className="font-hebrew text-lg sm:text-xl leading-relaxed text-[#1C1917] text-right"
-                    style={{ fontFamily: effectiveHebrewFont.cssFamily }}
-                  >
-                    {activeNusach.blessings[0].hebrew.slice(0, 62)}...
-                  </p>
-                  <p
-                    className="mt-1 text-xs text-[#44403C] leading-snug"
-                    style={{ fontFamily: effectiveSiteFont.bodyFamily }}
-                  >
-                    <span
-                      className="font-semibold text-[#1D3B6E] mr-1.5"
-                      style={{ fontFamily: effectiveSiteFont.displayFamily }}
-                    >
-                      {activeNusach.shortLabel} Siddur:
-                    </span>
-                    Blessed are You, L-rd our G-d, King of the universe...
-                  </p>
-                </div>
-              </div>
+                  <Download className="w-3.5 h-3.5" />
+                  {t.menorah.downloadBlessingCard}
+                </a>
+              )}
             </div>
           </div>
 
-          {/* Active Nusach Highlight Strip */}
-          <div className="mb-8 p-5 rounded-2xl bg-[#EFEAE0]/70 border border-[#E2DBD0] grid grid-cols-1 md:grid-cols-3 gap-5 text-xs sm:text-sm">
-            <div>
-              <p className="text-xs font-medium text-[#B86F14] mb-1">
-                {activeNusach.label} Text Variant
-              </p>
-              <p className="text-[#292524] leading-relaxed">{activeNusach.customSummary}</p>
+          {/* Clean Single-Row Prayer Filter & Style Link (Zero Wall-of-Text Clutter) */}
+          <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#E2DBD0]">
+            <div
+              className="flex items-center gap-1 overflow-x-auto no-scrollbar p-1 bg-[#EFEAE0] rounded-lg border border-[#E2DBD0]"
+              role="tablist"
+              aria-label="Choose prayer section"
+            >
+              {(
+                [
+                  { id: 'blessings', label: '01. Blessings' },
+                  { id: 'haneirot', label: '02. Haneirot Halalu' },
+                  ...(activeNusach.showPsalm30 ? [{ id: 'psalm30', label: 'Psalm 30' }] : []),
+                  { id: 'maoz', label: '03. Maoz Tzur' },
+                  { id: 'all', label: 'View All' },
+                ] as Array<{ id: 'blessings' | 'haneirot' | 'psalm30' | 'maoz' | 'all'; label: string }>
+              ).map((tab) => {
+                const active =
+                  siddurPrayerTab === tab.id ||
+                  (siddurPrayerTab === 'psalm30' && !activeNusach.showPsalm30 && tab.id === 'blessings');
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setSiddurPrayerTab(tab.id)}
+                    className={`px-3 min-h-[38px] sm:min-h-0 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer touch-manipulation ${
+                      active
+                        ? 'bg-white text-[#1D3B6E] shadow-xs'
+                        : 'text-[#57534E] hover:text-[#1C1917]'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
             </div>
-            <div>
-              <p className="text-xs font-medium text-[#B86F14] mb-1">Household Lighting Custom</p>
-              <p className="text-[#292524] leading-relaxed">{activeNusach.householdRule}</p>
-            </div>
-            <div>
-              <p className="text-xs font-medium text-[#B86F14] mb-1">Timing & Post-Lighting</p>
-              <p className="text-[#292524] leading-relaxed">{activeNusach.postLightingNote}</p>
-            </div>
+
+            <button
+              type="button"
+              onClick={onOpenFontStudio}
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1D3B6E] hover:underline whitespace-nowrap cursor-pointer self-start sm:self-auto py-1"
+            >
+              <Type className="w-3.5 h-3.5" />
+              {t.menorah.tryCustomStudio}
+            </button>
           </div>
 
           <div className="space-y-8">
             {/* Part 1: The Three Candle Lighting Blessings */}
+            {(siddurPrayerTab === 'all' ||
+              siddurPrayerTab === 'blessings' ||
+              (siddurPrayerTab === 'psalm30' && !activeNusach.showPsalm30)) && (
             <div className="bg-white rounded-2xl border border-[#E2DBD0] overflow-hidden">
               <div className="px-4 sm:px-6 py-4 bg-[#F9F6F0]/70 border-b border-[#E2DBD0] flex flex-wrap items-baseline justify-between gap-2">
                 <div>
@@ -1591,8 +1490,10 @@ export function InteractiveMenorah({
                 ))}
               </div>
             </div>
+            )}
 
             {/* Part 2: Haneirot Halalu */}
+            {(siddurPrayerTab === 'all' || siddurPrayerTab === 'haneirot') && (
             <div className="bg-white rounded-2xl border border-[#E2DBD0] overflow-hidden">
               <div className="px-6 py-4 bg-[#F9F6F0]/70 border-b border-[#E2DBD0] flex flex-wrap items-center justify-between gap-3">
                 <div>
@@ -1643,9 +1544,11 @@ export function InteractiveMenorah({
                 )}
               </div>
             </div>
+            )}
 
             {/* Optional Part 2b: Psalm 30 (Mizmor Shir Chanukat HaBayit) for Sephardi & Yemenite */}
-            {activeNusach.showPsalm30 && (
+            {activeNusach.showPsalm30 &&
+              (siddurPrayerTab === 'all' || siddurPrayerTab === 'psalm30') && (
               <div className="bg-white rounded-2xl border border-[#E2DBD0] overflow-hidden">
                 <div className="px-6 py-4 bg-[#F9F6F0]/70 border-b border-[#E2DBD0] flex flex-wrap items-baseline justify-between gap-2">
                   <div>
@@ -1687,6 +1590,7 @@ export function InteractiveMenorah({
             )}
 
             {/* Part 3: Complete Maoz Tzur (All 6 Stanzas) */}
+            {(siddurPrayerTab === 'all' || siddurPrayerTab === 'maoz') && (
             <div className="bg-white rounded-2xl border border-[#E2DBD0] overflow-hidden">
               <div className="px-6 py-4 bg-[#F9F6F0]/70 border-b border-[#E2DBD0] flex flex-wrap items-center justify-between gap-3">
                 <div>
@@ -1746,23 +1650,30 @@ export function InteractiveMenorah({
                 ))}
               </div>
             </div>
+            )}
           </div>
         </div>
+        )}
         </div>
+        )}
 
         {/* Printable & Downloadable Blessing Card Generator */}
-        <BlessingCardStudio
-          nusach={nusach}
-          onChangeNusach={setNusach}
-          siteFont={siteFont}
-          previewSiteFont={previewSiteFont}
-          onChangeSiteFont={onChangeSiteFont}
-          onPreviewSiteFont={onPreviewSiteFont}
-          hebrewFont={hebrewFont}
-          previewHebrewFont={previewHebrewFont}
-          onChangeHebrewFont={onChangeHebrewFont}
-          onPreviewHebrewFont={onPreviewHebrewFont}
-        />
+        {showCard && (
+          <div className={!showMenorah && !showSiddur ? '-mt-14 [&>#blessing-card-studio]:border-t-0 [&>#blessing-card-studio]:pt-0' : ''}>
+            <BlessingCardStudio
+              nusach={nusach}
+              onChangeNusach={setNusach}
+              siteFont={siteFont}
+              previewSiteFont={previewSiteFont}
+              onChangeSiteFont={onChangeSiteFont}
+              onPreviewSiteFont={onPreviewSiteFont}
+              hebrewFont={hebrewFont}
+              previewHebrewFont={previewHebrewFont}
+              onChangeHebrewFont={onChangeHebrewFont}
+              onPreviewHebrewFont={onPreviewHebrewFont}
+            />
+          </div>
+        )}
       </div>
     </section>
   );

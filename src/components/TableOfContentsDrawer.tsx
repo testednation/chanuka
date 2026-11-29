@@ -1,0 +1,695 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { X, BookOpen, ArrowRight, Home, Layers, ScrollText, Search } from 'lucide-react';
+import {
+  CHAPTER_LIST,
+  ChapterId,
+  LayoutMode,
+  getNavigationCopy,
+} from '../data/siteNavigation';
+import {
+  CHABAD_LAWS,
+  DAILY_INSIGHTS,
+  MAOZ_TZUR,
+  NUSACH_CONFIGS,
+  NUSACH_ORDER,
+  PSALM_30,
+} from '../data/chanukahData';
+import { CHABAD_TRACKS } from '../audio/chabadMusicEngine';
+import { YOUTUBE_CHANUKAH_TRACKS } from './ChabadMusicPlayer';
+import { COLORING_WORKSHEETS } from './ColoringWorksheetsArt';
+import { useLanguage } from '../i18n/LanguageContext';
+
+interface TableOfContentsDrawerProps {
+  isOpen: boolean;
+  onClose: () => void;
+  activeChapter: ChapterId;
+  layoutMode: LayoutMode;
+  onSelectChapter: (chapter: ChapterId) => void;
+  onChangeLayoutMode: (mode: LayoutMode) => void;
+}
+
+interface SearchableEntry {
+  id: string;
+  kind: 'chapter' | 'content';
+  chapterId: Exclude<ChapterId, 'home'>;
+  chapterNumber: string;
+  chapterTitle: string;
+  title: string;
+  subtitle: string;
+  searchBlob: string;
+}
+
+function normalizeForSearch(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize('NFD')
+    // Strip Latin combining accents & Hebrew nikud/cantillation marks so unvoweled searches match
+    .replace(/[\u0300-\u036f\u0591-\u05C7]/g, '')
+    .replace(/['"׳״’‘`.,·—–\-()]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+const CHAPTER_EXTRA_KEYWORDS: Record<Exclude<ChapterId, 'home'>, string> = {
+  menorah: 'menorah candles shamash light lighting order nights halacha rambam oil wax mezuzah חנוכיה נרות שמש הדלקה',
+  siddur: 'blessings brachot brochos prayers siddur lehadlik sheasa shehecheyanu haneirot halalu maoz tzur psalm 30 chabad ashkenaz sephardi yemenite ברכות סידור הנרות הללו מעוז צור',
+  card: 'printable blessing card double sided download pdf png html maoz tzur 6 stanzas custom fonts כרטיס ברכות הדפסה להורדה',
+  music: 'music songs niggun niggunim yeshivish chabad upmix youtube soundcloud instrumental offline keyboard audio מוזיקה שירים ניגונים',
+  daily: 'daily inspiration 8 days chassidus rebbe tanya reflections actions kislev tevet אור יומי חסידות',
+  coloring: 'kids coloring book worksheets print blank canvas crayon fill dreidel menorah latkes sufganiyot צביעה ילדים דפי עבודה',
+  contact: 'contact email feedback download app zip self host ishapacha770 קשר משוב הורדה',
+};
+
+export function TableOfContentsDrawer({
+  isOpen,
+  onClose,
+  activeChapter,
+  layoutMode,
+  onSelectChapter,
+  onChangeLayoutMode,
+}: TableOfContentsDrawerProps) {
+  const { lang, langMeta } = useLanguage();
+  const copy = getNavigationCopy(lang);
+  const [query, setQuery] = useState<string>('');
+  const [highlightedIndex, setHighlightedIndex] = useState<number>(0);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Reset search when drawer closes; focus input on desktop when drawer opens
+  useEffect(() => {
+    if (!isOpen) {
+      setQuery('');
+      setHighlightedIndex(0);
+      return;
+    }
+    if (typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches) {
+      const id = window.setTimeout(() => searchInputRef.current?.focus(), 40);
+      return () => window.clearTimeout(id);
+    }
+  }, [isOpen]);
+
+  // Build unified index of chapters + real site content
+  const searchIndex = useMemo<SearchableEntry[]>(() => {
+    const entries: SearchableEntry[] = [];
+
+    const chapterNum = (id: Exclude<ChapterId, 'home'>) =>
+      CHAPTER_LIST.find((c) => c.id === id)?.number ?? '01';
+
+    // 1. Chapters
+    for (const ch of CHAPTER_LIST) {
+      const info = copy.chapters[ch.id];
+      entries.push({
+        id: `chapter-${ch.id}`,
+        kind: 'chapter',
+        chapterId: ch.id,
+        chapterNumber: ch.number,
+        chapterTitle: info.shortTitle,
+        title: info.title,
+        subtitle: info.subtitle,
+        searchBlob: normalizeForSearch(
+          `${ch.number} ${info.title} ${info.shortTitle} ${info.subtitle} ${CHAPTER_EXTRA_KEYWORDS[ch.id]}`
+        ),
+      });
+    }
+
+    // 2. Menorah Laws & Customs
+    for (const law of CHABAD_LAWS) {
+      entries.push({
+        id: `law-${law.id}`,
+        kind: 'content',
+        chapterId: 'menorah',
+        chapterNumber: chapterNum('menorah'),
+        chapterTitle: copy.chapters.menorah.shortTitle,
+        title: law.title,
+        subtitle: law.summary,
+        searchBlob: normalizeForSearch(`${law.title} ${law.summary} ${law.detail}`),
+      });
+    }
+
+    // 3. Siddur Blessings, Nusach Variants, Haneirot Halalu, Psalm 30, Maoz Tzur
+    for (const nId of NUSACH_ORDER) {
+      const cfg = NUSACH_CONFIGS[nId];
+      entries.push({
+        id: `nusach-${nId}`,
+        kind: 'content',
+        chapterId: 'siddur',
+        chapterNumber: chapterNum('siddur'),
+        chapterTitle: copy.chapters.siddur.shortTitle,
+        title: `${cfg.label} Blessings & Haneirot Halalu`,
+        subtitle: cfg.customSummary,
+        searchBlob: normalizeForSearch(
+          `${cfg.label} ${cfg.shortLabel} ${cfg.hebrewLabel} ${cfg.customSummary} ${cfg.blessings
+            .map((b) => `${b.subtitle} ${b.transliteration} ${b.hebrew}`)
+            .join(' ')} ${cfg.haneirotHalalu.hebrew} ${cfg.haneirotHalalu.transliteration}`
+        ),
+      });
+    }
+
+    entries.push({
+      id: 'content-psalm-30',
+      kind: 'content',
+      chapterId: 'siddur',
+      chapterNumber: chapterNum('siddur'),
+      chapterTitle: copy.chapters.siddur.shortTitle,
+      title: 'Psalm 30 — Mizmor Shir Chanukat HaBayit',
+      subtitle: PSALM_30.subtitle,
+      searchBlob: normalizeForSearch(
+        `Psalm 30 Mizmor Shir Chanukat HaBayit ${PSALM_30.subtitle} ${PSALM_30.hebrew} ${PSALM_30.transliteration}`
+      ),
+    });
+
+    entries.push({
+      id: 'content-maoz-tzur',
+      kind: 'content',
+      chapterId: 'siddur',
+      chapterNumber: chapterNum('siddur'),
+      chapterTitle: copy.chapters.siddur.shortTitle,
+      title: 'Full Maoz Tzur (All 6 Stanzas)',
+      subtitle: MAOZ_TZUR.subtitle,
+      searchBlob: normalizeForSearch(
+        `Maoz Tzur Rock of Ages ${MAOZ_TZUR.subtitle} ${MAOZ_TZUR.stanzas
+          .map((s) => `${s.label} ${s.hebrew} ${s.transliteration}`)
+          .join(' ')}`
+      ),
+    });
+
+    // 4. Printable Blessing Card Features
+    entries.push({
+      id: 'content-card-studio',
+      kind: 'content',
+      chapterId: 'card',
+      chapterNumber: chapterNum('card'),
+      chapterTitle: copy.chapters.card.shortTitle,
+      title: 'Double-Sided Printable Card & Full Maoz Tzur',
+      subtitle: 'Choose blessings, after-blessings, full 6-stanza Maoz Tzur, and export PNG/PDF/HTML',
+      searchBlob: normalizeForSearch(
+        'printable blessing card double sided single sided full maoz tzur 6 stanzas download png pdf html copy text hebrew fonts dedication'
+      ),
+    });
+
+    // 5. YouTube Chanukah & Yeshivish Tracks
+    for (const track of YOUTUBE_CHANUKAH_TRACKS) {
+      entries.push({
+        id: `yt-${track.id}`,
+        kind: 'content',
+        chapterId: 'music',
+        chapterNumber: chapterNum('music'),
+        chapterTitle: copy.chapters.music.shortTitle,
+        title: track.title,
+        subtitle: `${track.artist} · ${track.category}`,
+        searchBlob: normalizeForSearch(
+          `${track.title} ${track.hebrewTitle ?? ''} ${track.artist} ${track.category} ${track.styleTag} ${track.description}`
+        ),
+      });
+    }
+
+    // 6. Offline Instrumental Chabad Niggunim
+    for (const track of CHABAD_TRACKS) {
+      entries.push({
+        id: `synth-${track.id}`,
+        kind: 'content',
+        chapterId: 'music',
+        chapterNumber: chapterNum('music'),
+        chapterTitle: copy.chapters.music.shortTitle,
+        title: `${track.title} (Instrumental)`,
+        subtitle: `${track.category} · ${track.origin}`,
+        searchBlob: normalizeForSearch(
+          `${track.title} ${track.hebrewTitle} ${track.category} ${track.origin} ${track.story} ${track.lyricsTranslit ?? ''} instrumental offline`
+        ),
+      });
+    }
+
+    // 7. Eight Days of Daily Light
+    for (const insight of DAILY_INSIGHTS) {
+      entries.push({
+        id: `daily-${insight.day}`,
+        kind: 'content',
+        chapterId: 'daily',
+        chapterNumber: chapterNum('daily'),
+        chapterTitle: copy.chapters.daily.shortTitle,
+        title: `Day ${insight.day}: ${insight.title}`,
+        subtitle: `${insight.hebrewDate} · ${insight.subtitle}`,
+        searchBlob: normalizeForSearch(
+          `Day ${insight.day} ${insight.hebrewDate} ${insight.title} ${insight.subtitle} ${insight.source} ${insight.dailyActionTitle}`
+        ),
+      });
+    }
+
+    // 8. Coloring Worksheets
+    for (const sheet of COLORING_WORKSHEETS) {
+      entries.push({
+        id: `coloring-${sheet.id}`,
+        kind: 'content',
+        chapterId: 'coloring',
+        chapterNumber: chapterNum('coloring'),
+        chapterTitle: copy.chapters.coloring.shortTitle,
+        title: sheet.title,
+        subtitle: `${sheet.subtitle} · ${sheet.ageNote}`,
+        searchBlob: normalizeForSearch(
+          `${sheet.title} ${sheet.hebrewTitle} ${sheet.subtitle} ${sheet.ageNote} coloring worksheet blank print`
+        ),
+      });
+    }
+
+    return entries;
+  }, [copy]);
+
+  const trimmedQuery = query.trim();
+  const isSearching = trimmedQuery.length > 0;
+
+  const { matchedChapters, matchedContent, flatResults } = useMemo(() => {
+    if (!isSearching) {
+      return { matchedChapters: [], matchedContent: [], flatResults: [] as SearchableEntry[] };
+    }
+    const tokens = normalizeForSearch(trimmedQuery).split(' ').filter(Boolean);
+    if (tokens.length === 0) {
+      return { matchedChapters: [], matchedContent: [], flatResults: [] as SearchableEntry[] };
+    }
+
+    const chapters: SearchableEntry[] = [];
+    const content: SearchableEntry[] = [];
+
+    for (const entry of searchIndex) {
+      const matchesAll = tokens.every((tok) => entry.searchBlob.includes(tok));
+      if (!matchesAll) continue;
+      if (entry.kind === 'chapter') {
+        chapters.push(entry);
+      } else {
+        content.push(entry);
+      }
+    }
+
+    const limitedContent = content.slice(0, 12);
+    return {
+      matchedChapters: chapters,
+      matchedContent: limitedContent,
+      flatResults: [...chapters, ...limitedContent],
+    };
+  }, [isSearching, searchIndex, trimmedQuery]);
+
+  // Keep keyboard highlight within bounds when results change
+  useEffect(() => {
+    setHighlightedIndex(0);
+  }, [trimmedQuery]);
+
+  const handleChoose = (chapter: ChapterId) => {
+    onSelectChapter(chapter);
+    onClose();
+  };
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (query.trim().length > 0) {
+          e.preventDefault();
+          setQuery('');
+          searchInputRef.current?.focus();
+        } else {
+          onClose();
+        }
+        return;
+      }
+
+      if (!isSearching || flatResults.length === 0) return;
+
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setHighlightedIndex((prev) => (prev + 1) % flatResults.length);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setHighlightedIndex((prev) => (prev - 1 + flatResults.length) % flatResults.length);
+      } else if (e.key === 'Enter') {
+        const chosen = flatResults[highlightedIndex] ?? flatResults[0];
+        if (chosen) {
+          e.preventDefault();
+          onSelectChapter(chosen.chapterId);
+          onClose();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [flatResults, highlightedIndex, isOpen, isSearching, onClose, onSelectChapter, query]);
+
+  if (!isOpen) return null;
+
+  return (
+    <div
+      className="no-print fixed inset-0 z-50 flex items-end md:items-stretch justify-start"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="toc-drawer-title"
+    >
+      <div
+        className="fixed inset-0 bg-[#111D36]/30 transition-opacity"
+        onClick={onClose}
+        aria-hidden="true"
+      />
+
+      <div
+        className="relative z-10 w-full md:max-w-[400px] max-h-[88dvh] md:max-h-none md:h-full border-t md:border-t-0 md:border-e rounded-t-2xl md:rounded-none shadow-2xl flex flex-col overflow-hidden"
+        style={{
+          backgroundColor: 'var(--theme-bg, #F9F6F0)',
+          borderColor: 'var(--theme-border, #E2DBD0)',
+        }}
+      >
+        {/* Header */}
+        <div
+          className="px-5 py-4 border-b flex items-center justify-between gap-4 shrink-0"
+          style={{ borderColor: 'var(--theme-border, #E2DBD0)' }}
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span
+              className="w-8 h-8 rounded-lg border flex items-center justify-center shrink-0"
+              style={{
+                backgroundColor: 'var(--theme-surface, #EFEAE0)',
+                borderColor: 'var(--theme-border, #E2DBD0)',
+                color: 'var(--theme-accent, #1D3B6E)',
+              }}
+            >
+              <BookOpen className="w-4 h-4" />
+            </span>
+            <div className="min-w-0">
+              <h2
+                id="toc-drawer-title"
+                className="font-serif text-base font-semibold text-[#1C1917] truncate"
+              >
+                {copy.tableOfContents}
+              </h2>
+              <p className="text-[11px] text-[#57534E] truncate">{copy.contentsSubtitle}</p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close table of contents"
+            className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg text-[#57534E] hover:text-[#1C1917] hover:bg-black/5 transition-colors cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-[#1D3B6E]"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Search Input */}
+        <div
+          className="px-4 py-3 border-b shrink-0"
+          style={{ borderColor: 'var(--theme-border, #E2DBD0)' }}
+        >
+          <div className="relative flex items-center">
+            <Search
+              className="w-4 h-4 text-[#78716C] absolute start-3 pointer-events-none"
+              aria-hidden="true"
+            />
+            <input
+              ref={searchInputRef}
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={copy.searchPlaceholder}
+              aria-label={copy.searchPlaceholder}
+              className="w-full ps-9 pe-9 py-2 min-h-[40px] text-base sm:text-sm bg-white border rounded-xl text-[#1C1917] placeholder:text-[#78716C] focus:outline-none focus:ring-2 focus:ring-[#1D3B6E]/25 focus:border-[#1D3B6E] transition-colors [&::-webkit-search-cancel-button]:hidden"
+              style={{ borderColor: 'var(--theme-border, #D6CEBE)' }}
+            />
+            {isSearching && (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery('');
+                  searchInputRef.current?.focus();
+                }}
+                aria-label={copy.searchClear}
+                className="absolute end-1.5 min-w-[32px] min-h-[32px] flex items-center justify-center rounded-lg text-[#78716C] hover:text-[#1C1917] hover:bg-black/5 transition-colors cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+          <div role="status" aria-live="polite" className="sr-only">
+            {isSearching ? `${flatResults.length} results` : ''}
+          </div>
+        </div>
+
+        {/* Chapters List or Search Results */}
+        <nav
+          aria-label={copy.tableOfContents}
+          className="flex-1 overflow-y-auto px-4 py-4 space-y-1.5"
+        >
+          {!isSearching ? (
+            <>
+              {/* Overview / Index */}
+              <button
+                type="button"
+                onClick={() => handleChoose('home')}
+                aria-current={activeChapter === 'home' ? 'page' : undefined}
+                className={`w-full flex items-center justify-between gap-3 px-3.5 py-3 rounded-xl border text-start transition-colors cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-[#1D3B6E] ${
+                  activeChapter === 'home'
+                    ? 'bg-white border-[#1D3B6E] shadow-xs'
+                    : 'bg-transparent border-transparent hover:bg-white/75 hover:border-[#E2DBD0]'
+                }`}
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <span
+                    className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
+                    style={{
+                      backgroundColor:
+                        activeChapter === 'home'
+                          ? 'var(--theme-accent, #1D3B6E)'
+                          : 'var(--theme-surface, #EFEAE0)',
+                      color: activeChapter === 'home' ? '#F9F6F0' : '#57534E',
+                    }}
+                  >
+                    <Home className="w-3.5 h-3.5" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-[#1C1917] truncate">
+                      {copy.overviewTitle}
+                    </p>
+                    <p className="text-xs text-[#57534E] truncate">{copy.overviewSubtitle}</p>
+                  </div>
+                </div>
+                <ArrowRight
+                  className={`w-4 h-4 text-[#78716C] shrink-0 ${
+                    langMeta.dir === 'rtl' ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+
+              <div
+                className="my-2 border-t"
+                style={{ borderColor: 'var(--theme-border, #E2DBD0)' }}
+              />
+
+              {/* Numbered Chapters 01–07 */}
+              {CHAPTER_LIST.map((ch) => {
+                const info = copy.chapters[ch.id];
+                const isActive = activeChapter === ch.id;
+                return (
+                  <button
+                    key={ch.id}
+                    type="button"
+                    onClick={() => handleChoose(ch.id)}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`w-full flex items-start justify-between gap-3 px-3.5 py-3 rounded-xl border text-start transition-colors cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-[#1D3B6E] ${
+                      isActive
+                        ? 'bg-white border-[#1D3B6E] shadow-xs'
+                        : 'bg-transparent border-transparent hover:bg-white/75 hover:border-[#E2DBD0]'
+                    }`}
+                  >
+                    <div className="flex items-start gap-3 min-w-0">
+                      <span
+                        className="mt-0.5 text-xs font-mono tabular-nums font-semibold shrink-0 w-6"
+                        style={{
+                          color: isActive
+                            ? 'var(--theme-accent, #1D3B6E)'
+                            : 'var(--theme-secondary, #B86F14)',
+                        }}
+                      >
+                        {ch.number}
+                      </span>
+                      <div className="min-w-0">
+                        <p
+                          className={`text-sm font-serif font-medium leading-snug ${
+                            isActive ? 'text-[#1C1917]' : 'text-[#292524]'
+                          }`}
+                        >
+                          {info.title}
+                        </p>
+                        <p className="text-xs text-[#57534E] mt-0.5 leading-relaxed line-clamp-2">
+                          {info.subtitle}
+                        </p>
+                      </div>
+                    </div>
+                    <ArrowRight
+                      className={`w-4 h-4 mt-1 shrink-0 transition-transform ${
+                        isActive ? 'text-[#1D3B6E]' : 'text-[#A8A29E]'
+                      } ${langMeta.dir === 'rtl' ? 'rotate-180' : ''}`}
+                    />
+                  </button>
+                );
+              })}
+            </>
+          ) : flatResults.length === 0 ? (
+            <div className="py-10 px-4 text-center space-y-3">
+              <p className="text-sm text-[#57534E]">{copy.searchNoResults}</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery('');
+                  searchInputRef.current?.focus();
+                }}
+                className="inline-flex items-center justify-center px-3.5 py-2 text-xs font-medium rounded-lg border bg-white text-[#1C1917] hover:bg-black/5 transition-colors cursor-pointer"
+                style={{ borderColor: 'var(--theme-border, #D6CEBE)' }}
+              >
+                {copy.searchClear}
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {matchedChapters.length > 0 && (
+                <div className="space-y-1">
+                  <p className="px-2 text-[11px] font-semibold uppercase tracking-wider text-[#78716C]">
+                    {copy.searchChaptersHeading}
+                  </p>
+                  {matchedChapters.map((entry, idx) => {
+                    const isHighlighted = highlightedIndex === idx;
+                    return (
+                      <button
+                        key={entry.id}
+                        type="button"
+                        onClick={() => handleChoose(entry.chapterId)}
+                        onMouseEnter={() => setHighlightedIndex(idx)}
+                        className={`w-full flex items-start justify-between gap-3 px-3.5 py-2.5 rounded-xl border text-start transition-colors cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-[#1D3B6E] ${
+                          isHighlighted
+                            ? 'bg-white border-[#1D3B6E] shadow-xs'
+                            : 'bg-transparent border-transparent hover:bg-white/75'
+                        }`}
+                      >
+                        <div className="flex items-start gap-3 min-w-0">
+                          <span
+                            className="mt-0.5 text-xs font-mono tabular-nums font-semibold shrink-0 w-6"
+                            style={{ color: 'var(--theme-secondary, #B86F14)' }}
+                          >
+                            {entry.chapterNumber}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="text-sm font-serif font-medium text-[#1C1917] leading-snug">
+                              {entry.title}
+                            </p>
+                            <p className="text-xs text-[#57534E] mt-0.5 line-clamp-2">
+                              {entry.subtitle}
+                            </p>
+                          </div>
+                        </div>
+                        <ArrowRight
+                          className={`w-4 h-4 mt-1 shrink-0 ${
+                            isHighlighted ? 'text-[#1D3B6E]' : 'text-[#A8A29E]'
+                          } ${langMeta.dir === 'rtl' ? 'rotate-180' : ''}`}
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {matchedContent.length > 0 && (
+                <div className="space-y-1">
+                  <p className="px-2 text-[11px] font-semibold uppercase tracking-wider text-[#78716C]">
+                    {copy.searchContentHeading}
+                  </p>
+                  {matchedContent.map((entry, contentIdx) => {
+                    const globalIdx = matchedChapters.length + contentIdx;
+                    const isHighlighted = highlightedIndex === globalIdx;
+                    return (
+                      <button
+                        key={entry.id}
+                        type="button"
+                        onClick={() => handleChoose(entry.chapterId)}
+                        onMouseEnter={() => setHighlightedIndex(globalIdx)}
+                        className={`w-full flex items-start justify-between gap-3 px-3.5 py-2.5 rounded-xl border text-start transition-colors cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-[#1D3B6E] ${
+                          isHighlighted
+                            ? 'bg-white border-[#1D3B6E] shadow-xs'
+                            : 'bg-transparent border-transparent hover:bg-white/75'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <p className="text-[11px] text-[#78716C] tabular-nums">
+                            {entry.chapterNumber} · {entry.chapterTitle}
+                          </p>
+                          <p className="text-sm font-medium text-[#1C1917] leading-snug mt-0.5">
+                            {entry.title}
+                          </p>
+                          <p className="text-xs text-[#57534E] mt-0.5 line-clamp-1">
+                            {entry.subtitle}
+                          </p>
+                        </div>
+                        <ArrowRight
+                          className={`w-4 h-4 mt-1 shrink-0 ${
+                            isHighlighted ? 'text-[#1D3B6E]' : 'text-[#A8A29E]'
+                          } ${langMeta.dir === 'rtl' ? 'rotate-180' : ''}`}
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+        </nav>
+
+        {/* Footer: Quick Page View Switcher */}
+        <div
+          className="px-4 py-3.5 border-t shrink-0 pb-safe"
+          style={{
+            borderColor: 'var(--theme-border, #E2DBD0)',
+            backgroundColor: 'var(--theme-surface, #EFEAE0)',
+          }}
+        >
+          <p className="text-[11px] font-medium text-[#57534E] mb-2">{copy.layoutModeTitle}</p>
+          <div
+            className="grid grid-cols-2 gap-1 p-1 bg-white/80 rounded-lg border"
+            style={{ borderColor: 'var(--theme-border, #E2DBD0)' }}
+            role="group"
+            aria-label={copy.layoutModeTitle}
+          >
+            <button
+              type="button"
+              onClick={() => onChangeLayoutMode('focused')}
+              aria-pressed={layoutMode === 'focused'}
+              className={`inline-flex items-center justify-center gap-1.5 min-h-[38px] px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                layoutMode === 'focused'
+                  ? 'text-[#F9F6F0]'
+                  : 'text-[#57534E] hover:text-[#1C1917]'
+              }`}
+              style={
+                layoutMode === 'focused'
+                  ? { backgroundColor: 'var(--theme-accent, #1D3B6E)' }
+                  : undefined
+              }
+            >
+              <Layers className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">{copy.layoutFocused}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onChangeLayoutMode('scroll')}
+              aria-pressed={layoutMode === 'scroll'}
+              className={`inline-flex items-center justify-center gap-1.5 min-h-[38px] px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                layoutMode === 'scroll'
+                  ? 'text-[#F9F6F0]'
+                  : 'text-[#57534E] hover:text-[#1C1917]'
+              }`}
+              style={
+                layoutMode === 'scroll'
+                  ? { backgroundColor: 'var(--theme-accent, #1D3B6E)' }
+                  : undefined
+              }
+            >
+              <ScrollText className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">{copy.layoutScroll}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

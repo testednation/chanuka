@@ -1,6 +1,98 @@
 export type NusachId = 'chabad' | 'ashkenaz' | 'sephardi' | 'yemenite';
 
-export type HebrewFontId = 'frank' | 'david' | 'bellefair' | 'rashi' | 'heebo';
+export type SiteFontId = 'editorial' | 'classic' | 'archival' | 'modern' | 'ceremonial';
+
+export type FontScaleId = 'standard' | 'comfortable' | 'large';
+
+export interface SiteFontOption {
+  id: SiteFontId;
+  label: string;
+  pairingLabel: string;
+  styleNote: string;
+  className: string;
+  displayFamily: string;
+  bodyFamily: string;
+  googleSpec: string;
+}
+
+export const SITE_FONTS: Record<SiteFontId, SiteFontOption> = {
+  editorial: {
+    id: 'editorial',
+    label: 'Warm Editorial',
+    pairingLabel: 'Fraunces + Plus Jakarta Sans',
+    styleNote: 'Default · Expressive serif & clean sans',
+    className: 'site-font-editorial',
+    displayFamily: '"Fraunces", Georgia, serif',
+    bodyFamily: '"Plus Jakarta Sans", system-ui, -apple-system, sans-serif',
+    googleSpec:
+      'family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400',
+  },
+  classic: {
+    id: 'classic',
+    label: 'Heritage Book',
+    pairingLabel: 'Playfair Display + Lora',
+    styleNote: 'Refined all-serif book typography',
+    className: 'site-font-classic',
+    displayFamily: '"Playfair Display", Georgia, serif',
+    bodyFamily: '"Lora", Georgia, serif',
+    googleSpec:
+      'family=Playfair+Display:wght@500;600;700&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400',
+  },
+  archival: {
+    id: 'archival',
+    label: 'Archival Print',
+    pairingLabel: 'Cormorant Garamond + Source Serif 4',
+    styleNote: 'Museum monograph & graceful reading',
+    className: 'site-font-archival',
+    displayFamily: '"Cormorant Garamond", Georgia, serif',
+    bodyFamily: '"Source Serif 4", Georgia, serif',
+    googleSpec:
+      'family=Cormorant+Garamond:wght@500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400',
+  },
+  modern: {
+    id: 'modern',
+    label: 'Crisp Modern',
+    pairingLabel: 'Bricolage Grotesque + DM Sans',
+    styleNote: 'Friendly geometric contemporary clarity',
+    className: 'site-font-modern',
+    displayFamily: '"Bricolage Grotesque", system-ui, sans-serif',
+    bodyFamily: '"DM Sans", system-ui, sans-serif',
+    googleSpec:
+      'family=Bricolage+Grotesque:wght@500;600;700&family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400',
+  },
+  ceremonial: {
+    id: 'ceremonial',
+    label: 'Ceremonial Classic',
+    pairingLabel: 'Cinzel + Manrope',
+    styleNote: 'Inscribed display titles & crisp body',
+    className: 'site-font-ceremonial',
+    displayFamily: '"Cinzel", Georgia, serif',
+    bodyFamily: '"Manrope", system-ui, sans-serif',
+    googleSpec:
+      'family=Cinzel:wght@500;600;700&family=Manrope:wght@400;500;600;700',
+  },
+};
+
+export const SITE_FONT_ORDER: SiteFontId[] = [
+  'editorial',
+  'classic',
+  'archival',
+  'modern',
+  'ceremonial',
+];
+
+export const FONT_SCALES: Record<
+  FontScaleId,
+  { id: FontScaleId; label: string; percent: number }
+> = {
+  standard: { id: 'standard', label: 'Standard', percent: 100 },
+  comfortable: { id: 'comfortable', label: 'Comfortable', percent: 106 },
+  large: { id: 'large', label: 'Large', percent: 112 },
+};
+
+export const FONT_SCALE_ORDER: FontScaleId[] = ['standard', 'comfortable', 'large'];
+
+export type HebrewFontId = 'frank' | 'david' | 'bellefair' | 'rashi' | 'suez' | 'heebo';
 
 export interface HebrewFontOption {
   id: HebrewFontId;
@@ -49,6 +141,15 @@ export const HEBREW_FONTS: Record<HebrewFontId, HebrewFontOption> = {
     cssFamily: '"Noto Rashi Hebrew", Georgia, serif',
     googleSpec: 'Noto+Rashi+Hebrew:wght@400;500;700',
   },
+  suez: {
+    id: 'suez',
+    label: 'Suez One',
+    styleNote: 'Bold Festive Display',
+    className: 'heb-font-suez',
+    canvasFamily: '"Suez One", Georgia, serif',
+    cssFamily: '"Suez One", Georgia, serif',
+    googleSpec: 'Suez+One',
+  },
   heebo: {
     id: 'heebo',
     label: 'Heebo',
@@ -60,7 +161,14 @@ export const HEBREW_FONTS: Record<HebrewFontId, HebrewFontOption> = {
   },
 };
 
-export const HEBREW_FONT_ORDER: HebrewFontId[] = ['frank', 'david', 'bellefair', 'rashi', 'heebo'];
+export const HEBREW_FONT_ORDER: HebrewFontId[] = [
+  'frank',
+  'david',
+  'bellefair',
+  'rashi',
+  'suez',
+  'heebo',
+];
 
 export interface Blessing {
   id: string;

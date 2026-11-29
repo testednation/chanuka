@@ -10,6 +10,7 @@ import {
   Palette,
   Mail,
   Download,
+  Type,
 } from 'lucide-react';
 import {
   CHABAD_TRACKS,
@@ -19,13 +20,56 @@ import {
   TempoMood,
   getTrackDurationSeconds,
 } from './audio/chabadMusicEngine';
-import { SITE_IMAGES } from './data/chanukahData';
+import {
+  FONT_SCALES,
+  FontScaleId,
+  HEBREW_FONTS,
+  HebrewFontId,
+  SITE_FONTS,
+  SITE_IMAGES,
+  SiteFontId,
+} from './data/chanukahData';
 import { SafeImage } from './components/SafeImage';
 import { InteractiveMenorah } from './components/InteractiveMenorah';
 import { ChabadMusicPlayer } from './components/ChabadMusicPlayer';
 import { DailyInspiration } from './components/DailyInspiration';
 import { ColoringStudio } from './components/ColoringStudio';
 import { ContactFeedback } from './components/ContactFeedback';
+import { SiteFontStudio } from './components/SiteFontStudio';
+
+const STORAGE_SITE_FONT = 'ohr-chanukah-site-font';
+const STORAGE_HEBREW_FONT = 'ohr-chanukah-hebrew-font';
+const STORAGE_FONT_SCALE = 'ohr-chanukah-font-scale';
+
+function readStoredSiteFont(): SiteFontId {
+  try {
+    const val = localStorage.getItem(STORAGE_SITE_FONT) as SiteFontId | null;
+    if (val && val in SITE_FONTS) return val;
+  } catch {
+    // Ignore storage access restrictions
+  }
+  return 'editorial';
+}
+
+function readStoredHebrewFont(): HebrewFontId {
+  try {
+    const val = localStorage.getItem(STORAGE_HEBREW_FONT) as HebrewFontId | null;
+    if (val && val in HEBREW_FONTS) return val;
+  } catch {
+    // Ignore storage access restrictions
+  }
+  return 'frank';
+}
+
+function readStoredFontScale(): FontScaleId {
+  try {
+    const val = localStorage.getItem(STORAGE_FONT_SCALE) as FontScaleId | null;
+    if (val && val in FONT_SCALES) return val;
+  } catch {
+    // Ignore storage access restrictions
+  }
+  return 'standard';
+}
 
 export default function App() {
   const engineRef = useRef<ChabadAudioEngine | null>(null);
@@ -45,8 +89,48 @@ export default function App() {
   const [volume, setVolume] = useState<number>(0.72);
   const [activeSection, setActiveSection] = useState<string>('candle-guide');
 
+  // Global site typography, Hebrew script & reading size with live hover preview
+  const [siteFont, setSiteFont] = useState<SiteFontId>(() => readStoredSiteFont());
+  const [previewSiteFont, setPreviewSiteFont] = useState<SiteFontId | null>(null);
+  const [hebrewFont, setHebrewFont] = useState<HebrewFontId>(() => readStoredHebrewFont());
+  const [previewHebrewFont, setPreviewHebrewFont] = useState<HebrewFontId | null>(null);
+  const [fontScale, setFontScale] = useState<FontScaleId>(() => readStoredFontScale());
+  const [previewFontScale, setPreviewFontScale] = useState<FontScaleId | null>(null);
+  const [fontStudioOpen, setFontStudioOpen] = useState<boolean>(false);
+
   const currentTrackRef = useRef<ChabadTrack>(currentTrack);
   currentTrackRef.current = currentTrack;
+
+  const effectiveSiteFont = SITE_FONTS[previewSiteFont ?? siteFont];
+  const effectiveHebrewFont = HEBREW_FONTS[previewHebrewFont ?? hebrewFont];
+  const effectiveFontScale = FONT_SCALES[previewFontScale ?? fontScale];
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.style.setProperty('--font-serif', effectiveSiteFont.displayFamily);
+    root.style.setProperty('--font-sans', effectiveSiteFont.bodyFamily);
+    root.style.setProperty('--active-hebrew-font', effectiveHebrewFont.cssFamily);
+    root.style.fontSize = `${effectiveFontScale.percent}%`;
+  }, [effectiveSiteFont, effectiveHebrewFont, effectiveFontScale]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_SITE_FONT, siteFont);
+      localStorage.setItem(STORAGE_HEBREW_FONT, hebrewFont);
+      localStorage.setItem(STORAGE_FONT_SCALE, fontScale);
+    } catch {
+      // Ignore storage access restrictions
+    }
+  }, [siteFont, hebrewFont, fontScale]);
+
+  const handleResetFonts = useCallback(() => {
+    setSiteFont('editorial');
+    setHebrewFont('frank');
+    setFontScale('standard');
+    setPreviewSiteFont(null);
+    setPreviewHebrewFont(null);
+    setPreviewFontScale(null);
+  }, []);
 
   useEffect(() => {
     const sectionIds = [
@@ -293,6 +377,23 @@ export default function App() {
                     Listen to Chanukah Music
                   </button>
                 </div>
+
+                {/* Quiet Editorial Site & Hebrew Typography Trigger */}
+                <div className="mt-5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#57534E]">
+                  <span>
+                    Fonts: <strong className="font-medium text-[#1C1917]">{SITE_FONTS[siteFont].label}</strong> ·{' '}
+                    <strong className="font-medium text-[#1C1917]">{HEBREW_FONTS[hebrewFont].label}</strong>
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <button
+                    type="button"
+                    onClick={() => setFontStudioOpen(true)}
+                    className="inline-flex items-center gap-1.5 font-medium text-[#1D3B6E] hover:underline py-1 cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D3B6E] rounded-xs"
+                  >
+                    <Type className="w-3.5 h-3.5" />
+                    Change &amp; Live Preview Fonts
+                  </button>
+                </div>
               </div>
 
               {/* Right Focal Hero Media Column */}
@@ -363,6 +464,15 @@ export default function App() {
         <InteractiveMenorah
           onPlayTrack={handlePlayTrackById}
           onPlayChime={handlePlayChime}
+          siteFont={siteFont}
+          previewSiteFont={previewSiteFont}
+          onChangeSiteFont={setSiteFont}
+          onPreviewSiteFont={setPreviewSiteFont}
+          hebrewFont={hebrewFont}
+          previewHebrewFont={previewHebrewFont}
+          onChangeHebrewFont={setHebrewFont}
+          onPreviewHebrewFont={setPreviewHebrewFont}
+          onOpenFontStudio={() => setFontStudioOpen(true)}
         />
 
         {/* Section 2: Chabad Music Player */}
@@ -431,6 +541,14 @@ export default function App() {
             <a href="#contact" className="hover:text-[#1C1917] transition-colors py-1">
               Contact
             </a>
+            <button
+              type="button"
+              onClick={() => setFontStudioOpen(true)}
+              className="inline-flex items-center gap-1.5 text-[#57534E] hover:text-[#1C1917] transition-colors py-1 whitespace-nowrap cursor-pointer"
+            >
+              <Type className="w-3.5 h-3.5" />
+              Site Fonts
+            </button>
             <a
               href="/ohr-chanukah-app.zip"
               download="ohr-chanukah-app.zip"
@@ -442,6 +560,36 @@ export default function App() {
           </div>
         </div>
       </footer>
+
+      {/* Desktop Quick Floating Site & Hebrew Font Live Preview Launcher */}
+      <button
+        type="button"
+        onClick={() => setFontStudioOpen(true)}
+        aria-label="Open Site and Hebrew Font Live Preview Studio"
+        className="no-print hidden md:inline-flex fixed bottom-4 left-4 z-40 items-center gap-2 px-3.5 py-2 rounded-xl bg-[#F9F6F0]/95 backdrop-blur-sm border border-[#D6CEBE] shadow-md text-xs font-medium text-[#1C1917] hover:border-[#1D3B6E] hover:bg-white transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D3B6E]"
+      >
+        <span className="font-serif text-sm font-semibold text-[#1D3B6E]">Aa</span>
+        <span>Fonts</span>
+      </button>
+
+      {/* Site & Hebrew Typography Live Preview Drawer */}
+      <SiteFontStudio
+        isOpen={fontStudioOpen}
+        onClose={() => setFontStudioOpen(false)}
+        siteFont={siteFont}
+        previewSiteFont={previewSiteFont}
+        onChangeSiteFont={setSiteFont}
+        onPreviewSiteFont={setPreviewSiteFont}
+        hebrewFont={hebrewFont}
+        previewHebrewFont={previewHebrewFont}
+        onChangeHebrewFont={setHebrewFont}
+        onPreviewHebrewFont={setPreviewHebrewFont}
+        fontScale={fontScale}
+        previewFontScale={previewFontScale}
+        onChangeFontScale={setFontScale}
+        onPreviewFontScale={setPreviewFontScale}
+        onResetDefaults={handleResetFonts}
+      />
 
       {/* Slim Floating Audio Mini-Bar (Only visible when music is actively playing) */}
       {isPlaying && (

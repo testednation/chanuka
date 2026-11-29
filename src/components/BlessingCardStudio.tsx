@@ -18,6 +18,10 @@ import {
   NusachConfig,
   NusachId,
   PSALM_30,
+  SITE_FONTS,
+  SITE_FONT_ORDER,
+  SiteFontId,
+  SiteFontOption,
 } from '../data/chanukahData';
 
 type CardThemeId = 'archival' | 'midnight' | 'inksaver';
@@ -101,8 +105,14 @@ const CARD_THEMES: Record<CardThemeId, CardThemePalette> = {
 export interface BlessingCardStudioProps {
   nusach: NusachId;
   onChangeNusach: (nusach: NusachId) => void;
+  siteFont: SiteFontId;
+  previewSiteFont: SiteFontId | null;
+  onChangeSiteFont: (font: SiteFontId) => void;
+  onPreviewSiteFont: (font: SiteFontId | null) => void;
   hebrewFont: HebrewFontId;
+  previewHebrewFont: HebrewFontId | null;
   onChangeHebrewFont: (font: HebrewFontId) => void;
+  onPreviewHebrewFont: (font: HebrewFontId | null) => void;
 }
 
 type CardSectionKey =
@@ -126,6 +136,7 @@ interface CardFaceSpec {
 
 interface CardBuildOptions {
   nusachConfig: NusachConfig;
+  siteFont: SiteFontOption;
   hebrewFont: HebrewFontOption;
   theme: CardThemePalette;
   langMode: CardLangMode;
@@ -247,6 +258,8 @@ async function renderCardFaceToPngBlob(
       await Promise.all([
         document.fonts.load(`600 34px ${options.hebrewFont.canvasFamily}`, 'בָּרוּךְ חֲנֻכָּה'),
         document.fonts.load(`700 44px ${options.hebrewFont.canvasFamily}`, 'סֵדֶר הַדְלָקַת'),
+        document.fonts.load(`600 48px ${options.siteFont.displayFamily}`, 'Chanukah Guide'),
+        document.fonts.load(`500 22px ${options.siteFont.bodyFamily}`, 'Blessed are You'),
         document.fonts.ready,
       ]);
     } catch {
@@ -259,7 +272,9 @@ async function renderCardFaceToPngBlob(
   const innerMargin = 80;
   const contentX = 132;
   const contentW = width - contentX * 2;
-  const { theme, nusachConfig, hebrewFont, langMode, maozOption, dedication } = options;
+  const { theme, nusachConfig, siteFont, hebrewFont, langMode, maozOption, dedication } = options;
+  const displayFam = siteFont.displayFamily;
+  const bodyFam = siteFont.bodyFamily;
   const selectedBlessings = getSelectedBlessings(options);
   const selectedMaoz = getSelectedMaozStanzas(maozOption);
 
@@ -401,11 +416,11 @@ async function renderCardFaceToPngBlob(
       ctx.save();
       ctx.direction = 'ltr';
       ctx.textAlign = 'left';
-      ctx.font = '600 19px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.font = `600 19px ${bodyFam}`;
       ctx.fillStyle = theme.accentColor;
       ctx.fillText(numLabel.toUpperCase(), contentX, headingY);
 
-      ctx.font = '600 32px "Fraunces", Georgia, serif';
+      ctx.font = `600 32px ${displayFam}`;
       ctx.fillStyle = theme.titleColor;
       ctx.fillText(title, contentX, headingY + 40);
 
@@ -498,7 +513,7 @@ async function renderCardFaceToPngBlob(
         ctx.save();
         ctx.direction = 'ltr';
         ctx.textAlign = 'center';
-        ctx.font = '600 52px "Fraunces", Georgia, serif';
+        ctx.font = `600 52px ${displayFam}`;
         ctx.fillStyle = theme.titleColor;
         ctx.fillText('Chanukah Candle Lighting Guide', width / 2, y);
         ctx.restore();
@@ -510,7 +525,7 @@ async function renderCardFaceToPngBlob(
         ctx.save();
         ctx.direction = 'ltr';
         ctx.textAlign = 'center';
-        ctx.font = '500 24px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.font = `500 24px ${bodyFam}`;
         ctx.fillStyle = theme.mutedColor;
         ctx.fillText(subtitle, width / 2, y);
 
@@ -529,7 +544,7 @@ async function renderCardFaceToPngBlob(
         ctx.save();
         ctx.direction = 'ltr';
         ctx.textAlign = 'left';
-        ctx.font = '600 28px "Fraunces", Georgia, serif';
+        ctx.font = `600 28px ${displayFam}`;
         ctx.fillStyle = theme.titleColor;
         ctx.fillText(face.sideTitle || 'Chanukah Guide · Side 2', contentX, y + 22);
 
@@ -550,11 +565,12 @@ async function renderCardFaceToPngBlob(
       y += 74;
     }
 
-    const hebrewWeight = hebrewFont.id === 'bellefair' ? '400' : '600';
+    const hebrewWeight =
+      hebrewFont.id === 'bellefair' || hebrewFont.id === 'suez' ? '400' : '600';
     const hebrewBlessingFont = `${hebrewWeight} 35px ${hebrewFont.canvasFamily}`;
     const hebrewPrayerFont = `${hebrewWeight} 32px ${hebrewFont.canvasFamily}`;
-    const translitFont = 'italic 20px "Plus Jakarta Sans", system-ui, sans-serif';
-    const englishFont = '400 22px "Plus Jakarta Sans", system-ui, sans-serif';
+    const translitFont = `italic 20px ${bodyFam}`;
+    const englishFont = `400 22px ${bodyFam}`;
 
     let sectionCounter = 0;
 
@@ -571,11 +587,11 @@ async function renderCardFaceToPngBlob(
         ctx.save();
         ctx.direction = 'ltr';
         ctx.textAlign = 'left';
-        ctx.font = '700 21px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.font = `700 21px ${bodyFam}`;
         ctx.fillStyle = theme.accentColor;
         ctx.fillText(title, contentX, y + 18);
         if (subtitle) {
-          ctx.font = '400 18px "Plus Jakarta Sans", system-ui, sans-serif';
+          ctx.font = `400 18px ${bodyFam}`;
           ctx.fillStyle = theme.mutedColor;
           ctx.fillText(subtitle, contentX, y + 44);
         }
@@ -660,8 +676,8 @@ async function renderCardFaceToPngBlob(
 
         const colGap = 36;
         const colW = (contentW - colGap) / 2;
-        const stepTitleFont = '700 22px "Plus Jakarta Sans", system-ui, sans-serif';
-        const stepBodyFont = '400 20px "Plus Jakarta Sans", system-ui, sans-serif';
+        const stepTitleFont = `700 22px ${bodyFam}`;
+        const stepBodyFont = `400 20px ${bodyFam}`;
 
         for (let row = 0; row < 2; row++) {
           const leftStep = LIGHTING_INSTRUCTIONS_STEPS[row * 2];
@@ -685,7 +701,7 @@ async function renderCardFaceToPngBlob(
               ctx.fillStyle = theme.bg;
               ctx.direction = 'ltr';
               ctx.textAlign = 'center';
-              ctx.font = '700 18px "Plus Jakarta Sans", system-ui, sans-serif';
+              ctx.font = `700 18px ${bodyFam}`;
               ctx.fillText(step.num, x + 15, y + 20);
 
               ctx.textAlign = 'left';
@@ -719,7 +735,7 @@ async function renderCardFaceToPngBlob(
           ctx.stroke();
 
           ctx.direction = 'ltr';
-          ctx.font = '600 20px "Plus Jakarta Sans", system-ui, sans-serif';
+          ctx.font = `600 20px ${bodyFam}`;
           ctx.fillStyle = theme.titleColor;
           ctx.textAlign = 'left';
           ctx.fillText('← Place Candles: Right to Left (Add 1 Leftward Nightly)', contentX + 24, y + 35);
@@ -733,7 +749,7 @@ async function renderCardFaceToPngBlob(
 
       if (sec === 'customs') {
         const noteText = `${nusachConfig.label} Custom: ${nusachConfig.householdRule} ${nusachConfig.lightingTimeNote}`;
-        const noteFont = '500 20px "Plus Jakarta Sans", system-ui, sans-serif';
+        const noteFont = `500 20px ${bodyFam}`;
         const noteLines = wrapLines(ctx, noteText, contentW - 48, noteFont, false);
         const boxHeight = noteLines.length * 29 + 34;
 
@@ -866,21 +882,21 @@ async function renderCardFaceToPngBlob(
       ctx.textAlign = 'center';
 
       if (face.footerNote) {
-        ctx.font = '600 21px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.font = `600 21px ${bodyFam}`;
         ctx.fillStyle = theme.accentColor;
         ctx.fillText(face.footerNote, width / 2, footerY + 12);
-        ctx.font = '500 18px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.font = `500 18px ${bodyFam}`;
         ctx.fillStyle = theme.mutedColor;
         ctx.fillText(`Ohr Chanukah · ${nusachConfig.label} · Side 1 (Front)`, width / 2, footerY + 44);
       } else if (face.showDedicationFooter) {
-        ctx.font = '600 22px "Fraunces", Georgia, serif';
+        ctx.font = `600 22px ${displayFam}`;
         ctx.fillStyle = theme.titleColor;
         const footerMain = dedication.trim()
           ? dedication.trim()
           : 'Chanukah Sameach  ·  A Little Light Dispels Much Darkness';
         ctx.fillText(footerMain, width / 2, footerY + 12);
 
-        ctx.font = '500 18px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.font = `500 18px ${bodyFam}`;
         ctx.fillStyle = theme.mutedColor;
         ctx.fillText(
           `Ohr Chanukah · ${nusachConfig.label}${face.sideId === 'back' ? ' · Side 2 (Back)' : ''}`,
@@ -919,7 +935,7 @@ function escapeHtml(str: string): string {
 }
 
 function buildStandaloneHtmlCard(faces: CardFaceSpec[], options: CardBuildOptions): string {
-  const { theme, nusachConfig, hebrewFont, langMode, maozOption, dedication } = options;
+  const { theme, nusachConfig, siteFont, hebrewFont, langMode, maozOption, dedication } = options;
   const selectedBlessings = getSelectedBlessings(options);
   const selectedMaoz = getSelectedMaozStanzas(maozOption);
 
@@ -1109,14 +1125,14 @@ function buildStandaloneHtmlCard(faces: CardFaceSpec[], options: CardBuildOption
   <title>Chanukah Blessing Card — ${escapeHtml(nusachConfig.label)}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=${hebrewFont.googleSpec}&family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Plus+Jakarta+Sans:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=${hebrewFont.googleSpec}&${siteFont.googleSpec}&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; }
     body {
       margin: 0;
       padding: 24px;
       background: #ece7dc;
-      font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+      font-family: ${siteFont.bodyFamily};
       color: ${theme.inkColor};
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
@@ -1134,13 +1150,13 @@ function buildStandaloneHtmlCard(faces: CardFaceSpec[], options: CardBuildOption
     .inner { border: 1px solid ${theme.borderInner}; padding: 28px 34px; }
     header { text-align: center; padding-bottom: 16px; border-bottom: 1px solid ${theme.borderInner}; margin-bottom: 20px; }
     header.compact-head { display: flex; justify-content: space-between; align-items: baseline; text-align: left; }
-    header.compact-head h2 { font-family: "Fraunces", Georgia, serif; font-size: 20px; margin: 0; color: ${theme.titleColor}; }
+    header.compact-head h2 { font-family: ${siteFont.displayFamily}; font-size: 20px; margin: 0; color: ${theme.titleColor}; }
     .heb-title { font-family: ${hebrewFont.cssFamily}; font-size: 28px; font-weight: 700; color: ${theme.accentColor}; direction: rtl; margin: 0 0 6px; }
-    h1 { font-family: "Fraunces", Georgia, serif; font-size: 28px; margin: 0 0 6px; color: ${theme.titleColor}; }
+    h1 { font-family: ${siteFont.displayFamily}; font-size: 28px; margin: 0 0 6px; color: ${theme.titleColor}; }
     .subtitle { font-size: 13px; color: ${theme.mutedColor}; margin: 0; }
     .section { margin-bottom: 20px; }
     .sec-head { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid ${theme.divider}; padding-bottom: 6px; margin-bottom: 12px; }
-    .sec-head h2 { font-family: "Fraunces", Georgia, serif; font-size: 17px; margin: 0; color: ${theme.titleColor}; }
+    .sec-head h2 { font-family: ${siteFont.displayFamily}; font-size: 17px; margin: 0; color: ${theme.titleColor}; }
     .heb-label { font-family: ${hebrewFont.cssFamily}; font-size: 18px; color: ${theme.accentColor}; direction: rtl; }
     .steps-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 18px; }
     .step { display: flex; gap: 10px; align-items: flex-start; font-size: 12px; line-height: 1.5; }
@@ -1157,7 +1173,7 @@ function buildStandaloneHtmlCard(faces: CardFaceSpec[], options: CardBuildOption
     .translit { font-size: 11.5px; font-style: italic; color: ${theme.mutedColor}; line-height: 1.55; margin: 0 0 6px; }
     .english { font-size: 12.5px; line-height: 1.6; margin: 0; color: ${theme.inkColor}; }
     footer { text-align: center; border-top: 1px solid ${theme.borderInner}; padding-top: 14px; margin-top: 14px; }
-    footer .ded { font-family: "Fraunces", Georgia, serif; font-size: 14px; color: ${theme.titleColor}; margin: 0 0 4px; }
+    footer .ded { font-family: ${siteFont.displayFamily}; font-size: 14px; color: ${theme.titleColor}; margin: 0 0 4px; }
     footer .meta { font-size: 11px; color: ${theme.mutedColor}; margin: 0; }
     @media print {
       body { padding: 0; background: #fff; }
@@ -1255,17 +1271,18 @@ function CardFacePreview({
   face: CardFaceSpec;
   options: CardBuildOptions;
 }) {
-  const { theme, nusachConfig, hebrewFont, langMode, maozOption, dedication } = options;
+  const { theme, nusachConfig, siteFont, hebrewFont, langMode, maozOption, dedication } = options;
   const selectedBlessings = getSelectedBlessings(options);
   const selectedMaoz = getSelectedMaozStanzas(maozOption);
 
   return (
     <div
-      className={`w-full rounded-xl p-2 sm:p-3.5 shadow-sm transition-colors ${hebrewFont.className}`}
+      className={`w-full rounded-xl p-2 sm:p-3.5 shadow-sm transition-colors ${siteFont.className} ${hebrewFont.className}`}
       style={{
         backgroundColor: theme.bg,
         border: `2.5px solid ${theme.borderOuter}`,
         color: theme.inkColor,
+        fontFamily: siteFont.bodyFamily,
       }}
     >
       <div
@@ -1677,8 +1694,14 @@ function CardFacePreview({
 export function BlessingCardStudio({
   nusach,
   onChangeNusach,
+  siteFont,
+  previewSiteFont,
+  onChangeSiteFont,
+  onPreviewSiteFont,
   hebrewFont,
+  previewHebrewFont,
   onChangeHebrewFont,
+  onPreviewHebrewFont,
 }: BlessingCardStudioProps) {
   const [layoutMode, setLayoutMode] = useState<CardLayoutMode>('double');
   const [arrangement, setArrangement] = useState<DoubleSidedArrangement>('classic');
@@ -1704,7 +1727,9 @@ export function BlessingCardStudio({
   const [mobilePanel, setMobilePanel] = useState<'customize' | 'preview'>('customize');
 
   const nusachConfig = NUSACH_CONFIGS[nusach];
-  const activeHebrewFont = HEBREW_FONTS[hebrewFont];
+  const effectiveSiteFont = SITE_FONTS[previewSiteFont ?? siteFont];
+  const effectiveHebrewFont = HEBREW_FONTS[previewHebrewFont ?? hebrewFont];
+  const isLivePreviewingFont = previewSiteFont !== null || previewHebrewFont !== null;
   const includePsalm30 =
     psalm30Override !== null ? psalm30Override : Boolean(nusachConfig.showPsalm30);
   const hasAnyBlessings = includeCoreBlessings || includeShehecheyanu;
@@ -1712,7 +1737,8 @@ export function BlessingCardStudio({
 
   const cardBuildOptions: CardBuildOptions = {
     nusachConfig,
-    hebrewFont: activeHebrewFont,
+    siteFont: effectiveSiteFont,
+    hebrewFont: effectiveHebrewFont,
     theme: CARD_THEMES[themeId],
     langMode,
     includeCoreBlessings,
@@ -2042,43 +2068,159 @@ export function BlessingCardStudio({
               </div>
             </div>
 
-            {/* 3. Hebrew Font Picker (Applies to Card AND Siddur Text) */}
-            <div className="pt-2 border-t border-[#EFEAE0]">
-              <div className="flex items-baseline justify-between mb-2">
-                <p className="text-xs font-medium text-[#57534E]">Hebrew Font</p>
-                <span className="text-[11px] text-[#78716C]">Updates text &amp; card</span>
+            {/* 3. Live Font Preview Specimen + Site & Hebrew Font Pickers */}
+            <div className="pt-2 border-t border-[#EFEAE0] space-y-3">
+              <div className="flex items-baseline justify-between gap-2">
+                <p className="text-xs font-medium text-[#57534E]">
+                  Fonts (Site &amp; Card)
+                </p>
+                <span className="text-[11px] text-[#B86F14] font-medium">
+                  {isLivePreviewingFont ? 'Live previewing' : 'Hover to preview'}
+                </span>
               </div>
-              <div className="space-y-1.5">
-                {HEBREW_FONT_ORDER.map((fid) => {
-                  const fontOpt = HEBREW_FONTS[fid];
-                  const active = hebrewFont === fid;
-                  return (
-                    <button
-                      key={`card-font-${fid}`}
-                      type="button"
-                      onClick={() => onChangeHebrewFont(fid)}
-                      className={`w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg border text-left transition-colors cursor-pointer ${
-                        active
-                          ? 'border-[#1D3B6E] bg-[#F9F6F0]'
-                          : 'border-[#E2DBD0] hover:bg-[#F9F6F0]/60'
-                      }`}
-                    >
-                      <div>
-                        <span className="block text-xs font-semibold text-[#1C1917]">
-                          {fontOpt.label}
-                        </span>
-                        <span className="block text-[11px] text-[#57534E]">
-                          {fontOpt.styleNote}
-                        </span>
-                      </div>
-                      <span
-                        className={`font-hebrew text-lg text-[#1D3B6E] ${fontOpt.className}`}
+
+              {/* Instant Live Font Specimen (visible on both mobile & desktop) */}
+              <div
+                className={`rounded-xl p-3 border transition-colors ${
+                  isLivePreviewingFont
+                    ? 'border-[#B86F14] bg-[#FBF8F1]'
+                    : 'border-[#E2DBD0] bg-[#F9F6F0]'
+                } ${effectiveSiteFont.className} ${effectiveHebrewFont.className}`}
+              >
+                <div className="flex items-center justify-between text-[10px] text-[#57534E] pb-1.5 mb-2 border-b border-[#E2DBD0]/80">
+                  <span>{effectiveSiteFont.label}</span>
+                  <span>{effectiveHebrewFont.label}</span>
+                </div>
+                <p
+                  className="font-serif text-sm font-semibold text-[#1D3B6E] leading-snug"
+                  style={{ fontFamily: effectiveSiteFont.displayFamily }}
+                >
+                  Chanukah Candle Lighting Guide
+                </p>
+                <p
+                  className="font-hebrew text-base leading-[1.85] text-[#1C1917] text-right mt-1"
+                  style={{ fontFamily: effectiveHebrewFont.cssFamily }}
+                >
+                  בָּרוּךְ אַתָּה יְיָ... לְהַדְלִיק נֵר חֲנֻכָּה
+                </p>
+                <p
+                  className="text-[11px] text-[#44403C] leading-snug mt-1"
+                  style={{ fontFamily: effectiveSiteFont.bodyFamily }}
+                >
+                  Blessed are You, L-rd our G-d, King of the universe...
+                </p>
+              </div>
+
+              {/* English Site & Card Font Selector */}
+              <div>
+                <span className="block text-[11px] font-medium text-[#57534E] mb-1.5">
+                  English Typography (Updates site &amp; card)
+                </span>
+                <div
+                  className="space-y-1.5"
+                  onMouseLeave={() => onPreviewSiteFont(null)}
+                >
+                  {SITE_FONT_ORDER.map((sid) => {
+                    const sOpt = SITE_FONTS[sid];
+                    const active = siteFont === sid;
+                    const hovered = previewSiteFont === sid;
+                    return (
+                      <button
+                        key={`card-site-font-${sid}`}
+                        type="button"
+                        onClick={() => {
+                          onChangeSiteFont(sid);
+                          onPreviewSiteFont(null);
+                        }}
+                        onMouseEnter={() => onPreviewSiteFont(sid)}
+                        onFocus={() => onPreviewSiteFont(sid)}
+                        onBlur={() => onPreviewSiteFont(null)}
+                        aria-pressed={active}
+                        className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg border text-left transition-colors cursor-pointer touch-manipulation ${
+                          active
+                            ? 'border-[#1D3B6E] bg-[#F9F6F0]'
+                            : hovered
+                            ? 'border-[#B86F14] bg-[#F9F6F0]/80'
+                            : 'border-[#E2DBD0] hover:bg-[#F9F6F0]/60'
+                        }`}
                       >
-                        חֲנֻכָּה
-                      </span>
-                    </button>
-                  );
-                })}
+                        <div className="min-w-0">
+                          <span
+                            className="block text-xs font-semibold text-[#1C1917] truncate"
+                            style={{ fontFamily: sOpt.displayFamily }}
+                          >
+                            {sOpt.label}
+                          </span>
+                          <span
+                            className="block text-[10px] text-[#57534E] truncate"
+                            style={{ fontFamily: sOpt.bodyFamily }}
+                          >
+                            {sOpt.pairingLabel}
+                          </span>
+                        </div>
+                        <span
+                          className="text-sm font-semibold text-[#1D3B6E] shrink-0"
+                          style={{ fontFamily: sOpt.displayFamily }}
+                        >
+                          Aa
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Hebrew Script Selector */}
+              <div>
+                <span className="block text-[11px] font-medium text-[#57534E] mb-1.5">
+                  Hebrew Script (Updates siddur &amp; card)
+                </span>
+                <div
+                  className="space-y-1.5"
+                  onMouseLeave={() => onPreviewHebrewFont(null)}
+                >
+                  {HEBREW_FONT_ORDER.map((fid) => {
+                    const fontOpt = HEBREW_FONTS[fid];
+                    const active = hebrewFont === fid;
+                    const hovered = previewHebrewFont === fid;
+                    return (
+                      <button
+                        key={`card-font-${fid}`}
+                        type="button"
+                        onClick={() => {
+                          onChangeHebrewFont(fid);
+                          onPreviewHebrewFont(null);
+                        }}
+                        onMouseEnter={() => onPreviewHebrewFont(fid)}
+                        onFocus={() => onPreviewHebrewFont(fid)}
+                        onBlur={() => onPreviewHebrewFont(null)}
+                        aria-pressed={active}
+                        className={`w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg border text-left transition-colors cursor-pointer touch-manipulation ${
+                          active
+                            ? 'border-[#1D3B6E] bg-[#F9F6F0]'
+                            : hovered
+                            ? 'border-[#B86F14] bg-[#F9F6F0]/80'
+                            : 'border-[#E2DBD0] hover:bg-[#F9F6F0]/60'
+                        }`}
+                      >
+                        <div>
+                          <span className="block text-xs font-semibold text-[#1C1917]">
+                            {fontOpt.label}
+                          </span>
+                          <span className="block text-[11px] text-[#57534E]">
+                            {fontOpt.styleNote}
+                          </span>
+                        </div>
+                        <span
+                          className={`font-hebrew text-lg text-[#1D3B6E] ${fontOpt.className}`}
+                          style={{ fontFamily: fontOpt.cssFamily }}
+                        >
+                          חֲנֻכָּה
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
 
@@ -2395,7 +2537,9 @@ export function BlessingCardStudio({
               <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[#57534E]">
                 <div>
                   <span className="font-medium text-[#1C1917]">
-                    Live Preview · {nusachConfig.label} · {activeHebrewFont.label}
+                    {isLivePreviewingFont ? 'Live Font Preview' : 'Live Preview'} ·{' '}
+                    {nusachConfig.label} · {effectiveSiteFont.label} ·{' '}
+                    {effectiveHebrewFont.label}
                   </span>
                   <span className="block sm:inline sm:ml-2 text-[11px]">
                     {layoutMode === 'double'

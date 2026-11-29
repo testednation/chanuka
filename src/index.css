@@ -69,12 +69,41 @@
     --active-hebrew-font: "Noto Rashi Hebrew", Georgia, serif;
   }
 
+  .heb-font-suez {
+    --active-hebrew-font: "Suez One", Georgia, serif;
+  }
+
   .heb-font-heebo {
     --active-hebrew-font: "Heebo", system-ui, sans-serif;
   }
+
+  .site-font-editorial {
+    --font-serif: "Fraunces", Georgia, serif;
+    --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  }
+
+  .site-font-classic {
+    --font-serif: "Playfair Display", Georgia, serif;
+    --font-sans: "Lora", Georgia, serif;
+  }
+
+  .site-font-archival {
+    --font-serif: "Cormorant Garamond", Georgia, serif;
+    --font-sans: "Source Serif 4", Georgia, serif;
+  }
+
+  .site-font-modern {
+    --font-serif: "Bricolage Grotesque", system-ui, sans-serif;
+    --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  }
+
+  .site-font-ceremonial {
+    --font-serif: "Cinzel", Georgia, serif;
+    --font-sans: "Manrope", system-ui, -apple-system, sans-serif;
+  }
 }
 
-/* Gentle, organic candle flame flicker */
+/* Gentle, organic candle flame flicker & magical light-up ignition */
 @keyframes flame-sway {
   0%, 100% {
     transform: scaleY(1) scaleX(1) rotate(-1deg);
@@ -93,11 +122,116 @@
 @keyframes halo-breathe {
   0%, 100% {
     transform: scale(1);
-    opacity: 0.42;
+    opacity: 0.44;
   }
   50% {
     transform: scale(1.1);
-    opacity: 0.58;
+    opacity: 0.6;
+  }
+}
+
+@keyframes flame-ignite {
+  0% {
+    transform: scaleX(0.2) scaleY(0.08);
+    opacity: 0;
+  }
+  38% {
+    transform: scaleX(1.12) scaleY(1.24);
+    opacity: 1;
+  }
+  68% {
+    transform: scaleX(0.96) scaleY(0.97);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(1) scaleY(1);
+    opacity: 1;
+  }
+}
+
+@keyframes halo-ignite {
+  0% {
+    transform: scale(0.22);
+    opacity: 0;
+  }
+  42% {
+    transform: scale(1.32);
+    opacity: 0.92;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes spark-ring {
+  0% {
+    transform: scale(0.28);
+    opacity: 0;
+  }
+  18% {
+    transform: scale(0.65);
+    opacity: 0.78;
+  }
+  100% {
+    transform: scale(2.15);
+    opacity: 0;
+  }
+}
+
+@keyframes ember-rise-left {
+  0% {
+    transform: translate(0px, 0px) scale(0.4);
+    opacity: 0;
+  }
+  20% {
+    transform: translate(-3px, -4px) scale(1);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate(-9px, -20px) scale(0.2);
+    opacity: 0;
+  }
+}
+
+@keyframes ember-rise-center {
+  0% {
+    transform: translate(0px, 0px) scale(0.4);
+    opacity: 0;
+  }
+  22% {
+    transform: translate(1px, -6px) scale(1.1);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate(2px, -24px) scale(0.2);
+    opacity: 0;
+  }
+}
+
+@keyframes ember-rise-right {
+  0% {
+    transform: translate(0px, 0px) scale(0.4);
+    opacity: 0;
+  }
+  20% {
+    transform: translate(3px, -4px) scale(1);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(9px, -18px) scale(0.2);
+    opacity: 0;
+  }
+}
+
+@keyframes target-ring-pulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.68;
+  }
+  50% {
+    transform: scale(1.1);
+    opacity: 1;
   }
 }
 
@@ -113,10 +247,61 @@
   animation: halo-breathe 2.6s ease-in-out infinite;
 }
 
+.animate-flame-ignite {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: flame-ignite 540ms cubic-bezier(0.16, 1, 0.3, 1) var(--ignite-delay, 0ms) both;
+}
+
+.animate-halo-ignite {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: halo-ignite 660ms cubic-bezier(0.16, 1, 0.3, 1) var(--ignite-delay, 0ms) both;
+}
+
+.animate-spark-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: spark-ring 680ms cubic-bezier(0.16, 1, 0.3, 1) var(--ignite-delay, 0ms) both;
+}
+
+.animate-ember-left {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ember-rise-left 760ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--ignite-delay, 0ms) + 40ms) both;
+}
+
+.animate-ember-center {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ember-rise-center 840ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--ignite-delay, 0ms) + 70ms) both;
+}
+
+.animate-ember-right {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ember-rise-right 720ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--ignite-delay, 0ms) + 55ms) both;
+}
+
+.animate-target-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: target-ring-pulse 2.2s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-flame,
-  .animate-halo {
+  .animate-halo,
+  .animate-flame-ignite,
+  .animate-halo-ignite,
+  .animate-target-ring {
     animation: none;
+  }
+  .animate-spark-ring,
+  .animate-ember-left,
+  .animate-ember-center,
+  .animate-ember-right {
+    display: none;
   }
   html {
     scroll-behavior: auto;

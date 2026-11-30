@@ -392,8 +392,17 @@
     page-break-inside: avoid;
   }
 
+  .print-blessing-card .print-card-page-landscape {
+    page: landscape-card;
+  }
+
   .print-blessing-card .print-card-page:last-child {
     break-after: auto;
     page-break-after: auto;
   }
+}
+
+@page landscape-card {
+  size: letter landscape;
+  margin: 0.35in;
 }

@@ -7,6 +7,12 @@ import {
   PSALM_30,
 } from '../data/chanukahData';
 import { SiteLangId } from './translations';
+import {
+  getLocalizedBlessingTransliteration,
+  getLocalizedHaneirotTransliteration,
+  getLocalizedMaozStanzaTransliteration,
+  getLocalizedPsalm30Transliteration,
+} from './liturgyTransliterations';
 
 export interface LocalizedBlessing {
   id: string;
@@ -718,6 +724,12 @@ export function getLocalizedBlessings(nusachId: NusachId, lang: SiteLangId): Loc
   const usesShel = nusachId === 'ashkenaz' || nusachId === 'yemenite';
 
   return cfg.blessings.map((b) => {
+    const transliteration = getLocalizedBlessingTransliteration(
+      nusachId,
+      b.id,
+      lang,
+      b.transliteration
+    );
     if (b.id === 'lehadlik') {
       return {
         id: b.id,
@@ -725,7 +737,7 @@ export function getLocalizedBlessings(nusachId: NusachId, lang: SiteLangId): Loc
         subtitle: tr.lehadlik.subtitle,
         nightRule: tr.lehadlik.nightRule,
         hebrew: b.hebrew,
-        transliteration: b.transliteration,
+        transliteration,
         translation: usesShel ? tr.lehadlik.nerShel : tr.lehadlik.nerChanukah,
       };
     }
@@ -736,7 +748,7 @@ export function getLocalizedBlessings(nusachId: NusachId, lang: SiteLangId): Loc
         subtitle: tr.sheasah.subtitle,
         nightRule: tr.sheasah.nightRule,
         hebrew: b.hebrew,
-        transliteration: b.transliteration,
+        transliteration,
         translation: tr.sheasah.text,
       };
     }
@@ -746,7 +758,7 @@ export function getLocalizedBlessings(nusachId: NusachId, lang: SiteLangId): Loc
       subtitle: tr.shehecheyanu.subtitle,
       nightRule: tr.shehecheyanu.nightRule,
       hebrew: b.hebrew,
-      transliteration: b.transliteration,
+      transliteration,
       translation: tr.shehecheyanu.text,
       onlyNightOne: true,
     };
@@ -823,7 +835,7 @@ export function getLocalizedHaneirot(nusachId: NusachId, lang: SiteLangId): Loca
     title: tr.title,
     subtitle: tr.subtitle,
     hebrew: base.hebrew,
-    transliteration: base.transliteration,
+    transliteration: getLocalizedHaneirotTransliteration(nusachId, lang),
     translation: tr.byNusach[nusachId],
   };
 }
@@ -868,7 +880,7 @@ export function getLocalizedPsalm30(lang: SiteLangId): LocalizedPsalm30 {
     title: tr.title,
     subtitle: tr.subtitle,
     hebrew: PSALM_30.hebrew,
-    transliteration: PSALM_30.transliteration,
+    transliteration: getLocalizedPsalm30Transliteration(lang),
     translation: tr.translation,
   };
 }
@@ -1012,7 +1024,7 @@ export function getLocalizedMaozTzur(lang: SiteLangId): LocalizedMaozTzur {
     stanzas: MAOZ_TZUR.stanzas.map((s, idx) => ({
       label: tr.stanzas[idx]?.label ?? s.label,
       hebrew: s.hebrew,
-      transliteration: s.transliteration,
+      transliteration: getLocalizedMaozStanzaTransliteration(idx, lang),
       translation: tr.stanzas[idx]?.translation ?? s.english,
     })),
   };

@@ -309,8 +309,18 @@ async function renderCardFaceToPngBlob(
       await Promise.all([
         document.fonts.load(`600 34px ${options.hebrewFont.canvasFamily}`, 'בָּרוּךְ חֲנֻכָּה'),
         document.fonts.load(`700 44px ${options.hebrewFont.canvasFamily}`, 'סֵדֶר הַדְלָקַת'),
-        document.fonts.load(`600 48px ${options.siteFont.displayFamily}`, 'Chanukah Guide'),
-        document.fonts.load(`500 22px ${options.siteFont.bodyFamily}`, 'Blessed are You'),
+        document.fonts.load(
+          `600 48px ${options.siteFont.displayFamily}`,
+          'Chanukah Guide Ééáñ Барух'
+        ),
+        document.fonts.load(
+          `500 22px ${options.siteFont.bodyFamily}`,
+          'Blessed are You Ééáñ Барух Ата'
+        ),
+        document.fonts.load(
+          `italic 20px ${options.siteFont.bodyFamily}`,
+          'Ba-roukh Ba-ruj Барух Ата'
+        ),
         document.fonts.ready,
       ]);
     } catch {
@@ -2767,7 +2777,16 @@ export function BlessingCardStudio({
                 >
                   {previewSpecimenBlessing.hebrew}
                 </p>
-                {previewSpecimenBlessing.translation && (
+                {langMode === 'full' && previewSpecimenBlessing.transliteration && (
+                  <p
+                    className="text-[10.5px] italic text-[#57534E] leading-snug mt-1 text-left line-clamp-2"
+                    style={{ fontFamily: effectiveSiteFont.bodyFamily }}
+                    dir="ltr"
+                  >
+                    {previewSpecimenBlessing.transliteration}
+                  </p>
+                )}
+                {langMode !== 'hebrew' && previewSpecimenBlessing.translation && (
                   <p
                     className="text-[11px] text-[#44403C] leading-snug mt-1 line-clamp-2"
                     style={{ fontFamily: effectiveSiteFont.bodyFamily }}

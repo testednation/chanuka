@@ -35,6 +35,7 @@ import {
   getLocalizedPsalm30,
 } from '../i18n/liturgyTranslations';
 import { CountryFlag } from './LanguageSwitcher';
+import { GreetingCardBuilder } from './GreetingCardBuilder';
 
 type CardThemeId = 'archival' | 'midnight' | 'inksaver';
 type CardLangMode = 'full' | 'bilingual' | 'hebrew';
@@ -2243,6 +2244,7 @@ export function BlessingCardStudio({
   const [exportMessage, setExportMessage] = useState<string | null>(null);
   const [copiedText, setCopiedText] = useState<boolean>(false);
   const [mobilePanel, setMobilePanel] = useState<'customize' | 'preview'>('customize');
+  const [studioMode, setStudioMode] = useState<'blessing' | 'greeting'>('blessing');
 
   const cardLang: SiteLangId = cardLangOverride ?? siteLang;
   const orientationLabels = ORIENTATION_LABELS[siteLang] ?? ORIENTATION_LABELS.en;
@@ -2462,7 +2464,7 @@ export function BlessingCardStudio({
         id="blessing-card-studio"
         className="no-print mt-14 pt-12 border-t border-[#E2DBD0]"
       >
-        {/* Header */}
+        {/* Header + Card Type Switcher */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-8">
           <div className="max-w-2xl">
             <p className="text-xs font-medium tracking-widest uppercase text-[#57534E] mb-2">
@@ -2475,7 +2477,45 @@ export function BlessingCardStudio({
               {t.cardStudio.description}
             </p>
           </div>
+
+          <div
+            className="inline-flex items-center p-1 bg-[#EFEAE0] rounded-xl border border-[#E2DBD0] self-start lg:self-auto"
+            role="tablist"
+            aria-label="Card studio mode"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={studioMode === 'blessing'}
+              onClick={() => setStudioMode('blessing')}
+              className={`px-3.5 min-h-[40px] py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+                studioMode === 'blessing'
+                  ? 'bg-[#1D3B6E] text-[#F9F6F0]'
+                  : 'text-[#44403C] hover:text-[#1C1917]'
+              }`}
+            >
+              Printable Blessing Card
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={studioMode === 'greeting'}
+              onClick={() => setStudioMode('greeting')}
+              className={`px-3.5 min-h-[40px] py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+                studioMode === 'greeting'
+                  ? 'bg-[#1D3B6E] text-[#F9F6F0]'
+                  : 'text-[#44403C] hover:text-[#1C1917]'
+              }`}
+            >
+              Send a Light Greeting Card
+            </button>
+          </div>
         </div>
+
+        {studioMode === 'greeting' ? (
+          <GreetingCardBuilder />
+        ) : (
+        <>
 
         {/* Mobile Panel Switcher (Customize vs Live Preview — hidden on desktop) */}
         <div
@@ -3300,6 +3340,8 @@ export function BlessingCardStudio({
             </div>
           </div>
         </div>
+        </>
+        )}
       </div>
 
       {/* Dedicated Full-Page Print Target for Blessing Card (1 page for Single, 2 pages for Double-Sided Duplex) */}

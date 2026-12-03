@@ -11,6 +11,8 @@ import {
   ArrowLeft,
   Download,
   Type,
+  Moon,
+  GraduationCap,
 } from 'lucide-react';
 import {
   HEBREW_FONTS,
@@ -22,6 +24,10 @@ import {
 } from '../data/chanukahData';
 import { ChapterId } from '../data/siteNavigation';
 import { BlessingCardStudio } from './BlessingCardStudio';
+import { ZmanimWidget } from './ZmanimWidget';
+import { HalachicQuickCheck } from './HalachicQuickCheck';
+import { AtTheMenorahModal } from './AtTheMenorahModal';
+import { BlessingReadAlong } from './BlessingReadAlong';
 import { useLanguage } from '../i18n/LanguageContext';
 import {
   getLocalizedBlessings,
@@ -101,6 +107,8 @@ export function InteractiveMenorah({
   const [siddurPrayerTab, setSiddurPrayerTab] = useState<
     'blessings' | 'haneirot' | 'psalm30' | 'maoz' | 'all'
   >('blessings');
+  const [nightModeOpen, setNightModeOpen] = useState<boolean>(false);
+  const [readAlongOpen, setReadAlongOpen] = useState<boolean>(false);
 
   // Reset lighting state when night changes
   useEffect(() => {
@@ -1289,6 +1297,12 @@ export function InteractiveMenorah({
             </div>
           </div>
         </div>
+
+        {/* Local Candle-Lighting Times & Live Countdown */}
+        <ZmanimWidget selectedNight={night} onSelectNight={setNight} />
+
+        {/* Interactive Halachic Quick-Check ("What if...?") */}
+        <HalachicQuickCheck />
         </>
         )}
 
@@ -1429,15 +1443,42 @@ export function InteractiveMenorah({
               })}
             </div>
 
-            <button
-              type="button"
-              onClick={onOpenFontStudio}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1D3B6E] hover:underline whitespace-nowrap cursor-pointer self-start sm:self-auto py-1"
-            >
-              <Type className="w-3.5 h-3.5" />
-              {t.menorah.tryCustomStudio}
-            </button>
+            <div className="flex flex-wrap items-center gap-3 self-start sm:self-auto">
+              <button
+                type="button"
+                onClick={() => setNightModeOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3 min-h-[38px] py-1.5 text-xs font-medium rounded-lg bg-[#111D36] text-[#FDE68A] hover:bg-[#192B4F] transition-colors whitespace-nowrap cursor-pointer"
+              >
+                <Moon className="w-3.5 h-3.5" />
+                <span>At the Menorah Mode</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setReadAlongOpen((v) => !v)}
+                aria-pressed={readAlongOpen}
+                className={`inline-flex items-center gap-1.5 px-3 min-h-[38px] py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
+                  readAlongOpen
+                    ? 'bg-[#1D3B6E] text-[#F9F6F0] border-[#1D3B6E]'
+                    : 'bg-white text-[#1C1917] border-[#D6CEBE] hover:border-[#1D3B6E]'
+                }`}
+              >
+                <GraduationCap className="w-3.5 h-3.5" />
+                <span>Read-Along Coach</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onOpenFontStudio}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1D3B6E] hover:underline whitespace-nowrap cursor-pointer py-1"
+              >
+                <Type className="w-3.5 h-3.5" />
+                {t.menorah.tryCustomStudio}
+              </button>
+            </div>
           </div>
+
+          {readAlongOpen && <BlessingReadAlong nusach={nusach} />}
 
           <div className="space-y-8">
             {/* Part 1: The Three Candle Lighting Blessings */}
@@ -1720,6 +1761,17 @@ export function InteractiveMenorah({
           </div>
         )}
       </div>
+
+      <AtTheMenorahModal
+        isOpen={nightModeOpen}
+        onClose={() => setNightModeOpen(false)}
+        night={night}
+        onChangeNight={setNight}
+        nusach={nusach}
+        hebrewFont={previewHebrewFont ?? hebrewFont}
+        includeShehecheyanu={includeShehecheyanu}
+        onToggleShehecheyanu={() => setFirstTimeThisYear((v) => !v)}
+      />
     </section>
   );
 }

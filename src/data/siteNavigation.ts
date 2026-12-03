@@ -7,6 +7,8 @@ export type ChapterId =
   | 'card'
   | 'music'
   | 'daily'
+  | 'family'
+  | 'kitchen'
   | 'coloring'
   | 'contact';
 
@@ -97,8 +99,10 @@ export const CHAPTER_LIST: ChapterMeta[] = [
   { id: 'card', number: '03', anchorId: 'blessing-card-studio' },
   { id: 'music', number: '04', anchorId: 'chabad-music' },
   { id: 'daily', number: '05', anchorId: 'daily-inspiration' },
-  { id: 'coloring', number: '06', anchorId: 'kids-coloring' },
-  { id: 'contact', number: '07', anchorId: 'contact' },
+  { id: 'family', number: '06', anchorId: 'family-table' },
+  { id: 'kitchen', number: '07', anchorId: 'chanukah-kitchen' },
+  { id: 'coloring', number: '08', anchorId: 'kids-coloring' },
+  { id: 'contact', number: '09', anchorId: 'contact' },
 ];
 
 export interface NavigationCopy {
@@ -178,19 +182,19 @@ const NAV_COPY: Record<SiteLangId, NavigationCopy> = {
     searchContentHeading: 'Matching Content',
     chapters: {
       menorah: {
-        title: 'Interactive Menorah',
+        title: 'Interactive Menorah & Times',
         shortTitle: 'Menorah',
-        subtitle: 'Light each night in Halachic order with nightly steps and customs.',
+        subtitle: 'Light each night in Halachic order, local Zmanim countdown, and “What if…?” guide.',
       },
       siddur: {
-        title: 'Blessings & Prayers',
+        title: 'Blessings, Night Mode & Coach',
         shortTitle: 'Blessings',
-        subtitle: 'Candle blessings, Haneirot Halalu, Psalm 30, and Full Maoz Tzur.',
+        subtitle: 'Candle blessings, At-the-Menorah night reading mode, and word-by-word trainer.',
       },
       card: {
-        title: 'Printable Blessing Card',
+        title: 'Blessing & Greeting Cards',
         shortTitle: 'Card',
-        subtitle: 'Customize a single or double-sided card with full Maoz Tzur and download.',
+        subtitle: 'Printable blessing cards plus “Send a Light” shareable Chanukah greeting cards.',
       },
       music: {
         title: 'Chanukah Music',
@@ -201,6 +205,16 @@ const NAV_COPY: Record<SiteLangId, NavigationCopy> = {
         title: 'Eight Days of Light',
         shortTitle: 'Daily Light',
         subtitle: 'Daily Chassidic reflections and one practical act of light each evening.',
+      },
+      family: {
+        title: 'Dreidel, Story & Trivia',
+        shortTitle: 'Family Game',
+        subtitle: 'Playable family dreidel & gelt Tzedakah box, illustrated Chanukah story, and trivia.',
+      },
+      kitchen: {
+        title: 'Chanukah Kitchen Cards',
+        shortTitle: 'Kitchen',
+        subtitle: 'Printable latke, sufganiyot, and blintz cards with serving scaler and timers.',
       },
       coloring: {
         title: 'Kids Coloring Book',
@@ -272,6 +286,16 @@ const NAV_COPY: Record<SiteLangId, NavigationCopy> = {
         shortTitle: 'אור יומי',
         subtitle: 'מסר חסידי יומי ומעשה טוב מעשי לכל ערב בחנוכה.',
       },
+      family: {
+        title: 'סביבון, סיפור וטריוויה',
+        shortTitle: 'משפחה',
+        subtitle: 'משחק סביבון ודמי חנוכה לצדקה, סיפור חנוכה מאויר וחידון משפחתי.',
+      },
+      kitchen: {
+        title: 'כרטיסיות מטבח חנוכה',
+        shortTitle: 'מטבח',
+        subtitle: 'מתכוני לביבות, סופגניות ובלינצ׳ס להדפסה עם טיימרים והתאמת כמויות.',
+      },
       coloring: {
         title: 'חוברת צביעה לילדים',
         shortTitle: 'צביעה',
@@ -341,6 +365,16 @@ const NAV_COPY: Record<SiteLangId, NavigationCopy> = {
         title: 'Huit Jours de Lumière',
         shortTitle: 'Lumière',
         subtitle: 'Réflexions hassidiques et une action concrète chaque soir.',
+      },
+      family: {
+        title: 'Toupie, Histoire & Quiz',
+        shortTitle: 'Famille',
+        subtitle: 'Jeu de toupie et boîte de Tsédaka, histoire illustrée et quiz familial.',
+      },
+      kitchen: {
+        title: 'Fiches Cuisine de Hanoucca',
+        shortTitle: 'Cuisine',
+        subtitle: 'Recettes imprimables de latkes, beignets et blintzes avec minuteurs.',
       },
       coloring: {
         title: 'Coloriages enfants',
@@ -412,6 +446,16 @@ const NAV_COPY: Record<SiteLangId, NavigationCopy> = {
         shortTitle: 'Luz diaria',
         subtitle: 'Reflexiones jasídicas diarias y una acción práctica cada noche.',
       },
+      family: {
+        title: 'Dreidel, Historia y Trivia',
+        shortTitle: 'Familia',
+        subtitle: 'Juego de dreidel con caja de Tzedaká, historia ilustrada y trivia.',
+      },
+      kitchen: {
+        title: 'Recetas de Jánuka',
+        shortTitle: 'Cocina',
+        subtitle: 'Tarjetas imprimibles de latkes, sufganiot y blintzes con temporizadores.',
+      },
       coloring: {
         title: 'Libro para colorear',
         shortTitle: 'Colorear',
@@ -481,6 +525,16 @@ const NAV_COPY: Record<SiteLangId, NavigationCopy> = {
         title: 'Восемь дней света',
         shortTitle: 'Свет дня',
         subtitle: 'Ежедневные хасидские уроки и одно доброе дело каждый вечер.',
+      },
+      family: {
+        title: 'Дрейдл, история и викторина',
+        shortTitle: 'Семья',
+        subtitle: 'Игра в дрейдл с копилкой цдаки, история Хануки и семейная викторина.',
+      },
+      kitchen: {
+        title: 'Кулинарные карточки Хануки',
+        shortTitle: 'Кухня',
+        subtitle: 'Рецепты латкес, суфганиёт и блинчиков для печати с таймерами.',
       },
       coloring: {
         title: 'Раскраски для детей',

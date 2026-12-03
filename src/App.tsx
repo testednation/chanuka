@@ -47,6 +47,10 @@ import { ChabadMusicPlayer } from './components/ChabadMusicPlayer';
 import { DailyInspiration } from './components/DailyInspiration';
 import { ColoringStudio } from './components/ColoringStudio';
 import { ContactFeedback } from './components/ContactFeedback';
+import { FamilyTableHub } from './components/FamilyTableHub';
+import { ChanukahKitchen } from './components/ChanukahKitchen';
+import { PWAInstallButton } from './components/PWAInstallButton';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import { StyleMenu } from './components/StyleMenu';
 import { TableOfContentsDrawer } from './components/TableOfContentsDrawer';
 import { LanguageSwitcher } from './components/LanguageSwitcher';
@@ -218,6 +222,8 @@ export default function App() {
       { id: 'blessing-card-studio', chapter: 'card' },
       { id: 'chabad-music', chapter: 'music' },
       { id: 'daily-inspiration', chapter: 'daily' },
+      { id: 'family-table', chapter: 'family' },
+      { id: 'chanukah-kitchen', chapter: 'kitchen' },
       { id: 'kids-coloring', chapter: 'coloring' },
       { id: 'contact', chapter: 'contact' },
     ];
@@ -711,6 +717,7 @@ export default function App() {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-x-5 gap-y-2 self-start sm:self-auto">
+                    <PWAInstallButton variant="inline" />
                     <button
                       type="button"
                       onClick={triggerPrintChanukahSchedule}
@@ -856,12 +863,22 @@ export default function App() {
         )}
 
         {/* ================================================================ */}
-        {/* CHAPTER 06: KIDS COLORING BOOK WORKSHEETS                        */}
+        {/* CHAPTER 06: FAMILY TABLE — DREIDEL, STORY & TRIVIA               */}
+        {/* ================================================================ */}
+        {(layoutMode === 'scroll' || activeChapter === 'family') && <FamilyTableHub />}
+
+        {/* ================================================================ */}
+        {/* CHAPTER 07: CHANUKAH KITCHEN RECIPE CARDS                        */}
+        {/* ================================================================ */}
+        {(layoutMode === 'scroll' || activeChapter === 'kitchen') && <ChanukahKitchen />}
+
+        {/* ================================================================ */}
+        {/* CHAPTER 08: KIDS COLORING BOOK WORKSHEETS                        */}
         {/* ================================================================ */}
         {(layoutMode === 'scroll' || activeChapter === 'coloring') && <ColoringStudio />}
 
         {/* ================================================================ */}
-        {/* CHAPTER 07: CONTACT & DOWNLOAD                                   */}
+        {/* CHAPTER 09: CONTACT & DOWNLOAD                                   */}
         {/* ================================================================ */}
         {(layoutMode === 'scroll' || activeChapter === 'contact') && <ContactFeedback />}
 
@@ -983,6 +1000,7 @@ export default function App() {
             >
               {t.nav.contact}
             </button>
+            <PWAInstallButton variant="inline" />
             <a
               href="/ohr-chanukah-app.zip"
               download="ohr-chanukah-app.zip"
@@ -1128,6 +1146,9 @@ export default function App() {
       </nav>
       {/* Dedicated Print-Only 8-Day Chanukah Schedule & Checklist View */}
       <ChanukahSchedulePrintView />
+
+      {/* Offline Connectivity Banner */}
+      <OfflineIndicator />
     </div>
   );
 }

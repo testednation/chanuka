@@ -354,13 +354,15 @@
   }
 
   .print-blessing-card,
-  .print-chanukah-schedule {
+  .print-chanukah-schedule,
+  .print-recipe-card {
     display: none !important;
   }
 
   body[data-print-target="blessing-card"] .print-only-sheet,
   body[data-print-target="blessing-card"] .print-only-book,
-  body[data-print-target="blessing-card"] .print-chanukah-schedule {
+  body[data-print-target="blessing-card"] .print-chanukah-schedule,
+  body[data-print-target="blessing-card"] .print-recipe-card {
     display: none !important;
   }
 
@@ -374,11 +376,27 @@
   body[data-print-target="chanukah-schedule"] main,
   body[data-print-target="chanukah-schedule"] .print-only-sheet,
   body[data-print-target="chanukah-schedule"] .print-only-book,
-  body[data-print-target="chanukah-schedule"] .print-blessing-card {
+  body[data-print-target="chanukah-schedule"] .print-blessing-card,
+  body[data-print-target="chanukah-schedule"] .print-recipe-card {
     display: none !important;
   }
 
   body[data-print-target="chanukah-schedule"] .print-chanukah-schedule {
+    display: block !important;
+    width: 100%;
+    background: #ffffff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  body[data-print-target="recipe-card"] .print-only-sheet,
+  body[data-print-target="recipe-card"] .print-only-book,
+  body[data-print-target="recipe-card"] .print-blessing-card,
+  body[data-print-target="recipe-card"] .print-chanukah-schedule {
+    display: none !important;
+  }
+
+  body[data-print-target="recipe-card"] .print-recipe-card {
     display: block !important;
     width: 100%;
     background: #ffffff !important;

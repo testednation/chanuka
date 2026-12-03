@@ -1,8 +1,14 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { DAILY_INSIGHTS } from '../data/chanukahData';
 import { useLanguage } from '../i18n/LanguageContext';
 import { getLocalizedDailyInsight } from '../i18n/liturgyTranslations';
 import type { SiteLangId } from '../i18n/translations';
+import {
+  ZMANIM_CHANGED_EVENT,
+  ZmanimCity,
+  computeChanukahScheduleForCity,
+  loadSavedZmanimCity,
+} from '../utils/zmanim';
 
 interface NightCalendarMeta {
   day: number;
@@ -406,6 +412,23 @@ function PrintCheckItem({ label }: { label: string }) {
 export function ChanukahSchedulePrintView() {
   const { lang, t, langMeta } = useLanguage();
   const copy = SCHEDULE_COPY[lang] ?? SCHEDULE_COPY.en;
+  const [savedCity, setSavedCity] = useState<ZmanimCity | null>(() => loadSavedZmanimCity());
+
+  useEffect(() => {
+    const syncCity = () => setSavedCity(loadSavedZmanimCity());
+    window.addEventListener(ZMANIM_CHANGED_EVENT, syncCity);
+    window.addEventListener('storage', syncCity);
+    return () => {
+      window.removeEventListener(ZMANIM_CHANGED_EVENT, syncCity);
+      window.removeEventListener('storage', syncCity);
+    };
+  }, []);
+
+  const localZmanimByDay = useMemo(() => {
+    if (!savedCity) return null;
+    const rows = computeChanukahScheduleForCity(savedCity, lang);
+    return new Map(rows.map((r) => [r.day, r]));
+  }, [savedCity, lang]);
 
   // If the user invokes browser Print (Ctrl+P / Cmd+P) directly when no Coloring Sheet
   // or Blessing Card print target is active, default cleanly to this 8-day schedule checklist.
@@ -470,7 +493,13 @@ export function ChanukahSchedulePrintView() {
             <span className="font-medium tabular-nums">{copy.seasonSpan}</span>
             <span className="flex items-baseline gap-1.5 shrink-0">
               <span className="text-[#57534E]">{copy.familyLine}</span>
-              <span className="inline-block w-[1.8in] border-b border-[#78716C]" />
+              {savedCity ? (
+                <span className="font-semibold text-[#1D3B6E] border-b border-[#78716C] px-1">
+                  {savedCity.name}
+                </span>
+              ) : (
+                <span className="inline-block w-[1.8in] border-b border-[#78716C]" />
+              )}
             </span>
           </div>
 
@@ -565,10 +594,25 @@ export function ChanukahSchedulePrintView() {
                       {timingDetail}
                     </p>
                     <div className="mt-1.5 flex items-baseline justify-between gap-2 text-[7.6pt]">
-                      <span className="text-[#57534E] shrink-0">
-                        {copy.localTimeField}{' '}
-                        <span className="inline-block w-[0.68in] border-b border-[#78716C]" />
-                      </span>
+                      {(() => {
+                        const localRow = localZmanimByDay?.get(meta.day);
+                        if (localRow) {
+                          return (
+                            <span className="text-[#1C1917] tabular-nums">
+                              <span className="text-[#57534E]">{copy.localTimeField}</span>{' '}
+                              <strong className="font-semibold text-[#1D3B6E]">
+                                {localRow.recommendedFormatted}
+                              </strong>
+                            </span>
+                          );
+                        }
+                        return (
+                          <span className="text-[#57534E] shrink-0">
+                            {copy.localTimeField}{' '}
+                            <span className="inline-block w-[0.68in] border-b border-[#78716C]" />
+                          </span>
+                        );
+                      })()}
                     </div>
                     <p className="mt-0.5 text-[7.2pt] font-medium text-[#57534E]">
                       {copy.blessingsNote(meta.blessingsCount)}

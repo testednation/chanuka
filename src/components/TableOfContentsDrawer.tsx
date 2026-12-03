@@ -58,13 +58,15 @@ function normalizeForSearch(text: string): string {
 }
 
 const CHAPTER_EXTRA_KEYWORDS: Record<Exclude<ChapterId, 'home'>, string> = {
-  menorah: 'menorah candles shamash light lighting order nights halacha rambam oil wax mezuzah חנוכיה נרות שמש הדלקה',
-  siddur: 'blessings brachot brochos prayers siddur lehadlik sheasa shehecheyanu haneirot halalu maoz tzur psalm 30 chabad ashkenaz sephardi yemenite ברכות סידור הנרות הללו מעוז צור',
-  card: 'printable blessing card double sided download pdf png html maoz tzur 6 stanzas custom fonts כרטיס ברכות הדפסה להורדה',
+  menorah: 'menorah candles shamash light lighting order nights halacha rambam oil wax mezuzah zmanim times sunset countdown city location what if blew out shabbat travel hotel חנוכיה נרות שמש הדלקה זמנים',
+  siddur: 'blessings brachot brochos prayers siddur lehadlik sheasa shehecheyanu haneirot halalu maoz tzur psalm 30 chabad ashkenaz sephardi yemenite night mode wake lock read along coach trainer practice ברכות סידור הנרות הללו מעוז צור',
+  card: 'printable blessing card double sided download pdf png html maoz tzur 6 stanzas custom fonts greeting card send a light whatsapp share dedication כרטיס ברכות הדפסה להורדה',
   music: 'music songs niggun niggunim yeshivish chabad upmix youtube soundcloud instrumental offline keyboard audio מוזיקה שירים ניגונים',
-  daily: 'daily inspiration 8 days chassidus rebbe tanya reflections actions kislev tevet אור יומי חסידות',
+  daily: 'daily inspiration 8 days chassidus rebbe tanya reflections actions kislev tevet notification schedule checklist print אור יומי חסידות',
+  family: 'dreidel sevivon gelt tzedakah maaser nun gimmel hei shin peh story maccabees antiochus trivia quiz family game סביבון סיפור חנוכה חידון טריוויה',
+  kitchen: 'recipes kitchen cooking latkes potato sufganiyot doughnuts jelly blintzes cheese dairy focaccia olive oil timer print scaler מתכונים לביבות סופגניות',
   coloring: 'kids coloring book worksheets print blank canvas crayon fill dreidel menorah latkes sufganiyot צביעה ילדים דפי עבודה',
-  contact: 'contact email feedback download app zip self host ishapacha770 קשר משוב הורדה',
+  contact: 'contact email feedback download app zip self host pwa offline install ishapacha770 קשר משוב הורדה',
 };
 
 export function TableOfContentsDrawer({
@@ -264,6 +266,85 @@ export function TableOfContentsDrawer({
         searchBlob: normalizeForSearch(
           `${sheet.title} ${sheet.hebrewTitle} ${sheet.subtitle} ${sheet.ageNote} coloring worksheet blank print`
         ),
+      });
+    }
+
+    // 9. New Interactive Utilities & Family Features
+    const extraEntries: Array<{
+      id: string;
+      chapterId: Exclude<ChapterId, 'home'>;
+      title: string;
+      subtitle: string;
+      keywords: string;
+    }> = [
+      {
+        id: 'util-zmanim',
+        chapterId: 'menorah',
+        title: 'Local Candle-Lighting Times & Countdown (Zmanim)',
+        subtitle: 'City picker, GPS location, 8-night sunset & Shabbat lighting schedule',
+        keywords: 'zmanim candle lighting times sunset nightfall countdown city brooklyn jerusalem london paris gps',
+      },
+      {
+        id: 'util-halacha-qa',
+        chapterId: 'menorah',
+        title: 'Halachic Quick-Check (“What if…?”)',
+        subtitle: 'Candle blew out, forgot Shehecheyanu, Erev Shabbat, Havdalah, hotel & travel',
+        keywords: 'what if blew out forgot shehecheyanu late erev shabbat motzaei havdalah hotel electric menorah oil wax',
+      },
+      {
+        id: 'util-night-mode',
+        chapterId: 'siddur',
+        title: 'At the Menorah — Full-Screen Night Reading Mode',
+        subtitle: 'High-contrast candlelight blessings with screen wake lock',
+        keywords: 'at the menorah night mode full screen dark wake lock blessings phone',
+      },
+      {
+        id: 'util-read-along',
+        chapterId: 'siddur',
+        title: 'Blessing Read-Along Trainer',
+        subtitle: 'Word-by-word slow & normal pace blessing practice coach',
+        keywords: 'read along trainer coach practice word by word slow audio pronunciation',
+      },
+      {
+        id: 'util-greeting-card',
+        chapterId: 'card',
+        title: 'Send a Light — Shareable Greeting Cards',
+        subtitle: 'Custom Chanukah greeting PNGs for WhatsApp, text & email',
+        keywords: 'send a light greeting card share whatsapp png dedication message',
+      },
+      {
+        id: 'util-dreidel',
+        chapterId: 'family',
+        title: 'Playable Family Dreidel & Gelt Tzedakah Box',
+        subtitle: 'Animated dreidel (Diaspora & Israel), 2–6 players & Ma’aser charity split',
+        keywords: 'dreidel game spin gelt tzedakah maaser nun gimmel hei shin peh',
+      },
+      {
+        id: 'util-trivia-story',
+        chapterId: 'family',
+        title: 'Chanukah Story & Family Trivia Quiz',
+        subtitle: '5 illustrated chapters + 12-question Kids, Family & Scholar trivia',
+        keywords: 'story maccabees antiochus oil cruse trivia quiz game questions',
+      },
+      {
+        id: 'util-kitchen',
+        chapterId: 'kitchen',
+        title: 'Printable Chanukah Kitchen Cards',
+        subtitle: 'Potato Latkes, Jelly Sufganiyot, Cheese Blintzes & Olive-Oil Focaccia with timers',
+        keywords: 'recipes latkes sufganiyot doughnuts blintzes focaccia timer print serving scaler',
+      },
+    ];
+
+    for (const item of extraEntries) {
+      entries.push({
+        id: item.id,
+        kind: 'content',
+        chapterId: item.chapterId,
+        chapterNumber: chapterNum(item.chapterId),
+        chapterTitle: copy.chapters[item.chapterId].shortTitle,
+        title: item.title,
+        subtitle: item.subtitle,
+        searchBlob: normalizeForSearch(`${item.title} ${item.subtitle} ${item.keywords}`),
       });
     }
 

@@ -28,6 +28,7 @@ import { ZmanimWidget } from './ZmanimWidget';
 import { HalachicQuickCheck } from './HalachicQuickCheck';
 import { AtTheMenorahModal } from './AtTheMenorahModal';
 import { BlessingReadAlong } from './BlessingReadAlong';
+import { ShareModuleButton } from './ShareModuleButton';
 import { useLanguage } from '../i18n/LanguageContext';
 import {
   getLocalizedBlessings,
@@ -54,6 +55,8 @@ interface InteractiveMenorahProps {
   onChangeHebrewFont: (font: HebrewFontId) => void;
   onPreviewHebrewFont: (font: HebrewFontId | null) => void;
   onOpenFontStudio: () => void;
+  requestedSub?: string | null;
+  requestedNight?: number | null;
 }
 
 interface BranchGeometry {
@@ -91,9 +94,13 @@ export function InteractiveMenorah({
   onChangeHebrewFont,
   onPreviewHebrewFont,
   onOpenFontStudio,
+  requestedSub,
+  requestedNight,
 }: InteractiveMenorahProps) {
   const { t, lang } = useLanguage();
-  const [night, setNight] = useState<number>(1);
+  const [night, setNight] = useState<number>(() =>
+    requestedNight && requestedNight >= 1 && requestedNight <= 8 ? requestedNight : 1
+  );
   const [nusach, setNusach] = useState<NusachId>('chabad');
   const [shamashLit, setShamashLit] = useState<boolean>(false);
   const [litSlots, setLitSlots] = useState<number[]>([]);
@@ -107,8 +114,36 @@ export function InteractiveMenorah({
   const [siddurPrayerTab, setSiddurPrayerTab] = useState<
     'blessings' | 'haneirot' | 'psalm30' | 'maoz' | 'all'
   >('blessings');
-  const [nightModeOpen, setNightModeOpen] = useState<boolean>(false);
-  const [readAlongOpen, setReadAlongOpen] = useState<boolean>(false);
+  const [nightModeOpen, setNightModeOpen] = useState<boolean>(
+    () => requestedSub === 'night-mode'
+  );
+  const [readAlongOpen, setReadAlongOpen] = useState<boolean>(
+    () => requestedSub === 'read-along'
+  );
+
+  // Sync deep-linked night or sub-module when URL target changes
+  useEffect(() => {
+    if (requestedNight && requestedNight >= 1 && requestedNight <= 8) {
+      setNight(requestedNight);
+    }
+  }, [requestedNight]);
+
+  useEffect(() => {
+    if (!requestedSub) return;
+    if (requestedSub === 'night-mode') {
+      setNightModeOpen(true);
+    } else if (requestedSub === 'read-along') {
+      setReadAlongOpen(true);
+    } else if (
+      requestedSub === 'blessings' ||
+      requestedSub === 'haneirot' ||
+      requestedSub === 'psalm30' ||
+      requestedSub === 'maoz' ||
+      requestedSub === 'all'
+    ) {
+      setSiddurPrayerTab(requestedSub);
+    }
+  }, [requestedSub]);
 
   // Reset lighting state when night changes
   useEffect(() => {
@@ -369,6 +404,12 @@ export function InteractiveMenorah({
                   >
                     {chimeEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
                   </button>
+                  <ShareModuleButton
+                    target={{ chapter: 'menorah', night, anchor: 'candle-guide' }}
+                    title={`${t.menorah.heading} (${t.menorah.nightOf8(night)})`}
+                    variant="dark"
+                    className="min-h-[34px] py-1 px-2.5"
+                  />
                 </div>
               </div>
 
@@ -1475,6 +1516,16 @@ export function InteractiveMenorah({
                 <Type className="w-3.5 h-3.5" />
                 {t.menorah.tryCustomStudio}
               </button>
+
+              <ShareModuleButton
+                target={{
+                  chapter: 'siddur',
+                  sub: readAlongOpen ? 'read-along' : siddurPrayerTab,
+                  anchor: 'blessings-guide',
+                }}
+                title={readAlongOpen ? 'Blessing Read-Along Coach' : t.menorah.siddurHeading}
+                variant="subtle"
+              />
             </div>
           </div>
 
@@ -1757,6 +1808,11 @@ export function InteractiveMenorah({
               previewHebrewFont={previewHebrewFont}
               onChangeHebrewFont={onChangeHebrewFont}
               onPreviewHebrewFont={onPreviewHebrewFont}
+              requestedStudioMode={
+                requestedSub === 'greeting' || requestedSub === 'blessing'
+                  ? requestedSub
+                  : null
+              }
             />
           </div>
         )}

@@ -12,6 +12,7 @@ import {
   saveZmanimCity,
 } from '../utils/zmanim';
 import { triggerPrintChanukahSchedule } from './ChanukahSchedulePrintView';
+import { ShareModuleButton } from './ShareModuleButton';
 
 interface ZmanimWidgetProps {
   selectedNight: number;
@@ -253,7 +254,7 @@ export function ZmanimWidget({ selectedNight, onSelectNight }: ZmanimWidgetProps
   };
 
   return (
-    <div className="mt-8 bg-white rounded-2xl border border-[#E2DBD0] overflow-hidden">
+    <div id="zmanim-widget" className="mt-8 bg-white rounded-2xl border border-[#E2DBD0] overflow-hidden scroll-mt-20">
       {/* Header Row */}
       <div className="px-4 sm:px-6 py-4 bg-[#F9F6F0]/75 border-b border-[#E2DBD0] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
@@ -408,14 +409,21 @@ export function ZmanimWidget({ selectedNight, onSelectNight }: ZmanimWidgetProps
           <span>{tableOpen ? copy.hideAll8 : copy.showAll8}</span>
         </button>
 
-        <button
-          type="button"
-          onClick={triggerPrintChanukahSchedule}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#44403C] hover:text-[#1C1917] hover:underline cursor-pointer py-1"
-        >
-          <Printer className="w-3.5 h-3.5 text-[#B86F14]" />
-          <span>{copy.printWithTimes}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-4">
+          <ShareModuleButton
+            target={{ chapter: 'menorah', sub: 'zmanim', night: selectedNight, anchor: 'zmanim-widget' }}
+            title={`${copy.heading} (${city.name})`}
+            variant="subtle"
+          />
+          <button
+            type="button"
+            onClick={triggerPrintChanukahSchedule}
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#44403C] hover:text-[#1C1917] hover:underline cursor-pointer py-1"
+          >
+            <Printer className="w-3.5 h-3.5 text-[#B86F14]" />
+            <span>{copy.printWithTimes}</span>
+          </button>
+        </div>
       </div>
 
       {/* Collapsible Full 8-Night Local Schedule Table */}

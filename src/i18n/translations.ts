@@ -152,12 +152,12 @@ export interface SiteTranslations {
     kicker: string;
     heading: string;
     description: string;
+    tabDance: string;
+    tabDanceMobile: string;
     tabYoutube: string;
     tabYoutubeMobile: string;
     tabSoundcloud: string;
     tabSoundcloudMobile: string;
-    tabInstrumental: string;
-    tabInstrumentalMobile: string;
     playlistTitle: string;
     filterAll: string;
     filterYeshivish: string;
@@ -166,7 +166,7 @@ export interface SiteTranslations {
     previous: string;
     nextTrack: string;
     openYoutube: string;
-    switchOffline: string;
+    switchDance: string;
     shortcutsLabel: string;
     shortcutPlayPause: string;
     shortcutSkip: string;
@@ -286,8 +286,8 @@ export const TRANSLATIONS: Record<SiteLangId, SiteTranslations> = {
         },
         {
           num: '02',
-          title: 'Chabad & Upmix Audio',
-          desc: 'YouTube Chanukah Upmix, Chabad.org audio archives, and 5+ minute instrumental niggunim.',
+          title: 'Dance Tracks & Niggunim',
+          desc: '4 new COLlive Chanukah dance mixes (Direct MP3, Spotify & Apple Music), YouTube playlists, and SoundCloud sets.',
           href: '#chabad-music',
         },
         {
@@ -386,16 +386,16 @@ export const TRANSLATIONS: Record<SiteLangId, SiteTranslations> = {
       copied: 'Copied',
     },
     music: {
-      kicker: 'Chabad · Yeshivish Classics · Chanukah Upmix · SoundCloud',
-      heading: 'Chabad, Yeshivish & Chanukah Music',
+      kicker: 'COLlive Dance Mixes · Chabad · Yeshivish Classics · SoundCloud',
+      heading: 'Chanukah Dance Tracks & Chabad Music',
       description:
-        'Stream the Chanukah Upmix, beloved Yeshivish songs, authentic Chabad niggunim, SoundCloud sets, and 5+ minute offline instrumental suites.',
+        'Stream 4 new COLlive Chanukah dance mixes in-site via Direct MP3, Spotify & Apple Music—plus curated Yeshivish & Chabad playlists and SoundCloud sets.',
+      tabDance: '4 Dance Tracks',
+      tabDanceMobile: 'Dance',
       tabYoutube: 'YouTube Upmix',
       tabYoutubeMobile: 'YouTube',
       tabSoundcloud: 'SoundCloud Set',
       tabSoundcloudMobile: 'SoundCloud',
-      tabInstrumental: '5+ Min Instrumentals',
-      tabInstrumentalMobile: '5+ Min',
       playlistTitle: 'Yeshivish, Chabad & Upmix Playlist',
       filterAll: 'All',
       filterYeshivish: 'Yeshivish',
@@ -404,7 +404,7 @@ export const TRANSLATIONS: Record<SiteLangId, SiteTranslations> = {
       previous: 'Previous',
       nextTrack: 'Next Track',
       openYoutube: 'Open on YouTube',
-      switchOffline: 'Switch to offline 5+ min instrumentals',
+      switchDance: 'Switch to 4 COLlive Dance Tracks',
       shortcutsLabel: 'Keyboard',
       shortcutPlayPause: 'Play / Pause',
       shortcutSkip: 'Prev / Next',
@@ -536,8 +536,8 @@ export const TRANSLATIONS: Record<SiteLangId, SiteTranslations> = {
         },
         {
           num: '02',
-          title: 'ניגוני חב״ד ואפמיקס',
-          desc: 'מיקס חנוכה מיוטיוב, אוצר הניגונים של Chabad.org ויצירות אינסטרומנטליות ארוכות.',
+          title: 'מיקסי ריקוד וניגוני חב״ד',
+          desc: '4 מיקסי ריקוד חדשים לחנוכה (MP3 ישיר, Spotify ו-Apple Music), פלייליסט יוטיוב וסט SoundCloud.',
           href: '#chabad-music',
         },
         {
@@ -634,16 +634,16 @@ export const TRANSLATIONS: Record<SiteLangId, SiteTranslations> = {
       copied: 'הועתק',
     },
     music: {
-      kicker: 'חב״ד · קלאסיקות ישיבתיות · חנוכה אפמיקס · SoundCloud',
-      heading: 'ניגוני חב״ד, מוזיקה ישיבתית ושירי חנוכה',
+      kicker: 'מיקסי ריקוד COLlive · חב״ד · קלאסיקות ישיבתיות · SoundCloud',
+      heading: 'מיקסי ריקוד לחנוכה וניגוני חב״ד',
       description:
-        'האזינו לחנוכה אפמיקס, מיטב שירי החנוכה הישיבתיים והחסידיים, ניגוני חב״ד אותנטיים, סטים מ-SoundCloud ומנגינות אינסטרומנטליות ארוכות.',
+        'האזינו ל-4 מיקסי ריקוד חדשים לחנוכה ישירות באתר (MP3, Spotify ו-Apple Music), לצד פלייליסט ישיבתי וחב״די וסטים מ-SoundCloud.',
+      tabDance: '4 מיקסי ריקוד',
+      tabDanceMobile: 'ריקוד',
       tabYoutube: 'יוטיוב אפמיקס',
       tabYoutubeMobile: 'יוטיוב',
       tabSoundcloud: 'סט SoundCloud',
       tabSoundcloudMobile: 'SoundCloud',
-      tabInstrumental: 'מנגינות 5+ דקות',
-      tabInstrumentalMobile: '5+ דק׳',
       playlistTitle: 'פלייליסט ישיבתי, חב״ד ואפמיקס',
       filterAll: 'הכל',
       filterYeshivish: 'ישיבתי',
@@ -652,7 +652,7 @@ export const TRANSLATIONS: Record<SiteLangId, SiteTranslations> = {
       previous: 'הקודם',
       nextTrack: 'הבא',
       openYoutube: 'פתח ביוטיוב',
-      switchOffline: 'עבור למנגינות אינסטרומנטליות (5+ דקות)',
+      switchDance: 'עבור ל-4 מיקסי הריקוד החדשים',
       shortcutsLabel: 'מקלדת',
       shortcutPlayPause: 'נגן / השהה',
       shortcutSkip: 'הקודם / הבא',
@@ -785,8 +785,8 @@ export const TRANSLATIONS: Record<SiteLangId, SiteTranslations> = {
         },
         {
           num: '02',
-          title: 'Musique Habad & Upmix',
-          desc: 'Hanoucca Upmix YouTube, archives Chabad.org et nigounim instrumentaux de 5+ minutes.',
+          title: 'Mixes Dance & Habad',
+          desc: '4 nouveaux mixes dance de Hanoucca (MP3 direct, Spotify et Apple Music), playlists YouTube et SoundCloud.',
           href: '#chabad-music',
         },
         {
@@ -885,16 +885,16 @@ export const TRANSLATIONS: Record<SiteLangId, SiteTranslations> = {
       copied: 'Copié',
     },
     music: {
-      kicker: 'Habad · Classiques Yéchivich · Hanoucca Upmix · SoundCloud',
-      heading: 'Musique Habad, Yéchivich et chants de Hanoucca',
+      kicker: 'Mixes Dance COLlive · Habad · Classiques Yéchivich · SoundCloud',
+      heading: 'Mixes Dance de Hanoucca & Musique Habad',
       description:
-        'Écoutez le Hanoucca Upmix, les grands classiques yéchivich, les nigounim Habad authentiques, les playlists SoundCloud et des suites instrumentales hors ligne de 5+ minutes.',
+        'Écoutez les 4 nouveaux mixes dance de Hanoucca directement sur le site (MP3, Spotify & Apple Music), ainsi que les playlists Yéchivich, Habad et SoundCloud.',
+      tabDance: '4 Mixes Dance',
+      tabDanceMobile: 'Dance',
       tabYoutube: 'YouTube Upmix',
       tabYoutubeMobile: 'YouTube',
       tabSoundcloud: 'Playlist SoundCloud',
       tabSoundcloudMobile: 'SoundCloud',
-      tabInstrumental: 'Instrumentaux 5+ min',
-      tabInstrumentalMobile: '5+ min',
       playlistTitle: 'Playlist Yéchivich, Habad & Upmix',
       filterAll: 'Tous',
       filterYeshivish: 'Yéchivich',
@@ -903,7 +903,7 @@ export const TRANSLATIONS: Record<SiteLangId, SiteTranslations> = {
       previous: 'Précédent',
       nextTrack: 'Suivant',
       openYoutube: 'Ouvrir sur YouTube',
-      switchOffline: 'Passer aux instrumentaux hors ligne (5+ min)',
+      switchDance: 'Voir les 4 Mixes Dance COLlive',
       shortcutsLabel: 'Clavier',
       shortcutPlayPause: 'Lecture / Pause',
       shortcutSkip: 'Préc. / Suiv.',
@@ -1036,8 +1036,8 @@ export const TRANSLATIONS: Record<SiteLangId, SiteTranslations> = {
         },
         {
           num: '02',
-          title: 'Música Jabad y Upmix',
-          desc: 'Jánuca Upmix en YouTube, archivos de Chabad.org y suites instrumentales de 5+ minutos.',
+          title: 'Mixes Dance y Jabad',
+          desc: '4 nuevos mixes dance de Jánuca (MP3 directo, Spotify y Apple Music), listas de YouTube y SoundCloud.',
           href: '#chabad-music',
         },
         {
@@ -1136,16 +1136,16 @@ export const TRANSLATIONS: Record<SiteLangId, SiteTranslations> = {
       copied: 'Copiado',
     },
     music: {
-      kicker: 'Jabad · Clásicos Yeshivish · Jánuca Upmix · SoundCloud',
-      heading: 'Música de Jabad, Yeshivish y Jánuca',
+      kicker: 'Mixes Dance COLlive · Jabad · Clásicos Yeshivish · SoundCloud',
+      heading: 'Mixes Dance de Jánuca y Música Jabad',
       description:
-        'Escucha el Jánuca Upmix, clásicos yeshivish, auténticos nigunim de Jabad, sets de SoundCloud y suites instrumentales sin conexión de 5+ minutos.',
+        'Escucha los 4 nuevos mixes dance de Jánuca directamente en el sitio (MP3, Spotify y Apple Music), además de clásicos yeshivish, nigunim de Jabad y sets de SoundCloud.',
+      tabDance: '4 Mixes Dance',
+      tabDanceMobile: 'Dance',
       tabYoutube: 'YouTube Upmix',
       tabYoutubeMobile: 'YouTube',
       tabSoundcloud: 'Set SoundCloud',
       tabSoundcloudMobile: 'SoundCloud',
-      tabInstrumental: 'Instrumentales 5+ min',
-      tabInstrumentalMobile: '5+ min',
       playlistTitle: 'Lista Yeshivish, Jabad y Upmix',
       filterAll: 'Todos',
       filterYeshivish: 'Yeshivish',
@@ -1154,7 +1154,7 @@ export const TRANSLATIONS: Record<SiteLangId, SiteTranslations> = {
       previous: 'Anterior',
       nextTrack: 'Siguiente',
       openYoutube: 'Abrir en YouTube',
-      switchOffline: 'Cambiar a instrumentales sin conexión (5+ min)',
+      switchDance: 'Cambiar a los 4 Mixes Dance',
       shortcutsLabel: 'Teclado',
       shortcutPlayPause: 'Reproducir / Pausar',
       shortcutSkip: 'Ant. / Sig.',
@@ -1287,8 +1287,8 @@ export const TRANSLATIONS: Record<SiteLangId, SiteTranslations> = {
         },
         {
           num: '02',
-          title: 'Музыка Хабад и Upmix',
-          desc: 'Ханука Upmix на YouTube, архив Chabad.org и инструментальные нигуны от 5 минут.',
+          title: 'Танцевальные миксы и Хабад',
+          desc: '4 новых танцевальных трека Хануки (прямой MP3, Spotify и Apple Music), плейлисты YouTube и SoundCloud.',
           href: '#chabad-music',
         },
         {
@@ -1387,16 +1387,16 @@ export const TRANSLATIONS: Record<SiteLangId, SiteTranslations> = {
       copied: 'Скопировано',
     },
     music: {
-      kicker: 'Хабад · Ешивная классика · Ханука Upmix · SoundCloud',
-      heading: 'Музыка Хабад, ешивные песни и Ханука Upmix',
+      kicker: 'Танцевальные миксы COLlive · Хабад · Ешивная классика · SoundCloud',
+      heading: 'Танцевальные треки Хануки и музыка Хабад',
       description:
-        'Слушайте Ханука Upmix, любимые ешивные песни, подлинные нигуны Хабада, плейлисты SoundCloud и офлайн-инструментальные сюиты от 5 минут.',
+        'Слушайте 4 новых танцевальных микса Хануки прямо на сайте (MP3, Spotify и Apple Music), а также плейлисты ешивных песен, нигунов Хабада и сеты SoundCloud.',
+      tabDance: '4 танцевальных трека',
+      tabDanceMobile: 'Танцы',
       tabYoutube: 'YouTube Upmix',
       tabYoutubeMobile: 'YouTube',
       tabSoundcloud: 'Сет SoundCloud',
       tabSoundcloudMobile: 'SoundCloud',
-      tabInstrumental: 'Инструментал 5+ мин',
-      tabInstrumentalMobile: '5+ мин',
       playlistTitle: 'Плейлист: Ешивный, Хабад и Upmix',
       filterAll: 'Все',
       filterYeshivish: 'Ешивный',
@@ -1405,7 +1405,7 @@ export const TRANSLATIONS: Record<SiteLangId, SiteTranslations> = {
       previous: 'Назад',
       nextTrack: 'Далее',
       openYoutube: 'Открыть на YouTube',
-      switchOffline: 'Перейти к офлайн-мелодиям (5+ мин)',
+      switchDance: 'Перейти к 4 танцевальным трекам',
       shortcutsLabel: 'Клавиши',
       shortcutPlayPause: 'Воспр. / Пауза',
       shortcutSkip: 'Пред. / След.',

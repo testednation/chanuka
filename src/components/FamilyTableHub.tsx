@@ -1,10 +1,30 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BookOpen, Sparkles, Trophy } from 'lucide-react';
 import { DreidelGame } from './DreidelGame';
 import { ChanukahStoryTrivia } from './ChanukahStoryTrivia';
+import { ShareModuleButton } from './ShareModuleButton';
 
-export function FamilyTableHub() {
-  const [tab, setTab] = useState<'dreidel' | 'story' | 'trivia'>('dreidel');
+export type FamilyTabId = 'dreidel' | 'story' | 'trivia';
+
+interface FamilyTableHubProps {
+  requestedTab?: FamilyTabId | null;
+}
+
+export function FamilyTableHub({ requestedTab }: FamilyTableHubProps = {}) {
+  const [tab, setTab] = useState<FamilyTabId>(() => requestedTab ?? 'dreidel');
+
+  useEffect(() => {
+    if (requestedTab) {
+      setTab(requestedTab);
+    }
+  }, [requestedTab]);
+
+  const tabTitle =
+    tab === 'dreidel'
+      ? 'Dreidel & Gelt Game'
+      : tab === 'story'
+      ? 'Illustrated Chanukah Story'
+      : 'Family Chanukah Trivia';
 
   return (
     <section
@@ -30,53 +50,60 @@ export function FamilyTableHub() {
             </p>
           </div>
 
-          <div
-            className="inline-flex flex-wrap items-center p-1 bg-[#EFEAE0] rounded-xl border border-[#E2DBD0] gap-1 self-start lg:self-auto"
-            role="tablist"
-            aria-label="Family table activities"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'dreidel'}
-              onClick={() => setTab('dreidel')}
-              className={`inline-flex items-center gap-1.5 px-3.5 min-h-[40px] py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
-                tab === 'dreidel'
-                  ? 'bg-[#1D3B6E] text-[#F9F6F0]'
-                  : 'text-[#44403C] hover:text-[#1C1917]'
-              }`}
+          <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-auto">
+            <div
+              className="inline-flex flex-wrap items-center p-1 bg-[#EFEAE0] rounded-xl border border-[#E2DBD0] gap-1"
+              role="tablist"
+              aria-label="Family table activities"
             >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Dreidel &amp; Gelt</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'story'}
-              onClick={() => setTab('story')}
-              className={`inline-flex items-center gap-1.5 px-3.5 min-h-[40px] py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
-                tab === 'story'
-                  ? 'bg-[#1D3B6E] text-[#F9F6F0]'
-                  : 'text-[#44403C] hover:text-[#1C1917]'
-              }`}
-            >
-              <BookOpen className="w-3.5 h-3.5" />
-              <span>Chanukah Story</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'trivia'}
-              onClick={() => setTab('trivia')}
-              className={`inline-flex items-center gap-1.5 px-3.5 min-h-[40px] py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
-                tab === 'trivia'
-                  ? 'bg-[#1D3B6E] text-[#F9F6F0]'
-                  : 'text-[#44403C] hover:text-[#1C1917]'
-              }`}
-            >
-              <Trophy className="w-3.5 h-3.5" />
-              <span>Family Trivia</span>
-            </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === 'dreidel'}
+                onClick={() => setTab('dreidel')}
+                className={`inline-flex items-center gap-1.5 px-3.5 min-h-[40px] py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+                  tab === 'dreidel'
+                    ? 'bg-[#1D3B6E] text-[#F9F6F0]'
+                    : 'text-[#44403C] hover:text-[#1C1917]'
+                }`}
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Dreidel &amp; Gelt</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === 'story'}
+                onClick={() => setTab('story')}
+                className={`inline-flex items-center gap-1.5 px-3.5 min-h-[40px] py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+                  tab === 'story'
+                    ? 'bg-[#1D3B6E] text-[#F9F6F0]'
+                    : 'text-[#44403C] hover:text-[#1C1917]'
+                }`}
+              >
+                <BookOpen className="w-3.5 h-3.5" />
+                <span>Chanukah Story</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === 'trivia'}
+                onClick={() => setTab('trivia')}
+                className={`inline-flex items-center gap-1.5 px-3.5 min-h-[40px] py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+                  tab === 'trivia'
+                    ? 'bg-[#1D3B6E] text-[#F9F6F0]'
+                    : 'text-[#44403C] hover:text-[#1C1917]'
+                }`}
+              >
+                <Trophy className="w-3.5 h-3.5" />
+                <span>Family Trivia</span>
+              </button>
+            </div>
+
+            <ShareModuleButton
+              target={{ chapter: 'family', sub: tab, anchor: 'family-table' }}
+              title={tabTitle}
+            />
           </div>
         </div>
 

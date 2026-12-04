@@ -11,8 +11,10 @@ import {
   NUSACH_CONFIGS,
   NUSACH_ORDER,
 } from '../data/chanukahData';
-import { CHABAD_TRACKS } from '../audio/chabadMusicEngine';
-import { YOUTUBE_CHANUKAH_TRACKS } from './ChabadMusicPlayer';
+import {
+  COLLIVE_DANCE_TRACKS,
+  YOUTUBE_CHANUKAH_TRACKS,
+} from './ChabadMusicPlayer';
 import { COLORING_WORKSHEETS } from './ColoringWorksheetsArt';
 import { useLanguage } from '../i18n/LanguageContext';
 import {
@@ -25,6 +27,7 @@ import {
   getLocalizedNusachInfo,
   getLocalizedPsalm30,
 } from '../i18n/liturgyTranslations';
+import { ShareModuleButton } from './ShareModuleButton';
 
 interface TableOfContentsDrawerProps {
   isOpen: boolean;
@@ -61,7 +64,7 @@ const CHAPTER_EXTRA_KEYWORDS: Record<Exclude<ChapterId, 'home'>, string> = {
   menorah: 'menorah candles shamash light lighting order nights halacha rambam oil wax mezuzah zmanim times sunset countdown city location what if blew out shabbat travel hotel חנוכיה נרות שמש הדלקה זמנים',
   siddur: 'blessings brachot brochos prayers siddur lehadlik sheasa shehecheyanu haneirot halalu maoz tzur psalm 30 chabad ashkenaz sephardi yemenite night mode wake lock read along coach trainer practice ברכות סידור הנרות הללו מעוז צור',
   card: 'printable blessing card double sided download pdf png html maoz tzur 6 stanzas custom fonts greeting card send a light whatsapp share dedication כרטיס ברכות הדפסה להורדה',
-  music: 'music songs niggun niggunim yeshivish chabad upmix youtube soundcloud instrumental offline keyboard audio מוזיקה שירים ניגונים',
+  music: 'music songs dance mixes collive ashi seper mendy kraus shlomo hecht zalmy chanowitz pen of the soul nachi forster berel zucker peretz chein niggun niggunim yeshivish chabad upmix spotify apple mp3 youtube soundcloud audio מוזיקה שירים ניגונים ריקודים',
   daily: 'daily inspiration 8 days chassidus rebbe tanya reflections actions kislev tevet notification schedule checklist print אור יומי חסידות',
   family: 'dreidel sevivon gelt tzedakah maaser nun gimmel hei shin peh story maccabees antiochus trivia quiz family game סביבון סיפור חנוכה חידון טריוויה',
   kitchen: 'recipes kitchen cooking latkes potato sufganiyot doughnuts jelly blintzes cheese dairy focaccia olive oil timer print scaler מתכונים לביבות סופגניות',
@@ -203,7 +206,23 @@ export function TableOfContentsDrawer({
       ),
     });
 
-    // 5. YouTube Chanukah & Yeshivish Tracks
+    // 5. COLlive Chanukah Dance Tracks
+    for (const track of COLLIVE_DANCE_TRACKS) {
+      entries.push({
+        id: `dance-${track.id}`,
+        kind: 'content',
+        chapterId: 'music',
+        chapterNumber: chapterNum('music'),
+        chapterTitle: copy.chapters.music.shortTitle,
+        title: `${track.title} · Dance Mix`,
+        subtitle: track.artist,
+        searchBlob: normalizeForSearch(
+          `${track.title} ${track.hebrewTitle} ${track.artist} ${track.credits} ${track.description} collive dance mix spotify apple mp3`
+        ),
+      });
+    }
+
+    // 6. YouTube Chanukah & Yeshivish Tracks
     for (const track of YOUTUBE_CHANUKAH_TRACKS) {
       entries.push({
         id: `yt-${track.id}`,
@@ -215,22 +234,6 @@ export function TableOfContentsDrawer({
         subtitle: `${track.artist} · ${track.category}`,
         searchBlob: normalizeForSearch(
           `${track.title} ${track.hebrewTitle ?? ''} ${track.artist} ${track.category} ${track.styleTag} ${track.description}`
-        ),
-      });
-    }
-
-    // 6. Offline Instrumental Chabad Niggunim
-    for (const track of CHABAD_TRACKS) {
-      entries.push({
-        id: `synth-${track.id}`,
-        kind: 'content',
-        chapterId: 'music',
-        chapterNumber: chapterNum('music'),
-        chapterTitle: copy.chapters.music.shortTitle,
-        title: `${track.title} (Instrumental)`,
-        subtitle: `${track.category} · ${track.origin}`,
-        searchBlob: normalizeForSearch(
-          `${track.title} ${track.hebrewTitle} ${track.category} ${track.origin} ${track.story} ${track.lyricsTranslit ?? ''} instrumental offline`
         ),
       });
     }
@@ -577,52 +580,62 @@ export function TableOfContentsDrawer({
                 style={{ borderColor: 'var(--theme-border, #E2DBD0)' }}
               />
 
-              {/* Numbered Chapters 01–07 */}
+              {/* Numbered Chapters */}
               {CHAPTER_LIST.map((ch) => {
                 const info = copy.chapters[ch.id];
                 const isActive = activeChapter === ch.id;
                 return (
-                  <button
+                  <div
                     key={ch.id}
-                    type="button"
-                    onClick={() => handleChoose(ch.id)}
-                    aria-current={isActive ? 'page' : undefined}
-                    className={`w-full flex items-start justify-between gap-3 px-3.5 py-3 rounded-xl border text-start transition-colors cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-[#1D3B6E] ${
+                    className={`w-full flex items-center justify-between gap-1.5 pe-2 rounded-xl border transition-colors ${
                       isActive
                         ? 'bg-white border-[#1D3B6E] shadow-xs'
                         : 'bg-transparent border-transparent hover:bg-white/75 hover:border-[#E2DBD0]'
                     }`}
                   >
-                    <div className="flex items-start gap-3 min-w-0">
-                      <span
-                        className="mt-0.5 text-xs font-mono tabular-nums font-semibold shrink-0 w-6"
-                        style={{
-                          color: isActive
-                            ? 'var(--theme-accent, #1D3B6E)'
-                            : 'var(--theme-secondary, #B86F14)',
-                        }}
-                      >
-                        {ch.number}
-                      </span>
-                      <div className="min-w-0">
-                        <p
-                          className={`text-sm font-serif font-medium leading-snug ${
-                            isActive ? 'text-[#1C1917]' : 'text-[#292524]'
-                          }`}
+                    <button
+                      type="button"
+                      onClick={() => handleChoose(ch.id)}
+                      aria-current={isActive ? 'page' : undefined}
+                      className="flex-1 min-w-0 flex items-start justify-between gap-3 px-3.5 py-3 text-start cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-[#1D3B6E] rounded-xl"
+                    >
+                      <div className="flex items-start gap-3 min-w-0">
+                        <span
+                          className="mt-0.5 text-xs font-mono tabular-nums font-semibold shrink-0 w-6"
+                          style={{
+                            color: isActive
+                              ? 'var(--theme-accent, #1D3B6E)'
+                              : 'var(--theme-secondary, #B86F14)',
+                          }}
                         >
-                          {info.title}
-                        </p>
-                        <p className="text-xs text-[#57534E] mt-0.5 leading-relaxed line-clamp-2">
-                          {info.subtitle}
-                        </p>
+                          {ch.number}
+                        </span>
+                        <div className="min-w-0">
+                          <p
+                            className={`text-sm font-serif font-medium leading-snug ${
+                              isActive ? 'text-[#1C1917]' : 'text-[#292524]'
+                            }`}
+                          >
+                            {info.title}
+                          </p>
+                          <p className="text-xs text-[#57534E] mt-0.5 leading-relaxed line-clamp-2">
+                            {info.subtitle}
+                          </p>
+                        </div>
                       </div>
-                    </div>
-                    <ArrowRight
-                      className={`w-4 h-4 mt-1 shrink-0 transition-transform ${
-                        isActive ? 'text-[#1D3B6E]' : 'text-[#A8A29E]'
-                      } ${langMeta.dir === 'rtl' ? 'rotate-180' : ''}`}
+                      <ArrowRight
+                        className={`w-4 h-4 mt-1 shrink-0 transition-transform ${
+                          isActive ? 'text-[#1D3B6E]' : 'text-[#A8A29E]'
+                        } ${langMeta.dir === 'rtl' ? 'rotate-180' : ''}`}
+                      />
+                    </button>
+                    <ShareModuleButton
+                      target={{ chapter: ch.id, anchor: ch.anchorId }}
+                      title={info.title}
+                      variant="icon"
+                      className="shrink-0"
                     />
-                  </button>
+                  </div>
                 );
               })}
             </>

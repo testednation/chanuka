@@ -8,6 +8,7 @@ import {
   getLocalizedHaneirot,
   getLocalizedNusachInfo,
 } from '../i18n/liturgyTranslations';
+import { ShareModuleButton } from './ShareModuleButton';
 
 interface AtTheMenorahModalProps {
   isOpen: boolean;
@@ -205,6 +206,12 @@ export function AtTheMenorahModal({
         </div>
 
         <div className="flex items-center gap-2">
+          <ShareModuleButton
+            target={{ chapter: 'siddur', sub: 'night-mode', night }}
+            title={`${copy.title} (${copy.nightLabel(night)})`}
+            variant="dark"
+          />
+
           {/* Font size controls */}
           <div className="inline-flex items-center rounded-lg border border-white/15 bg-white/5 p-0.5">
             <button

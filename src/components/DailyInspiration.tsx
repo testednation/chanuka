@@ -16,6 +16,7 @@ import {
   getNotificationPermission,
   loadNotificationPrefs,
 } from '../utils/dailyNotifications';
+import { ShareModuleButton } from './ShareModuleButton';
 
 const STORAGE_KEY = 'ohr_chanukah_completed_days_v1';
 
@@ -155,6 +156,12 @@ export function DailyInspiration({ requestedDay }: DailyInspirationProps = {}) {
               <Printer className="w-4 h-4 text-[#1D3B6E] shrink-0" />
               <span>{getSchedulePrintButtonLabel(lang)}</span>
             </button>
+
+            <ShareModuleButton
+              target={{ chapter: 'daily', day: selectedDay, anchor: 'daily-inspiration' }}
+              title={`${t.daily.dayLabel(selectedDay)}: ${t.daily.dayTitles[selectedDay] ?? insight.title}`}
+              className="min-h-[40px] px-3.5 sm:text-sm"
+            />
           </div>
         </div>
 

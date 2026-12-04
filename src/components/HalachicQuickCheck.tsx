@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { ChevronDown, HelpCircle, Search } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 import type { SiteLangId } from '../i18n/translations';
+import { ShareModuleButton } from './ShareModuleButton';
 
 interface HalachicQA {
   id: string;
@@ -204,12 +205,19 @@ export function HalachicQuickCheck() {
   }, [category, query]);
 
   return (
-    <div id="halachic-quick-check" className="mt-8 bg-white rounded-2xl border border-[#E2DBD0] overflow-hidden">
+    <div id="halachic-quick-check" className="mt-8 bg-white rounded-2xl border border-[#E2DBD0] overflow-hidden scroll-mt-20">
       <div className="px-4 sm:px-6 py-4 bg-[#F9F6F0]/75 border-b border-[#E2DBD0] flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div>
-          <p className="text-[11px] font-medium tracking-widest uppercase text-[#57534E]">
-            {copy.kicker}
-          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="text-[11px] font-medium tracking-widest uppercase text-[#57534E]">
+              {copy.kicker}
+            </p>
+            <ShareModuleButton
+              target={{ chapter: 'menorah', sub: 'halacha', anchor: 'halachic-quick-check' }}
+              title={copy.heading}
+              variant="subtle"
+            />
+          </div>
           <h3 className="text-lg sm:text-xl font-serif font-medium text-[#1C1917] mt-0.5 flex items-center gap-2">
             <HelpCircle className="w-4 h-4 text-[#B86F14] shrink-0" />
             <span>{copy.heading}</span>

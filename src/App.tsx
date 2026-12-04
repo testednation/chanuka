@@ -1,9 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Play,
-  Pause,
-  SkipBack,
-  SkipForward,
   Music,
   ArrowRight,
   ArrowLeft,
@@ -16,14 +12,7 @@ import {
   ScrollText,
   Printer,
 } from 'lucide-react';
-import {
-  CHABAD_TRACKS,
-  ChabadAudioEngine,
-  ChabadTrack,
-  InstrumentVoicing,
-  TempoMood,
-  getTrackDurationSeconds,
-} from './audio/chabadMusicEngine';
+import { playCandleChime } from './audio/candleChime';
 import {
   FONT_SCALES,
   FontScaleId,
@@ -47,10 +36,11 @@ import { ChabadMusicPlayer } from './components/ChabadMusicPlayer';
 import { DailyInspiration } from './components/DailyInspiration';
 import { ColoringStudio } from './components/ColoringStudio';
 import { ContactFeedback } from './components/ContactFeedback';
-import { FamilyTableHub } from './components/FamilyTableHub';
+import { FamilyTableHub, FamilyTabId } from './components/FamilyTableHub';
 import { ChanukahKitchen } from './components/ChanukahKitchen';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { OfflineIndicator } from './components/OfflineIndicator';
+import { ShareModuleButton } from './components/ShareModuleButton';
 import { StyleMenu } from './components/StyleMenu';
 import { TableOfContentsDrawer } from './components/TableOfContentsDrawer';
 import { LanguageSwitcher } from './components/LanguageSwitcher';
@@ -64,6 +54,11 @@ import {
   OPEN_CHANUKAH_DAY_EVENT,
   checkAndDispatchDueNotification,
 } from './utils/dailyNotifications';
+import {
+  ShareTarget,
+  parseShareTargetFromUrl,
+  syncBrowserUrlToTarget,
+} from './utils/shareModule';
 import { useLanguage } from './i18n/LanguageContext';
 
 const STORAGE_SITE_FONT = 'ohr-chanukah-site-font';
@@ -125,30 +120,48 @@ function readStoredLayoutMode(): LayoutMode {
 export default function App() {
   const { t, lang, langMeta } = useLanguage();
   const navCopy = getNavigationCopy(lang);
-  const engineRef = useRef<ChabadAudioEngine | null>(null);
-  const lastNonZeroVolumeRef = useRef<number>(0.72);
+  const [requestedMusicTrackId, setRequestedMusicTrackId] = useState<string | null>(null);
 
-  const [currentTrack, setCurrentTrack] = useState<ChabadTrack>(CHABAD_TRACKS[0]);
-  const [isPlaying, setIsPlaying] = useState<boolean>(false);
-  const [progress, setProgress] = useState<number>(0);
-  const [elapsedSec, setElapsedSec] = useState<number>(0);
-  const [totalSec, setTotalSec] = useState<number>(() =>
-    getTrackDurationSeconds(CHABAD_TRACKS[0], 'traditional')
-  );
-  const [energy, setEnergy] = useState<number>(0.25);
-  const [sectionLabel, setSectionLabel] = useState<string | undefined>(
-    CHABAD_TRACKS[0].notes[0]?.sectionLabel
-  );
-  const [voicing, setVoicing] = useState<InstrumentVoicing>(CHABAD_TRACKS[0].defaultVoicing);
-  const [tempoMood, setTempoMood] = useState<TempoMood>('traditional');
-  const [volume, setVolume] = useState<number>(0.72);
+  // Parse initial deep-link URL (?section=...&sub=...&day=...&night=...&recipe=...#anchor)
+  const initialDeepLinkRef = useRef<ShareTarget | null | undefined>(undefined);
+  if (initialDeepLinkRef.current === undefined) {
+    initialDeepLinkRef.current = parseShareTargetFromUrl();
+  }
+  const initialTarget = initialDeepLinkRef.current;
 
   // Navigation: Focused chapter mode (simple & uncluttered default) or All on One Page
   const [layoutMode, setLayoutMode] = useState<LayoutMode>(() => readStoredLayoutMode());
-  const [activeChapter, setActiveChapter] = useState<ChapterId>('home');
-  const [scrollActiveChapter, setScrollActiveChapter] = useState<ChapterId>('home');
+  const [activeChapter, setActiveChapter] = useState<ChapterId>(
+    () => initialTarget?.chapter ?? 'home'
+  );
+  const [scrollActiveChapter, setScrollActiveChapter] = useState<ChapterId>(
+    () => initialTarget?.chapter ?? 'home'
+  );
   const [tocOpen, setTocOpen] = useState<boolean>(false);
-  const [requestedDailyDay, setRequestedDailyDay] = useState<number | null>(null);
+  const [requestedDailyDay, setRequestedDailyDay] = useState<number | null>(
+    () => initialTarget?.day ?? null
+  );
+  const [requestedSub, setRequestedSub] = useState<string | null>(
+    () => initialTarget?.sub ?? null
+  );
+  const [requestedNight, setRequestedNight] = useState<number | null>(
+    () => initialTarget?.night ?? null
+  );
+  const [requestedFamilyTab, setRequestedFamilyTab] = useState<FamilyTabId | null>(() => {
+    const s = initialTarget?.sub;
+    return s === 'dreidel' || s === 'story' || s === 'trivia' ? s : null;
+  });
+  const [requestedRecipeId, setRequestedRecipeId] = useState<string | null>(
+    () => initialTarget?.recipe ?? null
+  );
+  const [pendingScrollAnchor, setPendingScrollAnchor] = useState<string | null>(() => {
+    if (!initialTarget) return null;
+    if (initialTarget.anchor) return initialTarget.anchor;
+    if (initialTarget.chapter !== 'home') {
+      return CHAPTER_LIST.find((c) => c.id === initialTarget.chapter)?.anchorId ?? null;
+    }
+    return null;
+  });
 
   // Unified Style Menu: Theme, Typography, Hebrew Script & Reading Size with live hover preview
   const [theme, setTheme] = useState<SiteThemeId>(() => readStoredTheme());
@@ -160,12 +173,6 @@ export default function App() {
   const [fontScale, setFontScale] = useState<FontScaleId>(() => readStoredFontScale());
   const [previewFontScale, setPreviewFontScale] = useState<FontScaleId | null>(null);
   const [styleMenuOpen, setStyleMenuOpen] = useState<boolean>(false);
-
-  const currentTrackRef = useRef<ChabadTrack>(currentTrack);
-  currentTrackRef.current = currentTrack;
-  if (volume > 0) {
-    lastNonZeroVolumeRef.current = volume;
-  }
 
   const effectiveTheme = SITE_THEMES[previewTheme ?? theme];
   const effectiveSiteFont = SITE_FONTS[previewSiteFont ?? siteFont];
@@ -256,177 +263,85 @@ export default function App() {
     return () => observer.disconnect();
   }, [layoutMode]);
 
-  useEffect(() => {
-    const engine = new ChabadAudioEngine();
-    engineRef.current = engine;
-
-    engine.setCallbacks(
-      (prog, elapsed, total, level, label) => {
-        setProgress(prog);
-        setElapsedSec(elapsed);
-        setTotalSec(total);
-        setEnergy(level);
-        if (label) setSectionLabel(label);
-      },
-      () => {
-        const idx = CHABAD_TRACKS.findIndex((tr) => tr.id === currentTrackRef.current.id);
-        const nextTrack = CHABAD_TRACKS[(idx + 1) % CHABAD_TRACKS.length];
-        setCurrentTrack(nextTrack);
-        setVoicing(nextTrack.defaultVoicing);
-        engine.setVoicing(nextTrack.defaultVoicing);
-        engine.loadTrack(nextTrack, true);
-        setIsPlaying(true);
-      }
-    );
-
-    engine.loadTrack(CHABAD_TRACKS[0], false);
-
-    return () => {
-      engine.dispose();
-      engineRef.current = null;
-    };
-  }, []);
-
-  const handleSelectTrack = useCallback((track: ChabadTrack, autoPlay = true) => {
-    setCurrentTrack(track);
-    setVoicing(track.defaultVoicing);
-    const engine = engineRef.current;
-    if (!engine) return;
-    engine.setVoicing(track.defaultVoicing);
-    engine.loadTrack(track, autoPlay);
-    setIsPlaying(autoPlay);
-  }, []);
-
-  const handlePlayTrackById = useCallback(
-    (trackId: string) => {
-      const found = CHABAD_TRACKS.find((tr) => tr.id === trackId);
-      if (found) {
-        handleSelectTrack(found, true);
-      }
-    },
-    [handleSelectTrack]
-  );
-
-  const handleTogglePlay = useCallback(() => {
-    const engine = engineRef.current;
-    if (!engine) return;
-    if (isPlaying) {
-      engine.pause();
-      setIsPlaying(false);
-    } else {
-      engine.play();
-      setIsPlaying(true);
-    }
-  }, [isPlaying]);
-
-  const handlePauseSynth = useCallback(() => {
-    engineRef.current?.pause();
-    setIsPlaying(false);
-  }, []);
-
-  const handlePrevTrack = useCallback(() => {
-    const idx = CHABAD_TRACKS.findIndex((tr) => tr.id === currentTrack.id);
-    const prev = CHABAD_TRACKS[(idx - 1 + CHABAD_TRACKS.length) % CHABAD_TRACKS.length];
-    handleSelectTrack(prev, isPlaying);
-  }, [currentTrack.id, handleSelectTrack, isPlaying]);
-
-  const handleNextTrack = useCallback(() => {
-    const idx = CHABAD_TRACKS.findIndex((tr) => tr.id === currentTrack.id);
-    const next = CHABAD_TRACKS[(idx + 1) % CHABAD_TRACKS.length];
-    handleSelectTrack(next, isPlaying);
-  }, [currentTrack.id, handleSelectTrack, isPlaying]);
-
-  const handleSeek = useCallback((fraction: number) => {
-    engineRef.current?.seekToFraction(fraction);
-  }, []);
-
-  const handleChangeVoicing = useCallback((nextVoicing: InstrumentVoicing) => {
-    setVoicing(nextVoicing);
-    engineRef.current?.setVoicing(nextVoicing);
-  }, []);
-
-  const handleChangeTempo = useCallback((nextTempo: TempoMood) => {
-    setTempoMood(nextTempo);
-    engineRef.current?.setTempoMood(nextTempo);
-    setTotalSec(getTrackDurationSeconds(currentTrackRef.current, nextTempo));
-  }, []);
-
-  const handleChangeVolume = useCallback((vol: number) => {
-    setVolume(vol);
-    engineRef.current?.setVolume(vol);
-  }, []);
-
   const handlePlayChime = useCallback((step: number) => {
-    engineRef.current?.playCandleChime(step);
+    playCandleChime(step);
   }, []);
 
-  // Keep music keyboard shortcuts working across chapters when audio is playing in focused mode
-  const isMusicPlayerMounted = layoutMode === 'scroll' || activeChapter === 'music';
+  const applyDeepLinkTarget = useCallback((target: ShareTarget) => {
+    setActiveChapter(target.chapter);
+    setScrollActiveChapter(target.chapter);
+    if (target.day) setRequestedDailyDay(target.day);
+    if (target.night) setRequestedNight(target.night);
+    if (target.sub) {
+      setRequestedSub(target.sub);
+      if (target.sub === 'dreidel' || target.sub === 'story' || target.sub === 'trivia') {
+        setRequestedFamilyTab(target.sub);
+      }
+    }
+    if (target.recipe) setRequestedRecipeId(target.recipe);
+
+    const anchor =
+      target.anchor ??
+      (target.chapter !== 'home'
+        ? CHAPTER_LIST.find((c) => c.id === target.chapter)?.anchorId ?? null
+        : null);
+    if (anchor) {
+      setPendingScrollAnchor(anchor);
+    }
+  }, []);
+
+  // Scroll smoothly into deep-linked section/sub-module anchor once mounted
   useEffect(() => {
-    if (isMusicPlayerMounted || !isPlaying || styleMenuOpen || tocOpen) return;
+    if (!pendingScrollAnchor) return;
+    const isChapterTopInFocused =
+      layoutMode === 'focused' &&
+      CHAPTER_LIST.some((c) => c.anchorId === pendingScrollAnchor);
 
-    const handleGlobalMusicKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.tagName === 'SELECT' ||
-          target.isContentEditable)
-      ) {
-        return;
-      }
-
-      const isSpace = e.code === 'Space' || e.key === ' ';
-      if (isSpace || e.key === 'k' || e.key === 'K') {
-        if (
-          isSpace &&
-          target?.closest(
-            'button, a[href], summary, [role="button"], [role="tab"], [role="checkbox"], [role="switch"]'
-          )
-        ) {
-          return;
+    const timer = window.setTimeout(() => {
+      if (isChapterTopInFocused) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        const el = document.getElementById(pendingScrollAnchor);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
-        e.preventDefault();
-        handleTogglePlay();
-        return;
       }
-      if (!e.shiftKey && e.key === 'ArrowLeft') {
-        if (target?.closest('[role="slider"]')) return;
-        e.preventDefault();
-        handlePrevTrack();
-        return;
-      }
-      if (!e.shiftKey && e.key === 'ArrowRight') {
-        if (target?.closest('[role="slider"]')) return;
-        e.preventDefault();
-        handleNextTrack();
-        return;
-      }
-      if (!e.shiftKey && (e.key === 'm' || e.key === 'M')) {
-        e.preventDefault();
-        handleChangeVolume(volume > 0 ? 0 : lastNonZeroVolumeRef.current || 0.72);
+      setPendingScrollAnchor(null);
+    }, 90);
+
+    return () => window.clearTimeout(timer);
+  }, [pendingScrollAnchor, activeChapter, layoutMode]);
+
+  // React to browser Back/Forward or pasted #hash deep links
+  useEffect(() => {
+    const handleLocationChange = () => {
+      const target = parseShareTargetFromUrl();
+      if (target) {
+        applyDeepLinkTarget(target);
+      } else {
+        setActiveChapter('home');
+        setScrollActiveChapter('home');
       }
     };
-
-    window.addEventListener('keydown', handleGlobalMusicKey);
-    return () => window.removeEventListener('keydown', handleGlobalMusicKey);
-  }, [
-    handleChangeVolume,
-    handleNextTrack,
-    handlePrevTrack,
-    handleTogglePlay,
-    isMusicPlayerMounted,
-    isPlaying,
-    styleMenuOpen,
-    tocOpen,
-    volume,
-  ]);
+    window.addEventListener('popstate', handleLocationChange);
+    window.addEventListener('hashchange', handleLocationChange);
+    return () => {
+      window.removeEventListener('popstate', handleLocationChange);
+      window.removeEventListener('hashchange', handleLocationChange);
+    };
+  }, [applyDeepLinkTarget]);
 
   const navigateToChapter = useCallback(
     (chapter: ChapterId) => {
       setActiveChapter(chapter);
+      setRequestedSub(null);
+      const meta = CHAPTER_LIST.find((c) => c.id === chapter);
+      syncBrowserUrlToTarget(
+        chapter === 'home'
+          ? { chapter: 'home' }
+          : { chapter, anchor: meta?.anchorId }
+      );
+
       if (layoutMode === 'focused') {
         window.scrollTo({ top: 0, behavior: 'smooth' });
         return;
@@ -437,7 +352,6 @@ export default function App() {
         window.scrollTo({ top: 0, behavior: 'smooth' });
         return;
       }
-      const meta = CHAPTER_LIST.find((c) => c.id === chapter);
       if (meta) {
         const el = document.getElementById(meta.anchorId);
         if (el) {
@@ -446,6 +360,14 @@ export default function App() {
       }
     },
     [layoutMode]
+  );
+
+  const handlePlayTrackById = useCallback(
+    (trackId: string) => {
+      setRequestedMusicTrackId(trackId);
+      navigateToChapter('music');
+    },
+    [navigateToChapter]
   );
 
   const handleChangeLayoutMode = useCallback((mode: LayoutMode) => {
@@ -629,15 +551,22 @@ export default function App() {
                 </span>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setTocOpen(true)}
-                className="inline-flex items-center gap-1.5 font-medium hover:underline whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1D3B6E] rounded-xs"
-                style={{ color: 'var(--theme-accent, #1D3B6E)' }}
-              >
-                <List className="w-3.5 h-3.5" />
-                <span>{navCopy.allChapters}</span>
-              </button>
+              <div className="flex items-center gap-4 shrink-0">
+                <ShareModuleButton
+                  target={{ chapter: currentChapterMeta.id, anchor: currentChapterMeta.anchorId }}
+                  title={navCopy.chapters[currentChapterMeta.id].title}
+                  variant="subtle"
+                />
+                <button
+                  type="button"
+                  onClick={() => setTocOpen(true)}
+                  className="inline-flex items-center gap-1.5 font-medium hover:underline whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1D3B6E] rounded-xs"
+                  style={{ color: 'var(--theme-accent, #1D3B6E)' }}
+                >
+                  <List className="w-3.5 h-3.5" />
+                  <span>{navCopy.allChapters}</span>
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -747,13 +676,13 @@ export default function App() {
                     return (
                       <li
                         key={ch.id}
-                        className="border-b"
+                        className="border-b flex items-center gap-2"
                         style={{ borderColor: 'var(--theme-border, #E2DBD0)' }}
                       >
                         <button
                           type="button"
                           onClick={() => navigateToChapter(ch.id)}
-                          className="group w-full py-4 sm:py-5 flex items-baseline justify-between gap-4 text-start transition-colors cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D3B6E] rounded-md"
+                          className="group flex-1 min-w-0 py-4 sm:py-5 flex items-baseline justify-between gap-4 text-start transition-colors cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D3B6E] rounded-md"
                         >
                           <div className="flex items-baseline gap-4 min-w-0">
                             <span
@@ -777,6 +706,12 @@ export default function App() {
                             }`}
                           />
                         </button>
+                        <ShareModuleButton
+                          target={{ chapter: ch.id, anchor: ch.anchorId }}
+                          title={info.title}
+                          variant="icon"
+                          className="shrink-0"
+                        />
                       </li>
                     );
                   })}
@@ -815,6 +750,8 @@ export default function App() {
             onChangeHebrewFont={setHebrewFont}
             onPreviewHebrewFont={setPreviewHebrewFont}
             onOpenFontStudio={() => setStyleMenuOpen(true)}
+            requestedSub={requestedSub}
+            requestedNight={requestedNight}
           />
         )}
 
@@ -824,31 +761,14 @@ export default function App() {
         {(layoutMode === 'scroll' || activeChapter === 'music') && (
           <div className="no-print">
             <ChabadMusicPlayer
-              currentTrack={currentTrack}
-              isPlaying={isPlaying}
-              progress={progress}
-              elapsedSec={elapsedSec}
-              totalSec={totalSec}
-              energy={energy}
-              sectionLabel={sectionLabel}
-              voicing={voicing}
-              tempoMood={tempoMood}
-              volume={volume}
-              onSelectTrack={handleSelectTrack}
-              onTogglePlay={handleTogglePlay}
-              onPauseSynth={handlePauseSynth}
-              onPrev={handlePrevTrack}
-              onNext={handleNextTrack}
-              onSeek={handleSeek}
-              onChangeVoicing={handleChangeVoicing}
-              onChangeTempo={handleChangeTempo}
-              onChangeVolume={handleChangeVolume}
               isActiveSection={
                 layoutMode === 'focused'
                   ? activeChapter === 'music'
                   : scrollActiveChapter === 'music'
               }
               shortcutsDisabled={styleMenuOpen || tocOpen}
+              requestedSub={requestedSub}
+              requestedTrackId={requestedMusicTrackId}
             />
           </div>
         )}
@@ -865,12 +785,16 @@ export default function App() {
         {/* ================================================================ */}
         {/* CHAPTER 06: FAMILY TABLE — DREIDEL, STORY & TRIVIA               */}
         {/* ================================================================ */}
-        {(layoutMode === 'scroll' || activeChapter === 'family') && <FamilyTableHub />}
+        {(layoutMode === 'scroll' || activeChapter === 'family') && (
+          <FamilyTableHub requestedTab={requestedFamilyTab} />
+        )}
 
         {/* ================================================================ */}
         {/* CHAPTER 07: CHANUKAH KITCHEN RECIPE CARDS                        */}
         {/* ================================================================ */}
-        {(layoutMode === 'scroll' || activeChapter === 'kitchen') && <ChanukahKitchen />}
+        {(layoutMode === 'scroll' || activeChapter === 'kitchen') && (
+          <ChanukahKitchen requestedRecipeId={requestedRecipeId} />
+        )}
 
         {/* ================================================================ */}
         {/* CHAPTER 08: KIDS COLORING BOOK WORKSHEETS                        */}
@@ -1049,55 +973,6 @@ export default function App() {
         onResetDefaults={handleResetStyle}
       />
 
-      {/* Slim Floating Audio Mini-Bar (Only visible when music is actively playing) */}
-      {isPlaying && (
-        <div
-          role="region"
-          aria-label="Now playing music controls"
-          data-music-minibar="true"
-          className="no-print fixed bottom-[72px] left-3 right-3 md:left-auto md:bottom-4 md:right-4 z-40 md:max-w-sm bg-[#111D36] text-[#F9F6F0] rounded-xl border border-white/15 shadow-lg px-3.5 py-2 flex items-center gap-2.5"
-        >
-          <button
-            type="button"
-            onClick={handlePrevTrack}
-            aria-label="Previous melody (Left Arrow)"
-            aria-keyshortcuts="ArrowLeft"
-            className="min-w-[36px] min-h-[36px] md:min-w-0 md:min-h-0 flex items-center justify-center p-1.5 text-[#CBD5E1] hover:text-white transition-colors shrink-0 cursor-pointer rounded-md focus-visible:outline-2 focus-visible:outline-[#E89B2D]"
-          >
-            <SkipBack className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={handleTogglePlay}
-            aria-label="Pause music (Space)"
-            aria-keyshortcuts="Space k"
-            className="w-10 h-10 md:w-8 md:h-8 rounded-full bg-[#D98218] text-[#111827] flex items-center justify-center shrink-0 hover:bg-[#E89B2D] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDE68A]"
-          >
-            {isPlaying ? (
-              <Pause className="w-4 h-4 md:w-3.5 md:h-3.5" />
-            ) : (
-              <Play className="w-4 h-4 md:w-3.5 md:h-3.5" />
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={() => navigateToChapter('music')}
-            className="min-w-0 flex-1 text-start hover:opacity-90 transition-opacity py-1 rounded-xs cursor-pointer focus-visible:outline-2 focus-visible:outline-[#E89B2D]"
-          >
-            <p className="text-xs font-medium truncate">{currentTrack.title}</p>
-            <p className="text-[11px] text-[#CBD5E1] truncate">{currentTrack.category}</p>
-          </button>
-          <button
-            type="button"
-            onClick={handleNextTrack}
-            aria-label="Next melody (Right Arrow)"
-            aria-keyshortcuts="ArrowRight"
-            className="min-w-[36px] min-h-[36px] md:min-w-0 md:min-h-0 flex items-center justify-center p-1.5 text-[#CBD5E1] hover:text-white transition-colors shrink-0 cursor-pointer rounded-md focus-visible:outline-2 focus-visible:outline-[#E89B2D]"
-          >
-            <SkipForward className="w-4 h-4" />
-          </button>
-        </div>
-      )}
 
       {/* Mobile Bottom Thumb-Zone Tab Bar (Strictly < 15% mobile viewport height) */}
       <nav

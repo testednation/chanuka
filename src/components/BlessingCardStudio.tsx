@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Download,
   Printer,
@@ -36,6 +36,7 @@ import {
 } from '../i18n/liturgyTranslations';
 import { CountryFlag } from './LanguageSwitcher';
 import { GreetingCardBuilder } from './GreetingCardBuilder';
+import { ShareModuleButton } from './ShareModuleButton';
 
 type CardThemeId = 'archival' | 'midnight' | 'inksaver';
 type CardLangMode = 'full' | 'bilingual' | 'hebrew';
@@ -138,6 +139,7 @@ export interface BlessingCardStudioProps {
   previewHebrewFont: HebrewFontId | null;
   onChangeHebrewFont: (font: HebrewFontId) => void;
   onPreviewHebrewFont: (font: HebrewFontId | null) => void;
+  requestedStudioMode?: 'blessing' | 'greeting' | null;
 }
 
 type CardSectionKey =
@@ -2218,6 +2220,7 @@ export function BlessingCardStudio({
   previewHebrewFont,
   onChangeHebrewFont,
   onPreviewHebrewFont,
+  requestedStudioMode,
 }: BlessingCardStudioProps) {
   const { t, lang: siteLang } = useLanguage();
   const [layoutMode, setLayoutMode] = useState<CardLayoutMode>('double');
@@ -2244,7 +2247,15 @@ export function BlessingCardStudio({
   const [exportMessage, setExportMessage] = useState<string | null>(null);
   const [copiedText, setCopiedText] = useState<boolean>(false);
   const [mobilePanel, setMobilePanel] = useState<'customize' | 'preview'>('customize');
-  const [studioMode, setStudioMode] = useState<'blessing' | 'greeting'>('blessing');
+  const [studioMode, setStudioMode] = useState<'blessing' | 'greeting'>(
+    () => requestedStudioMode ?? 'blessing'
+  );
+
+  useEffect(() => {
+    if (requestedStudioMode) {
+      setStudioMode(requestedStudioMode);
+    }
+  }, [requestedStudioMode]);
 
   const cardLang: SiteLangId = cardLangOverride ?? siteLang;
   const orientationLabels = ORIENTATION_LABELS[siteLang] ?? ORIENTATION_LABELS.en;
@@ -2478,37 +2489,48 @@ export function BlessingCardStudio({
             </p>
           </div>
 
-          <div
-            className="inline-flex items-center p-1 bg-[#EFEAE0] rounded-xl border border-[#E2DBD0] self-start lg:self-auto"
-            role="tablist"
-            aria-label="Card studio mode"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={studioMode === 'blessing'}
-              onClick={() => setStudioMode('blessing')}
-              className={`px-3.5 min-h-[40px] py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
-                studioMode === 'blessing'
-                  ? 'bg-[#1D3B6E] text-[#F9F6F0]'
-                  : 'text-[#44403C] hover:text-[#1C1917]'
-              }`}
+          <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-auto">
+            <div
+              className="inline-flex items-center p-1 bg-[#EFEAE0] rounded-xl border border-[#E2DBD0]"
+              role="tablist"
+              aria-label="Card studio mode"
             >
-              Printable Blessing Card
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={studioMode === 'greeting'}
-              onClick={() => setStudioMode('greeting')}
-              className={`px-3.5 min-h-[40px] py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+              <button
+                type="button"
+                role="tab"
+                aria-selected={studioMode === 'blessing'}
+                onClick={() => setStudioMode('blessing')}
+                className={`px-3.5 min-h-[40px] py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+                  studioMode === 'blessing'
+                    ? 'bg-[#1D3B6E] text-[#F9F6F0]'
+                    : 'text-[#44403C] hover:text-[#1C1917]'
+                }`}
+              >
+                Printable Blessing Card
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={studioMode === 'greeting'}
+                onClick={() => setStudioMode('greeting')}
+                className={`px-3.5 min-h-[40px] py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+                  studioMode === 'greeting'
+                    ? 'bg-[#1D3B6E] text-[#F9F6F0]'
+                    : 'text-[#44403C] hover:text-[#1C1917]'
+                }`}
+              >
+                Send a Light Greeting Card
+              </button>
+            </div>
+
+            <ShareModuleButton
+              target={{ chapter: 'card', sub: studioMode, anchor: 'blessing-card-studio' }}
+              title={
                 studioMode === 'greeting'
-                  ? 'bg-[#1D3B6E] text-[#F9F6F0]'
-                  : 'text-[#44403C] hover:text-[#1C1917]'
-              }`}
-            >
-              Send a Light Greeting Card
-            </button>
+                  ? 'Send a Light Greeting Card'
+                  : 'Printable Blessing Card Studio'
+              }
+            />
           </div>
         </div>
 

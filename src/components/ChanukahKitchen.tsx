@@ -9,6 +9,7 @@ import {
   RotateCcw,
   Timer,
 } from 'lucide-react';
+import { ShareModuleButton } from './ShareModuleButton';
 
 interface RecipeIngredient {
   amount?: number;
@@ -273,12 +274,27 @@ function playKitchenBell(ctxRef: { current: AudioContext | null }) {
   }
 }
 
-export function ChanukahKitchen() {
-  const [selectedId, setSelectedId] = useState<string>(CHANUKAH_RECIPES[0].id);
+interface ChanukahKitchenProps {
+  requestedRecipeId?: string | null;
+}
+
+export function ChanukahKitchen({ requestedRecipeId }: ChanukahKitchenProps = {}) {
+  const [selectedId, setSelectedId] = useState<string>(() => {
+    if (requestedRecipeId && CHANUKAH_RECIPES.some((r) => r.id === requestedRecipeId)) {
+      return requestedRecipeId;
+    }
+    return CHANUKAH_RECIPES[0].id;
+  });
   const [scale, setScale] = useState<number>(1);
   const [checkedItems, setCheckedItems] = useState<Record<string, boolean>>({});
   const [timers, setTimers] = useState<ActiveTimer[]>([]);
   const audioCtxRef = useRef<AudioContext | null>(null);
+
+  useEffect(() => {
+    if (requestedRecipeId && CHANUKAH_RECIPES.some((r) => r.id === requestedRecipeId)) {
+      setSelectedId(requestedRecipeId);
+    }
+  }, [requestedRecipeId]);
 
   const recipe = CHANUKAH_RECIPES.find((r) => r.id === selectedId) ?? CHANUKAH_RECIPES[0];
 
@@ -367,14 +383,22 @@ export function ChanukahKitchen() {
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={handlePrintRecipe}
-              className="inline-flex items-center justify-center gap-2 px-4 min-h-[44px] py-2 text-xs sm:text-sm font-medium rounded-xl bg-[#1D3B6E] text-[#F9F6F0] hover:bg-[#13284D] transition-colors self-start lg:self-auto cursor-pointer"
-            >
-              <Printer className="w-4 h-4" />
-              <span>Print Recipe Card</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-auto">
+              <ShareModuleButton
+                target={{ chapter: 'kitchen', recipe: recipe.id, anchor: 'chanukah-kitchen' }}
+                title={recipe.title}
+                label="Share Recipe"
+                className="min-h-[44px] px-3.5 rounded-xl"
+              />
+              <button
+                type="button"
+                onClick={handlePrintRecipe}
+                className="inline-flex items-center justify-center gap-2 px-4 min-h-[44px] py-2 text-xs sm:text-sm font-medium rounded-xl bg-[#1D3B6E] text-[#F9F6F0] hover:bg-[#13284D] transition-colors cursor-pointer"
+              >
+                <Printer className="w-4 h-4" />
+                <span>Print Recipe Card</span>
+              </button>
+            </div>
           </div>
 
           {/* Recipe Selector Strip */}

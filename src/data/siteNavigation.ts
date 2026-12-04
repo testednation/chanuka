@@ -199,7 +199,7 @@ const NAV_COPY: Record<SiteLangId, NavigationCopy> = {
       music: {
         title: 'Chanukah Music',
         shortTitle: 'Music',
-        subtitle: 'Chabad niggunim, Yeshivish songs, Upmix, and offline instrumentals.',
+        subtitle: '4 COLlive dance tracks, Chabad niggunim, Yeshivish classics & SoundCloud.',
       },
       daily: {
         title: 'Eight Days of Light',
@@ -279,7 +279,7 @@ const NAV_COPY: Record<SiteLangId, NavigationCopy> = {
       music: {
         title: 'מוזיקת חנוכה וניגונים',
         shortTitle: 'מוזיקה',
-        subtitle: 'ניגוני חב״ד, שירים ישיבתיים, אפמיקס ומנגינות אינסטרומנטליות.',
+        subtitle: '4 מיקסי ריקוד חדשים, ניגוני חב״ד, שירים ישיבתיים ו-SoundCloud.',
       },
       daily: {
         title: 'שמונה ימים של אור',
@@ -359,7 +359,7 @@ const NAV_COPY: Record<SiteLangId, NavigationCopy> = {
       music: {
         title: 'Musique de Hanoucca',
         shortTitle: 'Musique',
-        subtitle: 'Nigounim Habad, chants yéchivich, Upmix et instrumentaux.',
+        subtitle: '4 mixes dance COLlive, nigounim Habad, chants yéchivich & SoundCloud.',
       },
       daily: {
         title: 'Huit Jours de Lumière',
@@ -439,7 +439,7 @@ const NAV_COPY: Record<SiteLangId, NavigationCopy> = {
       music: {
         title: 'Música de Jánuca',
         shortTitle: 'Música',
-        subtitle: 'Nigunim de Jabad, canciones yeshivish, Upmix e instrumentales.',
+        subtitle: '4 mixes dance COLlive, nigunim de Jabad, clásicos yeshivish y SoundCloud.',
       },
       daily: {
         title: 'Ocho Días de Luz',
@@ -519,7 +519,7 @@ const NAV_COPY: Record<SiteLangId, NavigationCopy> = {
       music: {
         title: 'Музыка Хануки',
         shortTitle: 'Музыка',
-        subtitle: 'Нигуны Хабада, ешивные песни, Upmix и офлайн-мелодии.',
+        subtitle: '4 танцевальных трека COLlive, нигуны Хабада, ешивные песни и SoundCloud.',
       },
       daily: {
         title: 'Восемь дней света',

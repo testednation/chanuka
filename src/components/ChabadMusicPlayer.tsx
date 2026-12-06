@@ -191,6 +191,8 @@ interface NativeAudioBarProps {
   onDownloadClick?: () => void;
   downloadLabel?: string;
   onClearLocal?: () => void;
+  onFallbackStream?: () => void;
+  fallbackLabel?: string;
 }
 
 function NativeAudioBar({
@@ -205,17 +207,25 @@ function NativeAudioBar({
   onDownloadClick,
   downloadLabel = 'Download',
   onClearLocal,
+  onFallbackStream,
+  fallbackLabel = 'Use Music Player',
 }: NativeAudioBarProps) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [isMuted, setIsMuted] = useState(false);
+  const [streamError, setStreamError] = useState(false);
+
+  const needsAnonymousCors =
+    src.startsWith('https://drive.usercontent.google.com') ||
+    src.startsWith('https://drive.google.com');
 
   useEffect(() => {
     setIsPlaying(false);
     setCurrentTime(0);
     setDuration(0);
+    setStreamError(false);
   }, [src]);
 
   useEffect(() => {
@@ -230,7 +240,17 @@ function NativeAudioBar({
     if (!audio) return;
     if (audio.paused) {
       onActivate();
-      void audio.play();
+      if (streamError || audio.error) {
+        setStreamError(false);
+        audio.load();
+      }
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {
+          setIsPlaying(false);
+          setStreamError(true);
+        });
+      }
     } else {
       audio.pause();
     }
@@ -242,11 +262,22 @@ function NativeAudioBar({
         key={src}
         ref={audioRef}
         src={src}
+        crossOrigin={needsAnonymousCors ? 'anonymous' : undefined}
         preload="metadata"
-        onPlay={() => setIsPlaying(true)}
+        onPlay={() => {
+          setStreamError(false);
+          setIsPlaying(true);
+        }}
         onPause={() => setIsPlaying(false)}
         onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
-        onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
+        onLoadedMetadata={(e) => {
+          setStreamError(false);
+          setDuration(e.currentTarget.duration);
+        }}
+        onError={() => {
+          setIsPlaying(false);
+          setStreamError(true);
+        }}
         onEnded={() => setIsPlaying(false)}
         className="hidden"
       />
@@ -352,6 +383,25 @@ function NativeAudioBar({
           </button>
         )}
       </div>
+
+      {streamError && (
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#E2DBD0] text-xs text-[#57534E]">
+          <span>
+            Direct stream couldn’t start in this browser—download the MP3 or play via the Music
+            Player.
+          </span>
+          {onFallbackStream && (
+            <button
+              type="button"
+              onClick={onFallbackStream}
+              className="inline-flex items-center gap-1 font-medium text-[#1D3B6E] hover:underline cursor-pointer whitespace-nowrap"
+            >
+              <Headphones className="w-3.5 h-3.5" />
+              <span>{fallbackLabel}</span>
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -1758,6 +1808,8 @@ export function ChabadMusicPlayer({
                     downloadHref={selectedYtTrack.localMp3Url}
                     downloadFilename={selectedYtTrack.localMp3Filename}
                     downloadLabel="Download MP3"
+                    onFallbackStream={() => setStageMode('audio')}
+                    fallbackLabel="Switch to Music Player"
                   />
                 </div>
               )}

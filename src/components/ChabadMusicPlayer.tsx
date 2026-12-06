@@ -21,6 +21,8 @@ import {
   ExternalLink,
   Video,
   Headphones,
+  Repeat,
+  Repeat1,
 } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 import { ShareModuleButton } from './ShareModuleButton';
@@ -68,6 +70,22 @@ interface ChabadMusicPlayerProps {
 interface LocalAudioFile {
   name: string;
   url: string;
+}
+
+type PlaybackFlowMode = 'continuous' | 'loop-track' | 'off';
+
+const STORAGE_PLAYBACK_FLOW = 'ohr-chanukah-playback-flow';
+
+function readStoredPlaybackFlow(): PlaybackFlowMode {
+  try {
+    const val = localStorage.getItem(STORAGE_PLAYBACK_FLOW);
+    if (val === 'continuous' || val === 'loop-track' || val === 'off') {
+      return val;
+    }
+  } catch {
+    // Ignore storage access restrictions
+  }
+  return 'continuous';
 }
 
 const KBD_CLASS =
@@ -193,6 +211,9 @@ interface NativeAudioBarProps {
   onClearLocal?: () => void;
   onFallbackStream?: () => void;
   fallbackLabel?: string;
+  loop?: boolean;
+  autoPlay?: boolean;
+  onEnded?: () => void;
 }
 
 function NativeAudioBar({
@@ -209,8 +230,13 @@ function NativeAudioBar({
   onClearLocal,
   onFallbackStream,
   fallbackLabel = 'Use Music Player',
+  loop = false,
+  autoPlay = false,
+  onEnded,
 }: NativeAudioBarProps) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const onActivateRef = useRef(onActivate);
+  onActivateRef.current = onActivate;
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -227,6 +253,19 @@ function NativeAudioBar({
     setDuration(0);
     setStreamError(false);
   }, [src]);
+
+  useEffect(() => {
+    if (!autoPlay) return;
+    const audio = audioRef.current;
+    if (!audio) return;
+    onActivateRef.current();
+    const playPromise = audio.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {
+        setIsPlaying(false);
+      });
+    }
+  }, [src, autoPlay]);
 
   useEffect(() => {
     if (!isActive && audioRef.current && !audioRef.current.paused) {
@@ -263,6 +302,7 @@ function NativeAudioBar({
         ref={audioRef}
         src={src}
         crossOrigin={needsAnonymousCors ? 'anonymous' : undefined}
+        loop={loop}
         preload="metadata"
         onPlay={() => {
           setStreamError(false);
@@ -278,7 +318,12 @@ function NativeAudioBar({
           setIsPlaying(false);
           setStreamError(true);
         }}
-        onEnded={() => setIsPlaying(false)}
+        onEnded={() => {
+          setIsPlaying(false);
+          if (!loop && onEnded) {
+            onEnded();
+          }
+        }}
         className="hidden"
       />
 
@@ -1077,6 +1122,10 @@ export function ChabadMusicPlayer({
   const [ytCurrentTime, setYtCurrentTime] = useState<number>(0);
   const [ytDuration, setYtDuration] = useState<number>(0);
   const [ytReady, setYtReady] = useState<boolean>(false);
+  const [autoPlayOnSelect, setAutoPlayOnSelect] = useState<boolean>(false);
+  const [playbackFlow, setPlaybackFlow] = useState<PlaybackFlowMode>(() =>
+    readStoredPlaybackFlow()
+  );
   const [failedArtVideoId, setFailedArtVideoId] = useState<string | null>(null);
   const [shortcutFeedback, setShortcutFeedback] = useState<string>('');
   const [stageWavUrl, setStageWavUrl] = useState<string>('');
@@ -1084,7 +1133,21 @@ export function ChabadMusicPlayer({
   const sectionRef = useRef<HTMLElement | null>(null);
   const ytIframeRef = useRef<HTMLIFrameElement | null>(null);
   const pendingPlayRef = useRef<boolean>(false);
+  const lastYtPlayerStateRef = useRef<number | null>(null);
+  const playbackFlowRef = useRef<PlaybackFlowMode>(playbackFlow);
+  playbackFlowRef.current = playbackFlow;
+  const handleSelectYtOffsetRef = useRef<(delta: number, autoPlay?: boolean) => YouTubeChanukahTrack>(
+    () => YOUTUBE_CHANUKAH_TRACKS[0]
+  );
   const feedbackTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_PLAYBACK_FLOW, playbackFlow);
+    } catch {
+      // Ignore storage access restrictions
+    }
+  }, [playbackFlow]);
 
   useEffect(() => {
     if (
@@ -1257,7 +1320,25 @@ export function ChabadMusicPlayer({
             sendYoutubeCommand('playVideo');
           }
           if (typeof data.info.playerState === 'number') {
-            setYtIsPlaying(data.info.playerState === 1 || data.info.playerState === 3);
+            const state = data.info.playerState;
+            const prevState = lastYtPlayerStateRef.current;
+            lastYtPlayerStateRef.current = state;
+
+            if (state === 0 && prevState !== 0) {
+              if (playbackFlowRef.current === 'loop-track') {
+                sendYoutubeCommand('seekTo', [0, true]);
+                sendYoutubeCommand('playVideo');
+                setYtCurrentTime(0);
+                setYtIsPlaying(true);
+              } else if (playbackFlowRef.current === 'continuous') {
+                setYtIsPlaying(false);
+                handleSelectYtOffsetRef.current(1, true);
+              } else {
+                setYtIsPlaying(false);
+              }
+            } else {
+              setYtIsPlaying(state === 1 || state === 3);
+            }
           }
           if (typeof data.info.muted === 'boolean') {
             setYtIsMuted(data.info.muted);
@@ -1321,16 +1402,18 @@ export function ChabadMusicPlayer({
     }
   }, [announceShortcut, isYoutubeStageMode, sendYoutubeCommand, ytIsMuted]);
 
-  const handleSelectYt = useCallback((track: YouTubeChanukahTrack) => {
+  const handleSelectYt = useCallback((track: YouTubeChanukahTrack, autoPlay = false) => {
     setSelectedYtTrack(track);
     setStageMode(getInitialStageMode(track));
     setActiveAudioId(null);
+    setAutoPlayOnSelect(autoPlay);
     setYtIsPlaying(false);
     setYtIsMuted(false);
     setYtCurrentTime(0);
     setYtDuration(0);
     setYtReady(false);
-    pendingPlayRef.current = false;
+    lastYtPlayerStateRef.current = null;
+    pendingPlayRef.current = autoPlay;
     setMusicSource('youtube');
   }, []);
 
@@ -1338,17 +1421,31 @@ export function ChabadMusicPlayer({
   const effectiveMusicSource: MusicSourceTab = isBeginner ? 'youtube' : musicSource;
 
   const handleSelectYtOffset = useCallback(
-    (delta: number) => {
+    (delta: number, autoPlay?: boolean) => {
       const list = displayedTracks.length > 0 ? displayedTracks : YOUTUBE_CHANUKAH_TRACKS;
       const idx = list.findIndex((tr) => tr.id === selectedYtTrack.id);
       const safeIdx = idx === -1 ? 0 : idx;
       const nextIdx = (safeIdx + delta + list.length) % list.length;
       const nextTrack = list[nextIdx];
-      handleSelectYt(nextTrack);
+      const shouldAutoPlay =
+        typeof autoPlay === 'boolean'
+          ? autoPlay
+          : ytIsPlaying ||
+            activeAudioId === `stage-${selectedYtTrack.id}` ||
+            activeAudioId === `stage-wav-${selectedYtTrack.id}`;
+      handleSelectYt(nextTrack, shouldAutoPlay);
       return nextTrack;
     },
-    [displayedTracks, handleSelectYt, selectedYtTrack.id]
+    [activeAudioId, displayedTracks, handleSelectYt, selectedYtTrack.id, ytIsPlaying]
   );
+
+  handleSelectYtOffsetRef.current = handleSelectYtOffset;
+
+  const handleNativeTrackEnded = useCallback(() => {
+    if (playbackFlowRef.current === 'continuous') {
+      handleSelectYtOffset(1, true);
+    }
+  }, [handleSelectYtOffset]);
 
   // Keyboard shortcuts when main widget tab is active
   useEffect(() => {
@@ -1389,6 +1486,23 @@ export function ChabadMusicPlayer({
         if (!isYoutubeStageMode) return;
         e.preventDefault();
         handleToggleYtMute();
+        return;
+      }
+
+      if (!e.shiftKey && (key === 'l' || key === 'L')) {
+        e.preventDefault();
+        setPlaybackFlow((curr) => {
+          const next: PlaybackFlowMode =
+            curr === 'continuous' ? 'loop-track' : curr === 'loop-track' ? 'off' : 'continuous';
+          announceShortcut(
+            next === 'continuous'
+              ? 'Continuous playback ON'
+              : next === 'loop-track'
+                ? 'Loop current song ON'
+                : 'Auto-advance OFF'
+          );
+          return next;
+        });
       }
     };
 
@@ -1606,7 +1720,7 @@ export function ChabadMusicPlayer({
                   <iframe
                     ref={ytIframeRef}
                     key={selectedYtTrack.videoId}
-                    src={`https://www.youtube-nocookie.com/embed/${selectedYtTrack.videoId}?rel=0&modestbranding=1&playsinline=1&enablejsapi=1${ytOriginParam}`}
+                    src={`https://www.youtube-nocookie.com/embed/${selectedYtTrack.videoId}?${autoPlayOnSelect ? 'autoplay=1&' : ''}rel=0&modestbranding=1&playsinline=1&enablejsapi=1${ytOriginParam}`}
                     title={`${selectedYtTrack.title} — ${selectedYtTrack.artist}`}
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                     allowFullScreen
@@ -1808,8 +1922,15 @@ export function ChabadMusicPlayer({
                     downloadHref={selectedYtTrack.localMp3Url}
                     downloadFilename={selectedYtTrack.localMp3Filename}
                     downloadLabel="Download MP3"
-                    onFallbackStream={() => setStageMode('audio')}
+                    onFallbackStream={() => {
+                      setAutoPlayOnSelect(true);
+                      pendingPlayRef.current = true;
+                      setStageMode('audio');
+                    }}
                     fallbackLabel="Switch to Music Player"
+                    loop={playbackFlow === 'loop-track'}
+                    autoPlay={autoPlayOnSelect}
+                    onEnded={handleNativeTrackEnded}
                   />
                 </div>
               )}
@@ -1874,6 +1995,9 @@ export function ChabadMusicPlayer({
                       triggerChanukahWavDownload(selectedYtTrack.wavJingleId)
                     }
                     downloadLabel="Download WAV"
+                    loop={playbackFlow === 'loop-track'}
+                    autoPlay={autoPlayOnSelect}
+                    onEnded={handleNativeTrackEnded}
                   />
                 </div>
               )}
@@ -1883,6 +2007,9 @@ export function ChabadMusicPlayer({
                   <video
                     key={selectedYtTrack.directMediaUrl}
                     controls
+                    autoPlay={autoPlayOnSelect}
+                    loop={playbackFlow === 'loop-track'}
+                    onEnded={handleNativeTrackEnded}
                     preload="metadata"
                     src={selectedYtTrack.directMediaUrl}
                     className="w-full rounded-xl max-h-[380px] bg-black"
@@ -1963,6 +2090,61 @@ export function ChabadMusicPlayer({
                         <span>{t.music.nextTrack}</span>
                         <SkipForward className="w-3.5 h-3.5 shrink-0" />
                       </button>
+
+                      {/* Continuous Playback / Loop Current Song Controls */}
+                      <div
+                        className="inline-flex items-center gap-1.5"
+                        role="group"
+                        aria-label="Continuous playback and loop mode"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPlaybackFlow((curr) => {
+                              const next = curr === 'continuous' ? 'off' : 'continuous';
+                              announceShortcut(
+                                next === 'continuous'
+                                  ? 'Continuous playlist playback ON'
+                                  : 'Continuous playback OFF'
+                              );
+                              return next;
+                            });
+                          }}
+                          aria-pressed={playbackFlow === 'continuous'}
+                          title="Automatically play the next song in the playlist"
+                          className={`inline-flex items-center justify-center gap-1.5 px-3 min-h-[44px] sm:min-h-[38px] py-2 text-xs font-medium rounded-xl sm:rounded-lg transition-colors whitespace-nowrap cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D3B6E] ${
+                            playbackFlow === 'continuous'
+                              ? 'bg-[#1D3B6E] text-[#F9F6F0]'
+                              : 'border border-[#D6CEBE] text-[#57534E] hover:text-[#1C1917] hover:bg-[#F9F6F0]'
+                          }`}
+                        >
+                          <Repeat className="w-3.5 h-3.5 shrink-0" />
+                          <span>Continuous</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPlaybackFlow((curr) => {
+                              const next = curr === 'loop-track' ? 'off' : 'loop-track';
+                              announceShortcut(
+                                next === 'loop-track' ? 'Looping current song' : 'Loop OFF'
+                              );
+                              return next;
+                            });
+                          }}
+                          aria-pressed={playbackFlow === 'loop-track'}
+                          title="Repeat the current song continuously"
+                          className={`inline-flex items-center justify-center gap-1.5 px-3 min-h-[44px] sm:min-h-[38px] py-2 text-xs font-medium rounded-xl sm:rounded-lg transition-colors whitespace-nowrap cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D3B6E] ${
+                            playbackFlow === 'loop-track'
+                              ? 'bg-[#1D3B6E] text-[#F9F6F0]'
+                              : 'border border-[#D6CEBE] text-[#57534E] hover:text-[#1C1917] hover:bg-[#F9F6F0]'
+                          }`}
+                        >
+                          <Repeat1 className="w-3.5 h-3.5 shrink-0" />
+                          <span>Loop</span>
+                        </button>
+                      </div>
                     </div>
 
                     {/* Contextual Direct Download Action */}
@@ -2185,7 +2367,7 @@ export function ChabadMusicPlayer({
                       <li key={track.id}>
                         <button
                           type="button"
-                          onClick={() => handleSelectYt(track)}
+                          onClick={() => handleSelectYt(track, true)}
                           aria-current={active ? 'true' : undefined}
                           className={`w-full text-left px-4 sm:px-5 min-h-[60px] py-3 flex items-center justify-between gap-3 transition-colors cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#1D3B6E] ${
                             active ? 'bg-[#F9F6F0]' : 'hover:bg-[#F9F6F0]/60'

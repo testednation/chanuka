@@ -158,10 +158,10 @@ export default function App() {
   // Navigation: Focused chapter mode (simple & uncluttered default) or All on One Page
   const [layoutMode, setLayoutMode] = useState<LayoutMode>(() => readStoredLayoutMode());
   const [activeChapter, setActiveChapter] = useState<ChapterId>(
-    () => initialTarget?.chapter ?? 'home'
+    () => initialTarget?.chapter ?? 'music'
   );
   const [scrollActiveChapter, setScrollActiveChapter] = useState<ChapterId>(
-    () => initialTarget?.chapter ?? 'home'
+    () => initialTarget?.chapter ?? 'music'
   );
   const [tocOpen, setTocOpen] = useState<boolean>(false);
   const [requestedDailyDay, setRequestedDailyDay] = useState<number | null>(

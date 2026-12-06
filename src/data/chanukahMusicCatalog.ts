@@ -43,7 +43,7 @@ export const COLLIVE_DANCE_TRACKS: DanceChanukahTrack[] = [
       'High-energy electronic Chanukah dance track by Ashi Seper and vocalist Nachi Forster to light up Chanukah celebrations and menorah parades.',
     coverArtUrl:
       'https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/7c/78/09/7c7809af-aa00-e10f-d0d8-9285a24f04f3/055905512370.png/600x600bb.jpg',
-    defaultMode: 'hosted',
+    defaultMode: 'full',
     localMp3Url: '/audio/light-up-the-night-ashi-seper.mp3',
     localMp3Filename: 'Light-Up-The-Night-Ashi-Seper-5785.mp3',
     durationHint: '9:13',

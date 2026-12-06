@@ -123,8 +123,8 @@ function getAvailableWidgetModes(
 ): DanceWidgetMode[] {
   const modes: DanceWidgetMode[] = [];
   if (hasLocal) modes.push('local');
-  if (track.localMp3Url) modes.push('hosted');
   modes.push('full');
+  if (track.localMp3Url) modes.push('hosted');
   if (track.spotifyEmbedUrl) modes.push('spotify');
   if (track.appleEmbedUrl) modes.push('apple');
   return modes;
@@ -139,10 +139,8 @@ const WIDGET_MODE_LABELS: Record<DanceWidgetMode, string> = {
 };
 
 function getAvailableStageModes(track: YouTubeChanukahTrack): StageWidgetMode[] {
-  const modes: StageWidgetMode[] = [];
+  const modes: StageWidgetMode[] = ['audio', 'video'];
   if (track.localMp3Url) modes.push('mp3');
-  modes.push('audio');
-  modes.push('video');
   if (track.spotifyEmbedUrl) modes.push('spotify');
   if (track.appleEmbedUrl) modes.push('apple');
   if (track.wavJingleId) modes.push('wav');
@@ -160,12 +158,8 @@ const STAGE_MODE_LABELS: Record<StageWidgetMode, string> = {
   media: 'Direct Player',
 };
 
-function getInitialStageMode(track: YouTubeChanukahTrack): StageWidgetMode {
-  const available = getAvailableStageModes(track);
-  if (track.defaultStageMode && available.includes(track.defaultStageMode)) {
-    return track.defaultStageMode;
-  }
-  return available[0] ?? 'audio';
+function getInitialStageMode(_track: YouTubeChanukahTrack): StageWidgetMode {
+  return 'audio';
 }
 
 function triggerM3uPlaylistDownload(): void {

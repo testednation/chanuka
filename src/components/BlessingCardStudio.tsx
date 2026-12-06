@@ -29,7 +29,6 @@ import {
 } from '../data/chanukahData';
 import { useLanguage } from '../i18n/LanguageContext';
 import { SITE_LANGUAGES, SiteLangId } from '../i18n/translations';
-import { getLocalizedCardCopy, getLocalizedNusachInfo } from '../i18n/liturgyTranslations';
 import {
   CARD_LANGUAGES,
   CARD_LANG_ORDER,
@@ -398,13 +397,13 @@ async function renderCardFaceToPngBlob(
   const contentX = isLandscape ? 114 : 132;
   const contentW = width - contentX * 2;
   const { theme, nusachConfig, cardLang, siteFont, hebrewFont, langMode, maozOption, dedication } = options;
-  const copy = getLocalizedCardCopy(cardLang);
-  const nusachInfo = getLocalizedNusachInfo(nusachConfig.id, cardLang);
-  const localizedSteps = getLocalizedLightingSteps(cardLang);
-  const localizedHaneirot = getLocalizedHaneirot(nusachConfig.id, cardLang);
-  const localizedPsalm30 = getLocalizedPsalm30(cardLang);
-  const localizedMaoz = getLocalizedMaozTzur(cardLang);
-  const isRtlCard = cardLang === 'he';
+  const copy = getCardCopy(cardLang);
+  const nusachInfo = getCardNusachInfo(nusachConfig.id, cardLang);
+  const localizedSteps = getCardLightingSteps(cardLang);
+  const localizedHaneirot = getCardHaneirot(nusachConfig.id, cardLang);
+  const localizedPsalm30 = getCardPsalm30(cardLang);
+  const localizedMaoz = getCardMaozTzur(cardLang);
+  const isRtlCard = isRtlCardLang(cardLang);
   const displayFam = isRtlCard ? hebrewFont.canvasFamily : siteFont.displayFamily;
   const bodyFam = isRtlCard ? hebrewFont.canvasFamily : siteFont.bodyFamily;
   const selectedBlessings = getSelectedBlessings(options);
@@ -1290,7 +1289,7 @@ async function renderCardFaceToPngBlob(
         ctx.font = `500 17px ${bodyFam}`;
         ctx.fillStyle = theme.mutedColor;
         ctx.fillText(
-          `${copy.frontFooterNote} · ${nusachInfo.label} · ${SITE_LANGUAGES[cardLang].nativeName}`,
+          `${copy.frontFooterNote} · ${nusachInfo.label} · ${CARD_LANGUAGES[cardLang].nativeName}`,
           width / 2,
           footerY + 42
         );
@@ -1303,7 +1302,7 @@ async function renderCardFaceToPngBlob(
         ctx.font = `500 17px ${bodyFam}`;
         ctx.fillStyle = theme.mutedColor;
         ctx.fillText(
-          `${nusachInfo.label} · ${SITE_LANGUAGES[cardLang].nativeName}${
+          `${nusachInfo.label} · ${CARD_LANGUAGES[cardLang].nativeName}${
             face.sideId === 'back' ? ` · ${copy.side2Title}` : ''
           }`,
           width / 2,
@@ -1353,13 +1352,13 @@ function buildStandaloneHtmlCard(faces: CardFaceSpec[], options: CardBuildOption
     dedication,
   } = options;
   const isLandscape = orientation === 'landscape';
-  const copy = getLocalizedCardCopy(cardLang);
-  const nusachInfo = getLocalizedNusachInfo(nusachConfig.id, cardLang);
-  const localizedSteps = getLocalizedLightingSteps(cardLang);
-  const localizedHaneirot = getLocalizedHaneirot(nusachConfig.id, cardLang);
-  const localizedPsalm30 = getLocalizedPsalm30(cardLang);
-  const localizedMaoz = getLocalizedMaozTzur(cardLang);
-  const isRtlCard = cardLang === 'he';
+  const copy = getCardCopy(cardLang);
+  const nusachInfo = getCardNusachInfo(nusachConfig.id, cardLang);
+  const localizedSteps = getCardLightingSteps(cardLang);
+  const localizedHaneirot = getCardHaneirot(nusachConfig.id, cardLang);
+  const localizedPsalm30 = getCardPsalm30(cardLang);
+  const localizedMaoz = getCardMaozTzur(cardLang);
+  const isRtlCard = isRtlCardLang(cardLang);
   const selectedBlessings = getSelectedBlessings(options);
   const selectedMaoz = getSelectedMaozStanzas(maozOption, cardLang);
 
@@ -1560,7 +1559,7 @@ function buildStandaloneHtmlCard(faces: CardFaceSpec[], options: CardBuildOption
           <p class="ded">${escapeHtml(face.footerNote)}</p>
           <p class="meta">${escapeHtml(copy.frontFooterNote)} · ${escapeHtml(
           nusachInfo.label
-        )} · ${escapeHtml(SITE_LANGUAGES[cardLang].nativeName)}</p>
+        )} · ${escapeHtml(CARD_LANGUAGES[cardLang].nativeName)}</p>
         </footer>
       `
       : `
@@ -1569,7 +1568,7 @@ function buildStandaloneHtmlCard(faces: CardFaceSpec[], options: CardBuildOption
             dedication.trim() ? escapeHtml(dedication.trim()) : escapeHtml(copy.backFooterNote)
           }</p>
           <p class="meta">${escapeHtml(nusachInfo.label)} · ${escapeHtml(
-          SITE_LANGUAGES[cardLang].nativeName
+          CARD_LANGUAGES[cardLang].nativeName
         )}${face.sideId === 'back' ? ` · ${escapeHtml(copy.side2Title)}` : ''}</p>
         </footer>
       `;
@@ -1661,7 +1660,7 @@ function buildStandaloneHtmlCard(faces: CardFaceSpec[], options: CardBuildOption
 </head>
 <body>
   <div class="toolbar">
-    <span>${escapeHtml(copy.cardMainTitle)} · ${escapeHtml(SITE_LANGUAGES[cardLang].nativeName)}</span>
+    <span>${escapeHtml(copy.cardMainTitle)} · ${escapeHtml(CARD_LANGUAGES[cardLang].nativeName)}</span>
     <button class="print-btn" onclick="window.print()">Print / PDF</button>
   </div>
   ${faces.map(renderFaceHtml).join('')}
@@ -1671,17 +1670,17 @@ function buildStandaloneHtmlCard(faces: CardFaceSpec[], options: CardBuildOption
 
 function buildPlainTextCard(faces: CardFaceSpec[], options: CardBuildOptions): string {
   const { nusachConfig, cardLang, langMode, maozOption, dedication } = options;
-  const copy = getLocalizedCardCopy(cardLang);
-  const nusachInfo = getLocalizedNusachInfo(nusachConfig.id, cardLang);
-  const localizedSteps = getLocalizedLightingSteps(cardLang);
-  const localizedHaneirot = getLocalizedHaneirot(nusachConfig.id, cardLang);
-  const localizedPsalm30 = getLocalizedPsalm30(cardLang);
-  const localizedMaoz = getLocalizedMaozTzur(cardLang);
+  const copy = getCardCopy(cardLang);
+  const nusachInfo = getCardNusachInfo(nusachConfig.id, cardLang);
+  const localizedSteps = getCardLightingSteps(cardLang);
+  const localizedHaneirot = getCardHaneirot(nusachConfig.id, cardLang);
+  const localizedPsalm30 = getCardPsalm30(cardLang);
+  const localizedMaoz = getCardMaozTzur(cardLang);
   const selectedBlessings = getSelectedBlessings(options);
   const selectedMaoz = getSelectedMaozStanzas(maozOption, cardLang);
 
   const parts: string[] = [
-    `${copy.cardMainTitle.toUpperCase()} — ${nusachInfo.label.toUpperCase()} (${SITE_LANGUAGES[cardLang].nativeName})`,
+    `${copy.cardMainTitle.toUpperCase()} — ${nusachInfo.label.toUpperCase()} (${CARD_LANGUAGES[cardLang].nativeName})`,
     `סֵדֶר הַדְלָקַת נֵרוֹת חֲנֻכָּה · ${nusachConfig.hebrewLabel}`,
     '',
   ];
@@ -2562,8 +2561,24 @@ export function BlessingCardStudio({
   const [arrangement, setArrangement] = useState<DoubleSidedArrangement>('classic');
   const [previewSide, setPreviewSide] = useState<'both' | 'front' | 'back'>('both');
   const [themeId, setThemeId] = useState<CardThemeId>('archival');
-  const [cardLangOverride, setCardLangOverride] = useState<SiteLangId | null>(null);
+  const [cardLangOverride, setCardLangOverride] = useState<CardLangId | null>(null);
   const [langMode, setLangMode] = useState<CardLangMode>('full');
+
+  // Per-page & unified live typography tuning (font size, tracking, leading)
+  const [typoScope, setTypoScope] = useState<'all' | 'front' | 'back'>('all');
+  const [typographyByFace, setTypographyByFace] = useState<{
+    single: CardTypographySettings;
+    front: CardTypographySettings;
+    back: CardTypographySettings;
+  }>({
+    single: { ...DEFAULT_TYPOGRAPHY },
+    front: { ...DEFAULT_TYPOGRAPHY },
+    back: { ...DEFAULT_TYPOGRAPHY },
+  });
+
+  // Optional uploaded family / menorah photo
+  const [photo, setPhoto] = useState<CardPhotoConfig | null>(null);
+  const photoInputRef = useRef<HTMLInputElement | null>(null);
 
   // Granular item selection toggles
   const [includeEmblem, setIncludeEmblem] = useState<boolean>(true);
@@ -2591,13 +2606,72 @@ export function BlessingCardStudio({
     }
   }, [requestedStudioMode]);
 
-  const cardLang: SiteLangId = cardLangOverride ?? siteLang;
+  const activeTypoTarget: CardTypographySettings =
+    layoutMode === 'single'
+      ? typographyByFace.single
+      : typoScope === 'back'
+        ? typographyByFace.back
+        : typographyByFace.front;
+
+  const updateTypography = (patch: Partial<CardTypographySettings>) => {
+    setTypographyByFace((prev) => {
+      if (layoutMode === 'single' || typoScope === 'all') {
+        return {
+          single: { ...prev.single, ...patch },
+          front: { ...prev.front, ...patch },
+          back: { ...prev.back, ...patch },
+        };
+      }
+      return {
+        ...prev,
+        [typoScope]: { ...prev[typoScope], ...patch },
+      };
+    });
+  };
+
+  const handlePhotoUpload = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const rawDataUrl = typeof reader.result === 'string' ? reader.result : '';
+      if (!rawDataUrl) return;
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 1400;
+        const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        const finalUrl = ctx
+          ? (ctx.drawImage(img, 0, 0, w, h), canvas.toDataURL('image/jpeg', 0.9))
+          : rawDataUrl;
+        setPhoto((prev) => ({
+          dataUrl: finalUrl,
+          fileName: file.name,
+          placement: prev?.placement ?? 'masthead',
+          shape: prev?.shape ?? 'rounded',
+          size: prev?.size ?? 'md',
+          side: prev?.side ?? 'front',
+          caption: prev?.caption ?? '',
+        }));
+      };
+      img.src = rawDataUrl;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const cardLang: CardLangId = cardLangOverride ?? siteLang;
   const orientationLabels = ORIENTATION_LABELS[siteLang] ?? ORIENTATION_LABELS.en;
-  const cardCopy = getLocalizedCardCopy(cardLang);
-  const siteCardCopy = getLocalizedCardCopy(siteLang);
+  const cardCopy = getCardCopy(cardLang);
+  const siteCardCopy = getCardCopy(siteLang);
   const nusachConfig = NUSACH_CONFIGS[nusach];
-  const localizedNusach = getLocalizedNusachInfo(nusach, cardLang);
-  const previewSpecimenBlessing = getLocalizedBlessings(nusach, cardLang)[0];
+  const localizedNusach = getCardNusachInfo(nusach, cardLang);
+  const previewSpecimenBlessing = getCardBlessings(nusach, cardLang)[0];
   const effectiveSiteFont = SITE_FONTS[previewSiteFont ?? siteFont];
   const effectiveHebrewFont = HEBREW_FONTS[previewHebrewFont ?? hebrewFont];
   const isLivePreviewingFont = previewSiteFont !== null || previewHebrewFont !== null;
@@ -2618,6 +2692,8 @@ export function BlessingCardStudio({
     includeShehecheyanu,
     maozOption,
     dedication,
+    typographyByFace,
+    photo,
   };
 
   // Build Single-Sided or Double-Sided face specs based on user's picks
@@ -3025,7 +3101,7 @@ export function BlessingCardStudio({
               </p>
               <div className="grid grid-cols-2 gap-1.5 p-1 bg-[#F9F6F0] rounded-xl border border-[#E2DBD0]">
                 {NUSACH_ORDER.map((id) => {
-                  const cfgInfo = getLocalizedNusachInfo(id, siteLang);
+                  const cfgInfo = getCardNusachInfo(id, siteLang);
                   const active = nusach === id;
                   return (
                     <button
@@ -3070,8 +3146,8 @@ export function BlessingCardStudio({
                   role="group"
                   aria-label={siteCardCopy.cardLangControlLabel}
                 >
-                  {SITE_LANG_ORDER.map((lid) => {
-                    const meta = SITE_LANGUAGES[lid];
+                  {CARD_LANG_ORDER.map((lid) => {
+                    const meta = CARD_LANGUAGES[lid];
                     const active = cardLang === lid;
                     return (
                       <button
@@ -3096,7 +3172,7 @@ export function BlessingCardStudio({
                   })}
                 </div>
                 <p className="mt-1.5 text-[11px] text-[#57534E]">
-                  {SITE_LANGUAGES[cardLang].nativeName} · {localizedNusach.shortLabel}
+                  {CARD_LANGUAGES[cardLang].nativeName} · {localizedNusach.shortLabel}
                 </p>
               </div>
 
@@ -3477,7 +3553,289 @@ export function BlessingCardStudio({
               </div>
             </div>
 
-            {/* 7. Optional Family / Community Dedication */}
+            {/* 7. Live Typography Fine-Tuning (Font Size, Tracking & Leading across 1 or 2 Pages) */}
+            <div className="pt-3 border-t border-[#EFEAE0] space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#57534E]">
+                  <SlidersHorizontal className="w-3.5 h-3.5 text-[#1D3B6E]" />
+                  <span>Font Size, Tracking &amp; Leading</span>
+                </p>
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateTypography({
+                      fontScale: DEFAULT_TYPOGRAPHY.fontScale,
+                      trackingEm: DEFAULT_TYPOGRAPHY.trackingEm,
+                      leadingScale: DEFAULT_TYPOGRAPHY.leadingScale,
+                    })
+                  }
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-[#57534E] hover:text-[#1D3B6E] cursor-pointer"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  <span>Reset</span>
+                </button>
+              </div>
+
+              {layoutMode === 'double' && (
+                <div
+                  className="grid grid-cols-3 gap-1 p-1 bg-[#F9F6F0] rounded-lg border border-[#E2DBD0]"
+                  role="group"
+                  aria-label="Typography target page"
+                >
+                  {(
+                    [
+                      { id: 'all', label: 'Both Pages' },
+                      { id: 'front', label: 'Page 1' },
+                      { id: 'back', label: 'Page 2' },
+                    ] as const
+                  ).map((sc) => (
+                    <button
+                      key={sc.id}
+                      type="button"
+                      onClick={() => setTypoScope(sc.id)}
+                      className={`py-1.5 text-[11px] font-medium rounded-md transition-colors cursor-pointer ${
+                        typoScope === sc.id
+                          ? 'bg-[#1D3B6E] text-[#F9F6F0]'
+                          : 'text-[#57534E] hover:text-[#1C1917]'
+                      }`}
+                    >
+                      {sc.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <div className="grid grid-cols-3 gap-1">
+                {(
+                  [
+                    { label: 'Compact Fit', fontScale: 0.86, trackingEm: -0.01, leadingScale: 0.9 },
+                    { label: 'Balanced', fontScale: 1, trackingEm: 0, leadingScale: 1 },
+                    { label: 'Large Print', fontScale: 1.18, trackingEm: 0.02, leadingScale: 1.15 },
+                  ] as const
+                ).map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() =>
+                      updateTypography({
+                        fontScale: preset.fontScale,
+                        trackingEm: preset.trackingEm,
+                        leadingScale: preset.leadingScale,
+                      })
+                    }
+                    className="py-1.5 px-2 text-[11px] font-medium rounded-md border border-[#E2DBD0] bg-[#F9F6F0] text-[#44403C] hover:border-[#1D3B6E] hover:text-[#1D3B6E] transition-colors cursor-pointer"
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="space-y-2.5">
+                <div>
+                  <div className="flex justify-between text-[11px] text-[#57534E] mb-1">
+                    <span>Font Scale</span>
+                    <span className="tabular-nums font-medium text-[#1C1917]">
+                      {Math.round(activeTypoTarget.fontScale * 100)}%
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0.72}
+                    max={1.3}
+                    step={0.02}
+                    value={activeTypoTarget.fontScale}
+                    onChange={(e) => updateTypography({ fontScale: Number(e.target.value) })}
+                    aria-label="Adjust card font size"
+                    className="w-full h-1.5 bg-[#E2DBD0] rounded-lg appearance-none cursor-pointer accent-[#1D3B6E]"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex justify-between text-[11px] text-[#57534E] mb-1">
+                    <span>Tracking (Letter Spacing)</span>
+                    <span className="tabular-nums font-medium text-[#1C1917]">
+                      {activeTypoTarget.trackingEm >= 0 ? '+' : ''}
+                      {activeTypoTarget.trackingEm.toFixed(2)}em
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={-0.03}
+                    max={0.12}
+                    step={0.005}
+                    value={activeTypoTarget.trackingEm}
+                    onChange={(e) => updateTypography({ trackingEm: Number(e.target.value) })}
+                    aria-label="Adjust card tracking"
+                    className="w-full h-1.5 bg-[#E2DBD0] rounded-lg appearance-none cursor-pointer accent-[#1D3B6E]"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex justify-between text-[11px] text-[#57534E] mb-1">
+                    <span>Leading (Line Height)</span>
+                    <span className="tabular-nums font-medium text-[#1C1917]">
+                      {activeTypoTarget.leadingScale.toFixed(2)}×
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0.8}
+                    max={1.45}
+                    step={0.05}
+                    value={activeTypoTarget.leadingScale}
+                    onChange={(e) => updateTypography({ leadingScale: Number(e.target.value) })}
+                    aria-label="Adjust card leading"
+                    className="w-full h-1.5 bg-[#E2DBD0] rounded-lg appearance-none cursor-pointer accent-[#1D3B6E]"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* 8. Optional Personal / Family Photo */}
+            <div className="pt-3 border-t border-[#EFEAE0] space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#57534E]">
+                  <ImagePlus className="w-3.5 h-3.5 text-[#1D3B6E]" />
+                  <span>Add Custom Photo</span>
+                </p>
+                {photo && (
+                  <button
+                    type="button"
+                    onClick={() => setPhoto(null)}
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[#9A3412] hover:underline cursor-pointer"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                    <span>Remove</span>
+                  </button>
+                )}
+              </div>
+
+              <input
+                ref={photoInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handlePhotoUpload}
+                className="hidden"
+              />
+
+              <button
+                type="button"
+                onClick={() => photoInputRef.current?.click()}
+                className="w-full inline-flex items-center justify-center gap-2 min-h-[42px] py-2 px-3 rounded-lg border border-dashed border-[#C8BFA8] bg-[#F9F6F0] text-xs font-medium text-[#1D3B6E] hover:bg-[#EFEAE0] transition-colors cursor-pointer"
+              >
+                <ImagePlus className="w-4 h-4" />
+                <span>{photo ? `Replace Photo (${photo.fileName})` : 'Upload Family or Menorah Photo'}</span>
+              </button>
+
+              {photo && (
+                <div className="space-y-2 pt-1">
+                  <div className="grid grid-cols-3 gap-1">
+                    {(
+                      [
+                        { id: 'masthead', label: 'Top' },
+                        { id: 'banner', label: 'Banner' },
+                        { id: 'footer', label: 'Footer' },
+                      ] as const
+                    ).map((pl) => (
+                      <button
+                        key={pl.id}
+                        type="button"
+                        onClick={() => setPhoto((p) => (p ? { ...p, placement: pl.id } : p))}
+                        className={`py-1 text-[11px] font-medium rounded-md border cursor-pointer ${
+                          photo.placement === pl.id
+                            ? 'bg-[#1D3B6E] text-[#F9F6F0] border-[#1D3B6E]'
+                            : 'bg-white text-[#57534E] border-[#E2DBD0]'
+                        }`}
+                      >
+                        {pl.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-1">
+                    {(
+                      [
+                        { id: 'rounded', label: 'Card' },
+                        { id: 'circle', label: 'Circle' },
+                        { id: 'wide', label: 'Wide' },
+                      ] as const
+                    ).map((sh) => (
+                      <button
+                        key={sh.id}
+                        type="button"
+                        onClick={() => setPhoto((p) => (p ? { ...p, shape: sh.id } : p))}
+                        className={`py-1 text-[11px] font-medium rounded-md border cursor-pointer ${
+                          photo.shape === sh.id
+                            ? 'bg-[#1D3B6E] text-[#F9F6F0] border-[#1D3B6E]'
+                            : 'bg-white text-[#57534E] border-[#E2DBD0]'
+                        }`}
+                      >
+                        {sh.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-1">
+                    {(
+                      [
+                        { id: 'sm', label: 'Size S' },
+                        { id: 'md', label: 'Size M' },
+                        { id: 'lg', label: 'Size L' },
+                      ] as const
+                    ).map((sz) => (
+                      <button
+                        key={sz.id}
+                        type="button"
+                        onClick={() => setPhoto((p) => (p ? { ...p, size: sz.id } : p))}
+                        className={`py-1 text-[11px] font-medium rounded-md border cursor-pointer ${
+                          photo.size === sz.id
+                            ? 'bg-[#1D3B6E] text-[#F9F6F0] border-[#1D3B6E]'
+                            : 'bg-white text-[#57534E] border-[#E2DBD0]'
+                        }`}
+                      >
+                        {sz.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {layoutMode === 'double' && (
+                    <div className="grid grid-cols-3 gap-1">
+                      {(
+                        [
+                          { id: 'front', label: 'Page 1' },
+                          { id: 'back', label: 'Page 2' },
+                          { id: 'both', label: 'Both' },
+                        ] as const
+                      ).map((sd) => (
+                        <button
+                          key={sd.id}
+                          type="button"
+                          onClick={() => setPhoto((p) => (p ? { ...p, side: sd.id } : p))}
+                          className={`py-1 text-[11px] font-medium rounded-md border cursor-pointer ${
+                            photo.side === sd.id
+                              ? 'bg-[#1D3B6E] text-[#F9F6F0] border-[#1D3B6E]'
+                              : 'bg-white text-[#57534E] border-[#E2DBD0]'
+                          }`}
+                        >
+                          {sd.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  <input
+                    type="text"
+                    maxLength={80}
+                    value={photo.caption}
+                    onChange={(e) => setPhoto((p) => (p ? { ...p, caption: e.target.value } : p))}
+                    placeholder="Optional photo caption..."
+                    className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-[#F9F6F0] border border-[#D6CEBE] text-[#1C1917] placeholder:text-[#78716C] focus:outline-none focus:border-[#1D3B6E]"
+                  />
+                </div>
+              )}
+            </div>
+
+            {/* 9. Optional Family / Community Dedication */}
             <div className="pt-2 border-t border-[#EFEAE0]">
               <label
                 htmlFor="card-dedication"
@@ -3609,7 +3967,7 @@ export function BlessingCardStudio({
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="inline-flex items-center gap-1.5 font-medium text-[#1C1917]">
                     <CountryFlag lang={cardLang} className="w-4 h-3 rounded-[2px] ring-1 ring-black/15" />
-                    {SITE_LANGUAGES[cardLang].nativeName}
+                    {CARD_LANGUAGES[cardLang].nativeName}
                   </span>
                   <span aria-hidden="true">·</span>
                   <span className="font-medium text-[#1C1917]">

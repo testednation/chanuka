@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { ChangeEvent, useEffect, useRef, useState } from 'react';
 import {
   Download,
   Printer,
@@ -8,6 +8,10 @@ import {
   Sparkles,
   RectangleVertical,
   RectangleHorizontal,
+  ImagePlus,
+  Trash2,
+  SlidersHorizontal,
+  RotateCcw,
 } from 'lucide-react';
 import {
   HEBREW_FONTS,
@@ -24,16 +28,21 @@ import {
   SiteFontOption,
 } from '../data/chanukahData';
 import { useLanguage } from '../i18n/LanguageContext';
-import { SITE_LANGUAGES, SITE_LANG_ORDER, SiteLangId } from '../i18n/translations';
+import { SITE_LANGUAGES, SiteLangId } from '../i18n/translations';
+import { getLocalizedCardCopy, getLocalizedNusachInfo } from '../i18n/liturgyTranslations';
 import {
-  getLocalizedBlessings,
-  getLocalizedCardCopy,
-  getLocalizedHaneirot,
-  getLocalizedLightingSteps,
-  getLocalizedMaozTzur,
-  getLocalizedNusachInfo,
-  getLocalizedPsalm30,
-} from '../i18n/liturgyTranslations';
+  CARD_LANGUAGES,
+  CARD_LANG_ORDER,
+  CardLangId,
+  getCardBlessings,
+  getCardCopy,
+  getCardHaneirot,
+  getCardLightingSteps,
+  getCardMaozTzur,
+  getCardNusachInfo,
+  getCardPsalm30,
+  isRtlCardLang,
+} from '../i18n/cardExtraLanguages';
 import { CountryFlag } from './LanguageSwitcher';
 import { GreetingCardBuilder } from './GreetingCardBuilder';
 import { ShareModuleButton } from './ShareModuleButton';
@@ -44,6 +53,33 @@ type MaozOption = 'none' | 'stanza1' | 'stanzas1and5' | 'all6';
 type CardLayoutMode = 'single' | 'double';
 type CardOrientation = 'portrait' | 'landscape';
 type DoubleSidedArrangement = 'classic' | 'blessings-front';
+
+export interface CardTypographySettings {
+  fontScale: number; // 0.72 .. 1.30
+  trackingEm: number; // -0.03 .. 0.12
+  leadingScale: number; // 0.80 .. 1.45
+}
+
+const DEFAULT_TYPOGRAPHY: CardTypographySettings = {
+  fontScale: 1,
+  trackingEm: 0,
+  leadingScale: 1,
+};
+
+type CardPhotoPlacement = 'masthead' | 'banner' | 'footer';
+type CardPhotoShape = 'rounded' | 'circle' | 'wide';
+type CardPhotoSize = 'sm' | 'md' | 'lg';
+type CardPhotoSide = 'front' | 'back' | 'both';
+
+export interface CardPhotoConfig {
+  dataUrl: string;
+  fileName: string;
+  placement: CardPhotoPlacement;
+  shape: CardPhotoShape;
+  size: CardPhotoSize;
+  side: CardPhotoSide;
+  caption: string;
+}
 
 const ORIENTATION_LABELS: Record<
   SiteLangId,
@@ -163,7 +199,7 @@ interface CardFaceSpec {
 
 interface CardBuildOptions {
   nusachConfig: NusachConfig;
-  cardLang: SiteLangId;
+  cardLang: CardLangId;
   siteFont: SiteFontOption;
   hebrewFont: HebrewFontOption;
   theme: CardThemePalette;
@@ -173,6 +209,29 @@ interface CardBuildOptions {
   includeShehecheyanu: boolean;
   maozOption: MaozOption;
   dedication: string;
+  typographyByFace: {
+    single: CardTypographySettings;
+    front: CardTypographySettings;
+    back: CardTypographySettings;
+  };
+  photo: CardPhotoConfig | null;
+}
+
+function getTypographyForFace(
+  face: CardFaceSpec,
+  options: CardBuildOptions
+): CardTypographySettings {
+  return options.typographyByFace[face.sideId] ?? DEFAULT_TYPOGRAPHY;
+}
+
+function shouldShowPhotoOnFace(
+  face: CardFaceSpec,
+  photo: CardPhotoConfig | null
+): photo is CardPhotoConfig {
+  if (!photo || !photo.dataUrl) return false;
+  if (face.sideId === 'single') return true;
+  if (photo.side === 'both') return true;
+  return photo.side === face.sideId;
 }
 
 function getSectionWeight(sec: CardSectionKey, maozOption: MaozOption): number {
@@ -222,8 +281,8 @@ function splitSectionsForLandscape(
   return [sections.slice(0, bestIndex), sections.slice(bestIndex)];
 }
 
-function getSelectedMaozStanzas(maozOption: MaozOption, cardLang: SiteLangId) {
-  const localizedMaoz = getLocalizedMaozTzur(cardLang);
+function getSelectedMaozStanzas(maozOption: MaozOption, cardLang: CardLangId) {
+  const localizedMaoz = getCardMaozTzur(cardLang);
   if (maozOption === 'none') return [];
   if (maozOption === 'stanza1') return [localizedMaoz.stanzas[0]];
   if (maozOption === 'stanzas1and5') return [localizedMaoz.stanzas[0], localizedMaoz.stanzas[4]];
@@ -231,7 +290,7 @@ function getSelectedMaozStanzas(maozOption: MaozOption, cardLang: SiteLangId) {
 }
 
 function getSelectedBlessings(options: CardBuildOptions) {
-  return getLocalizedBlessings(options.nusachConfig.id, options.cardLang).filter((b) =>
+  return getCardBlessings(options.nusachConfig.id, options.cardLang).filter((b) =>
     b.onlyNightOne ? options.includeShehecheyanu : options.includeCoreBlessings
   );
 }
@@ -1718,348 +1777,561 @@ function CardFacePreview({
     dedication,
   } = options;
   const isLandscape = orientation === 'landscape';
-  const copy = getLocalizedCardCopy(cardLang);
-  const nusachInfo = getLocalizedNusachInfo(nusachConfig.id, cardLang);
-  const localizedSteps = getLocalizedLightingSteps(cardLang);
-  const localizedHaneirot = getLocalizedHaneirot(nusachConfig.id, cardLang);
-  const localizedPsalm30 = getLocalizedPsalm30(cardLang);
-  const localizedMaoz = getLocalizedMaozTzur(cardLang);
-  const isRtlCard = cardLang === 'he';
+  const typo = getTypographyForFace(face, options);
+  const fs = typo.fontScale;
+  const ls = typo.leadingScale;
+  const trackingEm = typo.trackingEm;
+
+  const px = (base: number) => `${(base * fs).toFixed(2)}px`;
+  const lh = (base: number) => Number((base * ls).toFixed(3));
+  const latinTrack = `${trackingEm.toFixed(3)}em`;
+  const hebWordSpace = `${(trackingEm * 2.2).toFixed(3)}em`;
+
+  const copy = getCardCopy(cardLang);
+  const nusachInfo = getCardNusachInfo(nusachConfig.id, cardLang);
+  const localizedSteps = getCardLightingSteps(cardLang);
+  const localizedHaneirot = getCardHaneirot(nusachConfig.id, cardLang);
+  const localizedPsalm30 = getCardPsalm30(cardLang);
+  const localizedMaoz = getCardMaozTzur(cardLang);
+  const isRtlCard = isRtlCardLang(cardLang);
   const selectedBlessings = getSelectedBlessings(options);
   const selectedMaoz = getSelectedMaozStanzas(maozOption, cardLang);
+  const activePhoto = shouldShowPhotoOnFace(face, options.photo) ? options.photo : null;
+
+  const bodyTextStyle = isRtlCard
+    ? { letterSpacing: '0em', wordSpacing: hebWordSpace }
+    : { letterSpacing: latinTrack };
+
+  const hebrewTextStyle = {
+    letterSpacing: '0em',
+    wordSpacing: hebWordSpace,
+  };
+
+  const renderPhotoBlock = (placement: CardPhotoPlacement) => {
+    if (!activePhoto || activePhoto.placement !== placement) return null;
+
+    const frameClasses = (() => {
+      if (activePhoto.shape === 'circle') {
+        if (activePhoto.size === 'sm') return 'w-24 h-24 rounded-full';
+        if (activePhoto.size === 'lg') return 'w-40 h-40 rounded-full';
+        return 'w-32 h-32 rounded-full';
+      }
+      if (activePhoto.shape === 'wide') {
+        if (activePhoto.size === 'sm') return 'w-3/4 h-24 rounded-lg';
+        if (activePhoto.size === 'lg') return 'w-full h-44 rounded-xl';
+        return 'w-11/12 h-32 rounded-lg';
+      }
+      if (activePhoto.size === 'sm') return 'w-44 h-28 rounded-lg';
+      if (activePhoto.size === 'lg') return 'w-72 h-48 rounded-xl';
+      return 'w-56 h-36 rounded-xl';
+    })();
+
+    return (
+      <figure className={placement === 'masthead' ? 'mb-3 text-center' : 'my-4 text-center'}>
+        <img
+          src={activePhoto.dataUrl}
+          alt={activePhoto.caption.trim() || 'Custom card photo'}
+          className={`mx-auto object-cover shadow-xs ${frameClasses}`}
+          style={{ border: `2px solid ${theme.borderInner}` }}
+        />
+        {activePhoto.caption.trim() && (
+          <figcaption
+            className="italic mt-1.5"
+            style={{
+              color: theme.mutedColor,
+              fontSize: px(11),
+              lineHeight: lh(1.35),
+              ...bodyTextStyle,
+            }}
+          >
+            {activePhoto.caption.trim()}
+          </figcaption>
+        )}
+      </figure>
+    );
+  };
 
   const renderSection = (sec: CardSectionKey) => {
-            if (sec === 'instructions') {
-              return (
-                <div key="sec-instructions" className="mb-6">
-                  <div
-                    className="flex flex-wrap items-baseline justify-between gap-2 pb-2 mb-4"
-                    style={{ borderBottom: `1px solid ${theme.divider}` }}
-                  >
-                    <h5
-                      className="font-serif text-base sm:text-lg font-semibold"
-                      style={{ color: theme.titleColor }}
-                    >
-                      {copy.instructionsHeading}
-                    </h5>
-                    {!isRtlCard && (
-                      <span
-                        className="font-hebrew text-sm sm:text-base"
-                        style={{ color: theme.accentColor }}
-                        dir="rtl"
-                      >
-                        הֲלָכוֹת וְסֵדֶר הַהַדְלָקָה
-                      </span>
-                    )}
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    {localizedSteps.map((step) => (
-                      <div
-                        key={step.num}
-                        className="flex items-start gap-2.5 text-xs leading-relaxed"
-                      >
-                        <span
-                          className="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0 mt-0.5"
-                          style={{ backgroundColor: theme.accentColor, color: theme.bg }}
-                        >
-                          {step.num}
-                        </span>
-                        <div>
-                          <p className="font-semibold" style={{ color: theme.titleColor }}>
-                            {step.title}
-                          </p>
-                          <p className="mt-0.5 opacity-90">{step.text}</p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              );
-            }
-
-            if (sec === 'directionStrip') {
-              return (
-                <div
-                  key="sec-dir"
-                  className="mb-5 rounded-lg px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-medium"
+    if (sec === 'instructions') {
+      return (
+        <div key="sec-instructions" className="mb-6">
+          <div
+            className="flex flex-wrap items-baseline justify-between gap-2 pb-2 mb-4"
+            style={{ borderBottom: `1px solid ${theme.divider}` }}
+          >
+            <h5
+              className="font-serif font-semibold"
+              style={{
+                color: theme.titleColor,
+                fontSize: px(isLandscape ? 16 : 18),
+                lineHeight: lh(1.3),
+                ...bodyTextStyle,
+              }}
+            >
+              {copy.instructionsHeading}
+            </h5>
+            {!isRtlCard && (
+              <span
+                className="font-hebrew"
+                style={{
+                  color: theme.accentColor,
+                  fontSize: px(isLandscape ? 15 : 16),
+                  ...hebrewTextStyle,
+                }}
+                dir="rtl"
+              >
+                הֲלָכוֹת וְסֵדֶר הַהַדְלָקָה
+              </span>
+            )}
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            {localizedSteps.map((step) => (
+              <div
+                key={step.num}
+                className="flex items-start gap-2.5"
+                style={{
+                  fontSize: px(isLandscape ? 11.5 : 12),
+                  lineHeight: lh(1.55),
+                  ...bodyTextStyle,
+                }}
+              >
+                <span
+                  className="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0 mt-0.5"
                   style={{
-                    backgroundColor: theme.panelBg,
-                    border: `1px solid ${theme.divider}`,
+                    backgroundColor: theme.accentColor,
+                    color: theme.bg,
+                    letterSpacing: '0em',
                   }}
                 >
-                  <span style={{ color: theme.titleColor }}>{copy.placeRightToLeft}</span>
-                  <span style={{ color: theme.accentColor }}>{copy.lightLeftToRight}</span>
+                  {step.num}
+                </span>
+                <div>
+                  <p className="font-semibold" style={{ color: theme.titleColor }}>
+                    {step.title}
+                  </p>
+                  <p className="mt-0.5 opacity-90">{step.text}</p>
                 </div>
-              );
-            }
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
 
-            if (sec === 'customs') {
-              return (
-                <div
-                  key="sec-customs"
-                  className="mb-6 rounded-lg px-3.5 py-2.5 text-xs leading-relaxed"
+    if (sec === 'directionStrip') {
+      return (
+        <div
+          key="sec-dir"
+          className="mb-5 rounded-lg px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 font-medium"
+          style={{
+            backgroundColor: theme.panelBg,
+            border: `1px solid ${theme.divider}`,
+            fontSize: px(isLandscape ? 11.5 : 12),
+            lineHeight: lh(1.4),
+            ...bodyTextStyle,
+          }}
+        >
+          <span style={{ color: theme.titleColor }}>{copy.placeRightToLeft}</span>
+          <span style={{ color: theme.accentColor }}>{copy.lightLeftToRight}</span>
+        </div>
+      );
+    }
+
+    if (sec === 'customs') {
+      return (
+        <div
+          key="sec-customs"
+          className="mb-6 rounded-lg px-3.5 py-2.5"
+          style={{
+            backgroundColor: theme.panelBg,
+            border: `1px solid ${theme.divider}`,
+            fontSize: px(isLandscape ? 11.5 : 12),
+            lineHeight: lh(1.55),
+            ...bodyTextStyle,
+          }}
+        >
+          <strong style={{ color: theme.titleColor }}>{nusachInfo.label}:</strong>{' '}
+          {nusachInfo.householdRule} {nusachInfo.lightingTimeNote}
+        </div>
+      );
+    }
+
+    if (sec === 'blessings' && selectedBlessings.length > 0) {
+      return (
+        <div key="sec-blessings" className="mb-6">
+          <div
+            className="flex flex-wrap items-baseline justify-between gap-2 pb-2 mb-3"
+            style={{ borderBottom: `1px solid ${theme.divider}` }}
+          >
+            <h5
+              className="font-serif font-semibold"
+              style={{
+                color: theme.titleColor,
+                fontSize: px(isLandscape ? 16 : 18),
+                lineHeight: lh(1.3),
+                ...bodyTextStyle,
+              }}
+            >
+              {copy.blessingsHeading} ({nusachInfo.shortLabel})
+            </h5>
+            {!isRtlCard && (
+              <span
+                className="font-hebrew"
+                style={{
+                  color: theme.accentColor,
+                  fontSize: px(isLandscape ? 15 : 16),
+                  ...hebrewTextStyle,
+                }}
+                dir="rtl"
+              >
+                בִּרְכוֹת הַהַדְלָקָה
+              </span>
+            )}
+          </div>
+          <div className="space-y-4">
+            {selectedBlessings.map((blessing, idx) => (
+              <div
+                key={`card-b-${nusachConfig.id}-${blessing.id}`}
+                className="pb-3.5 last:pb-0"
+                style={{
+                  borderBottom:
+                    idx < selectedBlessings.length - 1 ? `1px solid ${theme.divider}` : 'none',
+                }}
+              >
+                <div className="flex flex-wrap items-baseline justify-between gap-2 mb-1.5">
+                  <span
+                    className="font-semibold"
+                    style={{
+                      color: theme.accentColor,
+                      fontSize: px(12),
+                      ...bodyTextStyle,
+                    }}
+                  >
+                    0{idx + 1}. {blessing.title}
+                  </span>
+                  <span
+                    style={{
+                      color: theme.mutedColor,
+                      fontSize: px(11),
+                      ...bodyTextStyle,
+                    }}
+                  >
+                    {blessing.nightRule}
+                  </span>
+                </div>
+                <p
+                  className="font-hebrew text-right"
                   style={{
-                    backgroundColor: theme.panelBg,
-                    border: `1px solid ${theme.divider}`,
+                    fontSize: px(isLandscape ? 18 : 20),
+                    lineHeight: lh(1.92),
+                    ...hebrewTextStyle,
+                  }}
+                  dir="rtl"
+                >
+                  {blessing.hebrew}
+                </p>
+                {langMode === 'full' && (
+                  <p
+                    className="italic mt-1.5 text-left"
+                    style={{
+                      color: theme.mutedColor,
+                      fontFamily: siteFont.bodyFamily,
+                      fontSize: px(11.5),
+                      lineHeight: lh(1.55),
+                      letterSpacing: latinTrack,
+                    }}
+                    dir="ltr"
+                  >
+                    {blessing.transliteration}
+                  </p>
+                )}
+                {langMode !== 'hebrew' && blessing.translation && (
+                  <p
+                    className="mt-1"
+                    style={{
+                      fontSize: px(12.5),
+                      lineHeight: lh(1.58),
+                      ...bodyTextStyle,
+                    }}
+                  >
+                    {blessing.translation}
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    if (sec === 'haneirot') {
+      return (
+        <div key="sec-haneirot" className="mb-6">
+          <div
+            className="flex flex-wrap items-baseline justify-between gap-2 pb-2 mb-3"
+            style={{ borderBottom: `1px solid ${theme.divider}` }}
+          >
+            <h5
+              className="font-serif font-semibold"
+              style={{
+                color: theme.titleColor,
+                fontSize: px(isLandscape ? 16 : 18),
+                lineHeight: lh(1.3),
+                ...bodyTextStyle,
+              }}
+            >
+              {localizedHaneirot.title} ({nusachInfo.shortLabel})
+            </h5>
+            {!isRtlCard && (
+              <span
+                className="font-hebrew"
+                style={{
+                  color: theme.accentColor,
+                  fontSize: px(isLandscape ? 15 : 16),
+                  ...hebrewTextStyle,
+                }}
+                dir="rtl"
+              >
+                הַנֵּרוֹת הַלָּלוּ
+              </span>
+            )}
+          </div>
+          <p
+            className="mb-1.5"
+            style={{ color: theme.mutedColor, fontSize: px(11), ...bodyTextStyle }}
+          >
+            {localizedHaneirot.subtitle}
+          </p>
+          <p
+            className="font-hebrew text-right"
+            style={{
+              fontSize: px(isLandscape ? 17 : 18.5),
+              lineHeight: lh(1.92),
+              ...hebrewTextStyle,
+            }}
+            dir="rtl"
+          >
+            {localizedHaneirot.hebrew}
+          </p>
+          {langMode === 'full' && (
+            <p
+              className="italic mt-1.5 text-left"
+              style={{
+                color: theme.mutedColor,
+                fontFamily: siteFont.bodyFamily,
+                fontSize: px(11.5),
+                lineHeight: lh(1.55),
+                letterSpacing: latinTrack,
+              }}
+              dir="ltr"
+            >
+              {localizedHaneirot.transliteration}
+            </p>
+          )}
+          {langMode !== 'hebrew' && localizedHaneirot.translation && (
+            <p
+              className="mt-1"
+              style={{
+                fontSize: px(12.5),
+                lineHeight: lh(1.58),
+                ...bodyTextStyle,
+              }}
+            >
+              {localizedHaneirot.translation}
+            </p>
+          )}
+        </div>
+      );
+    }
+
+    if (sec === 'psalm30') {
+      return (
+        <div key="sec-psalm30" className="mb-6">
+          <div
+            className="flex flex-wrap items-baseline justify-between gap-2 pb-2 mb-3"
+            style={{ borderBottom: `1px solid ${theme.divider}` }}
+          >
+            <h5
+              className="font-serif font-semibold"
+              style={{
+                color: theme.titleColor,
+                fontSize: px(isLandscape ? 16 : 18),
+                lineHeight: lh(1.3),
+                ...bodyTextStyle,
+              }}
+            >
+              {localizedPsalm30.title}
+            </h5>
+            {!isRtlCard && (
+              <span
+                className="font-hebrew"
+                style={{
+                  color: theme.accentColor,
+                  fontSize: px(isLandscape ? 15 : 16),
+                  ...hebrewTextStyle,
+                }}
+                dir="rtl"
+              >
+                מִזְמוֹר שִׁיר חֲנֻכַּת הַבַּיִת
+              </span>
+            )}
+          </div>
+          <p
+            className="mb-1.5"
+            style={{ color: theme.mutedColor, fontSize: px(11), ...bodyTextStyle }}
+          >
+            {localizedPsalm30.subtitle}
+          </p>
+          <p
+            className="font-hebrew text-right"
+            style={{
+              fontSize: px(isLandscape ? 17 : 18.5),
+              lineHeight: lh(1.92),
+              ...hebrewTextStyle,
+            }}
+            dir="rtl"
+          >
+            {localizedPsalm30.hebrew}
+          </p>
+          {langMode === 'full' && (
+            <p
+              className="italic mt-1.5 text-left"
+              style={{
+                color: theme.mutedColor,
+                fontFamily: siteFont.bodyFamily,
+                fontSize: px(11.5),
+                lineHeight: lh(1.55),
+                letterSpacing: latinTrack,
+              }}
+              dir="ltr"
+            >
+              {localizedPsalm30.transliteration}
+            </p>
+          )}
+          {langMode !== 'hebrew' && localizedPsalm30.translation && (
+            <p
+              className="mt-1"
+              style={{
+                fontSize: px(12.5),
+                lineHeight: lh(1.58),
+                ...bodyTextStyle,
+              }}
+            >
+              {localizedPsalm30.translation}
+            </p>
+          )}
+        </div>
+      );
+    }
+
+    if (sec === 'maoz' && selectedMaoz.length > 0) {
+      const isFullMaoz = selectedMaoz.length === localizedMaoz.stanzas.length;
+      return (
+        <div key="sec-maoz" className="mb-6">
+          <div
+            className="flex flex-wrap items-baseline justify-between gap-2 pb-2 mb-3"
+            style={{ borderBottom: `1px solid ${theme.divider}` }}
+          >
+            <h5
+              className="font-serif font-semibold"
+              style={{
+                color: theme.titleColor,
+                fontSize: px(isLandscape ? 16 : 18),
+                lineHeight: lh(1.3),
+                ...bodyTextStyle,
+              }}
+            >
+              {isFullMaoz ? copy.maozFullHeading : copy.maozHeading}
+            </h5>
+            {!isRtlCard && (
+              <span
+                className="font-hebrew"
+                style={{
+                  color: theme.accentColor,
+                  fontSize: px(isLandscape ? 15 : 16),
+                  ...hebrewTextStyle,
+                }}
+                dir="rtl"
+              >
+                מָעוֹז צוּר
+              </span>
+            )}
+          </div>
+          <div
+            className={
+              isFullMaoz
+                ? 'grid grid-cols-1 md:grid-cols-2 print:grid-cols-2 gap-x-5 gap-y-3.5'
+                : 'space-y-4'
+            }
+          >
+            {selectedMaoz.map((stanza, sIdx) => (
+              <div
+                key={stanza.label}
+                className={isFullMaoz ? 'pb-3' : 'pb-3.5 last:pb-0'}
+                style={{
+                  borderBottom: isFullMaoz
+                    ? sIdx < selectedMaoz.length - 2
+                      ? `1px solid ${theme.divider}`
+                      : 'none'
+                    : sIdx < selectedMaoz.length - 1
+                    ? `1px solid ${theme.divider}`
+                    : 'none',
+                }}
+              >
+                <p
+                  className="font-semibold mb-1"
+                  style={{
+                    color: theme.accentColor,
+                    fontSize: px(isFullMaoz ? 11.5 : 12),
+                    ...bodyTextStyle,
                   }}
                 >
-                  <strong style={{ color: theme.titleColor }}>{nusachInfo.label}:</strong>{' '}
-                  {nusachInfo.householdRule} {nusachInfo.lightingTimeNote}
-                </div>
-              );
-            }
-
-            if (sec === 'blessings' && selectedBlessings.length > 0) {
-              return (
-                <div key="sec-blessings" className="mb-6">
-                  <div
-                    className="flex flex-wrap items-baseline justify-between gap-2 pb-2 mb-3"
-                    style={{ borderBottom: `1px solid ${theme.divider}` }}
+                  {stanza.label}
+                </p>
+                <p
+                  className="font-hebrew text-right"
+                  style={{
+                    fontSize: px(isFullMaoz ? 15.5 : 18),
+                    lineHeight: lh(isFullMaoz ? 1.82 : 1.92),
+                    ...hebrewTextStyle,
+                  }}
+                  dir="rtl"
+                >
+                  {stanza.hebrew}
+                </p>
+                {langMode === 'full' && (
+                  <p
+                    className="italic mt-1 text-left"
+                    style={{
+                      color: theme.mutedColor,
+                      fontFamily: siteFont.bodyFamily,
+                      fontSize: px(isFullMaoz ? 10.5 : 11.5),
+                      lineHeight: lh(1.5),
+                      letterSpacing: latinTrack,
+                    }}
+                    dir="ltr"
                   >
-                    <h5
-                      className="font-serif text-base sm:text-lg font-semibold"
-                      style={{ color: theme.titleColor }}
-                    >
-                      {copy.blessingsHeading} ({nusachInfo.shortLabel})
-                    </h5>
-                    {!isRtlCard && (
-                      <span
-                        className="font-hebrew text-sm sm:text-base"
-                        style={{ color: theme.accentColor }}
-                        dir="rtl"
-                      >
-                        בִּרְכוֹת הַהַדְלָקָה
-                      </span>
-                    )}
-                  </div>
-                  <div className="space-y-4">
-                    {selectedBlessings.map((blessing, idx) => (
-                      <div
-                        key={`card-b-${nusachConfig.id}-${blessing.id}`}
-                        className="pb-3.5 last:pb-0"
-                        style={{
-                          borderBottom:
-                            idx < selectedBlessings.length - 1
-                              ? `1px solid ${theme.divider}`
-                              : 'none',
-                        }}
-                      >
-                        <div className="flex flex-wrap items-baseline justify-between gap-2 mb-1.5">
-                          <span
-                            className="text-xs font-semibold"
-                            style={{ color: theme.accentColor }}
-                          >
-                            0{idx + 1}. {blessing.title}
-                          </span>
-                          <span className="text-[11px]" style={{ color: theme.mutedColor }}>
-                            {blessing.nightRule}
-                          </span>
-                        </div>
-                        <p className="font-hebrew text-lg sm:text-xl leading-[1.95] text-right" dir="rtl">
-                          {blessing.hebrew}
-                        </p>
-                        {langMode === 'full' && (
-                          <p
-                            className="text-[11px] sm:text-xs italic leading-relaxed mt-1.5 text-left"
-                            style={{ color: theme.mutedColor, fontFamily: siteFont.bodyFamily }}
-                            dir="ltr"
-                          >
-                            {blessing.transliteration}
-                          </p>
-                        )}
-                        {langMode !== 'hebrew' && blessing.translation && (
-                          <p className="text-xs sm:text-[13px] leading-relaxed mt-1">
-                            {blessing.translation}
-                          </p>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              );
-            }
-
-            if (sec === 'haneirot') {
-              return (
-                <div key="sec-haneirot" className="mb-6">
-                  <div
-                    className="flex flex-wrap items-baseline justify-between gap-2 pb-2 mb-3"
-                    style={{ borderBottom: `1px solid ${theme.divider}` }}
-                  >
-                    <h5
-                      className="font-serif text-base sm:text-lg font-semibold"
-                      style={{ color: theme.titleColor }}
-                    >
-                      {localizedHaneirot.title} ({nusachInfo.shortLabel})
-                    </h5>
-                    {!isRtlCard && (
-                      <span
-                        className="font-hebrew text-sm sm:text-base"
-                        style={{ color: theme.accentColor }}
-                        dir="rtl"
-                      >
-                        הַנֵּרוֹת הַלָּלוּ
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-[11px] mb-1.5" style={{ color: theme.mutedColor }}>
-                    {localizedHaneirot.subtitle}
+                    {stanza.transliteration}
                   </p>
-                  <p className="font-hebrew text-base sm:text-lg leading-[1.95] text-right" dir="rtl">
-                    {localizedHaneirot.hebrew}
-                  </p>
-                  {langMode === 'full' && (
-                    <p
-                      className="text-[11px] sm:text-xs italic leading-relaxed mt-1.5 text-left"
-                      style={{ color: theme.mutedColor, fontFamily: siteFont.bodyFamily }}
-                      dir="ltr"
-                    >
-                      {localizedHaneirot.transliteration}
-                    </p>
-                  )}
-                  {langMode !== 'hebrew' && localizedHaneirot.translation && (
-                    <p className="text-xs sm:text-[13px] leading-relaxed mt-1">
-                      {localizedHaneirot.translation}
-                    </p>
-                  )}
-                </div>
-              );
-            }
-
-            if (sec === 'psalm30') {
-              return (
-                <div key="sec-psalm30" className="mb-6">
-                  <div
-                    className="flex flex-wrap items-baseline justify-between gap-2 pb-2 mb-3"
-                    style={{ borderBottom: `1px solid ${theme.divider}` }}
+                )}
+                {langMode !== 'hebrew' && stanza.translation && (
+                  <p
+                    className="mt-1"
+                    style={{
+                      fontSize: px(isFullMaoz ? 11.5 : 12.5),
+                      lineHeight: lh(1.52),
+                      ...bodyTextStyle,
+                    }}
                   >
-                    <h5
-                      className="font-serif text-base sm:text-lg font-semibold"
-                      style={{ color: theme.titleColor }}
-                    >
-                      {localizedPsalm30.title}
-                    </h5>
-                    {!isRtlCard && (
-                      <span
-                        className="font-hebrew text-sm sm:text-base"
-                        style={{ color: theme.accentColor }}
-                        dir="rtl"
-                      >
-                        מִזְמוֹר שִׁיר חֲנֻכַּת הַבַּיִת
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-[11px] mb-1.5" style={{ color: theme.mutedColor }}>
-                    {localizedPsalm30.subtitle}
+                    {stanza.translation}
                   </p>
-                  <p className="font-hebrew text-base sm:text-lg leading-[1.95] text-right" dir="rtl">
-                    {localizedPsalm30.hebrew}
-                  </p>
-                  {langMode === 'full' && (
-                    <p
-                      className="text-[11px] sm:text-xs italic leading-relaxed mt-1.5 text-left"
-                      style={{ color: theme.mutedColor, fontFamily: siteFont.bodyFamily }}
-                      dir="ltr"
-                    >
-                      {localizedPsalm30.transliteration}
-                    </p>
-                  )}
-                  {langMode !== 'hebrew' && localizedPsalm30.translation && (
-                    <p className="text-xs sm:text-[13px] leading-relaxed mt-1">
-                      {localizedPsalm30.translation}
-                    </p>
-                  )}
-                </div>
-              );
-            }
-
-            if (sec === 'maoz' && selectedMaoz.length > 0) {
-              const isFullMaoz = selectedMaoz.length === localizedMaoz.stanzas.length;
-              return (
-                <div key="sec-maoz" className="mb-6">
-                  <div
-                    className="flex flex-wrap items-baseline justify-between gap-2 pb-2 mb-3"
-                    style={{ borderBottom: `1px solid ${theme.divider}` }}
-                  >
-                    <h5
-                      className="font-serif text-base sm:text-lg font-semibold"
-                      style={{ color: theme.titleColor }}
-                    >
-                      {isFullMaoz ? copy.maozFullHeading : copy.maozHeading}
-                    </h5>
-                    {!isRtlCard && (
-                      <span
-                        className="font-hebrew text-sm sm:text-base"
-                        style={{ color: theme.accentColor }}
-                        dir="rtl"
-                      >
-                        מָעוֹז צוּר
-                      </span>
-                    )}
-                  </div>
-                  <div
-                    className={
-                      isFullMaoz
-                        ? 'grid grid-cols-1 md:grid-cols-2 print:grid-cols-2 gap-x-5 gap-y-3.5'
-                        : 'space-y-4'
-                    }
-                  >
-                    {selectedMaoz.map((stanza, sIdx) => (
-                      <div
-                        key={stanza.label}
-                        className={isFullMaoz ? 'pb-3' : 'pb-3.5 last:pb-0'}
-                        style={{
-                          borderBottom: isFullMaoz
-                            ? sIdx < selectedMaoz.length - 2
-                              ? `1px solid ${theme.divider}`
-                              : 'none'
-                            : sIdx < selectedMaoz.length - 1
-                            ? `1px solid ${theme.divider}`
-                            : 'none',
-                        }}
-                      >
-                        <p
-                          className="text-xs font-semibold mb-1"
-                          style={{ color: theme.accentColor }}
-                        >
-                          {stanza.label}
-                        </p>
-                        <p
-                          className={`font-hebrew text-right ${
-                            isFullMaoz
-                              ? 'text-[15px] sm:text-base leading-[1.85]'
-                              : 'text-base sm:text-lg leading-[1.95]'
-                          }`}
-                          dir="rtl"
-                        >
-                          {stanza.hebrew}
-                        </p>
-                        {langMode === 'full' && (
-                          <p
-                            className={`italic leading-relaxed mt-1 text-left ${
-                              isFullMaoz ? 'text-[10.5px] sm:text-[11px]' : 'text-[11px] sm:text-xs'
-                            }`}
-                            style={{ color: theme.mutedColor, fontFamily: siteFont.bodyFamily }}
-                            dir="ltr"
-                          >
-                            {stanza.transliteration}
-                          </p>
-                        )}
-                        {langMode !== 'hebrew' && stanza.translation && (
-                          <p
-                            className={`leading-relaxed mt-1 ${
-                              isFullMaoz ? 'text-[11.5px] sm:text-xs' : 'text-xs sm:text-[13px]'
-                            }`}
-                          >
-                            {stanza.translation}
-                          </p>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              );
-            }
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
 
     return null;
   };
@@ -2090,6 +2362,7 @@ function CardFacePreview({
             className={isLandscape ? 'text-center pb-3.5 mb-4' : 'text-center pb-5 mb-6'}
             style={{ borderBottom: `1px solid ${theme.borderInner}` }}
           >
+            {renderPhotoBlock('masthead')}
             {face.showEmblem && (
               <div className="flex justify-center mb-1.5">
                 <RambamMenorahEmblem
@@ -2101,23 +2374,37 @@ function CardFacePreview({
               </div>
             )}
             <p
-              className={`font-hebrew font-bold leading-snug ${
-                isLandscape ? 'text-lg sm:text-xl' : 'text-xl sm:text-2xl leading-relaxed'
-              }`}
-              style={{ color: theme.accentColor }}
+              className="font-hebrew font-bold"
+              style={{
+                color: theme.accentColor,
+                fontSize: px(isLandscape ? 20 : 24),
+                lineHeight: lh(1.38),
+                ...hebrewTextStyle,
+              }}
               dir="rtl"
             >
               סֵדֶר הַדְלָקַת נֵרוֹת חֲנֻכָּה
             </p>
             <h4
-              className={`font-serif font-semibold tracking-tight mt-0.5 ${
-                isLandscape ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-3xl'
-              }`}
-              style={{ color: theme.titleColor }}
+              className="font-serif font-semibold mt-0.5"
+              style={{
+                color: theme.titleColor,
+                fontSize: px(isLandscape ? 23 : 28),
+                lineHeight: lh(1.22),
+                ...bodyTextStyle,
+              }}
             >
               {copy.cardMainTitle}
             </h4>
-            <p className="text-xs sm:text-sm mt-1" style={{ color: theme.mutedColor }}>
+            <p
+              className="mt-1"
+              style={{
+                color: theme.mutedColor,
+                fontSize: px(13),
+                lineHeight: lh(1.4),
+                ...bodyTextStyle,
+              }}
+            >
               {isRtlCard ? (
                 <span className="font-hebrew">{nusachConfig.hebrewLabel}</span>
               ) : (
@@ -2129,27 +2416,42 @@ function CardFacePreview({
             </p>
           </div>
         ) : (
-          <div
-            className={`flex flex-wrap items-baseline justify-between gap-2 pb-2.5 ${
-              isLandscape ? 'mb-4' : 'mb-6'
-            }`}
-            style={{ borderBottom: `1px solid ${theme.borderInner}` }}
-          >
-            <h4
-              className="font-serif text-lg sm:text-xl font-semibold"
-              style={{ color: theme.titleColor }}
+          <>
+            {renderPhotoBlock('masthead')}
+            <div
+              className={`flex flex-wrap items-baseline justify-between gap-2 pb-2.5 ${
+                isLandscape ? 'mb-4' : 'mb-6'
+              }`}
+              style={{ borderBottom: `1px solid ${theme.borderInner}` }}
             >
-              {face.sideTitle || copy.side2Title}
-            </h4>
-            <span
-              className="font-hebrew text-base sm:text-lg"
-              style={{ color: theme.accentColor }}
-              dir="rtl"
-            >
-              {nusachConfig.hebrewLabel}
-            </span>
-          </div>
+              <h4
+                className="font-serif font-semibold"
+                style={{
+                  color: theme.titleColor,
+                  fontSize: px(19),
+                  lineHeight: lh(1.25),
+                  ...bodyTextStyle,
+                }}
+              >
+                {face.sideTitle || copy.side2Title}
+              </h4>
+              <span
+                className="font-hebrew"
+                style={{
+                  color: theme.accentColor,
+                  fontSize: px(17),
+                  ...hebrewTextStyle,
+                }}
+                dir="rtl"
+              >
+                {nusachConfig.hebrewLabel}
+              </span>
+            </div>
+          </>
         )}
+
+        {/* Banner Photo */}
+        {renderPhotoBlock('banner')}
 
         {/* Dynamic Sections (Single vertical flow in Portrait, balanced 2-column spread in Landscape) */}
         {face.sections.length === 0 ? (
@@ -2175,6 +2477,9 @@ function CardFacePreview({
           face.sections.map((sec) => renderSection(sec))
         )}
 
+        {/* Footer Photo */}
+        {renderPhotoBlock('footer')}
+
         {/* Footer */}
         <div
           className={isLandscape ? 'pt-3 mt-3 text-center' : 'pt-4 mt-4 text-center'}
@@ -2182,23 +2487,52 @@ function CardFacePreview({
         >
           {face.footerNote ? (
             <>
-              <p className="text-xs font-semibold" style={{ color: theme.accentColor }}>
+              <p
+                className="font-semibold"
+                style={{
+                  color: theme.accentColor,
+                  fontSize: px(12),
+                  lineHeight: lh(1.4),
+                  ...bodyTextStyle,
+                }}
+              >
                 {face.footerNote}
               </p>
-              <p className="text-[11px] mt-1" style={{ color: theme.mutedColor }}>
-                {copy.frontFooterNote} · {nusachInfo.label} · {SITE_LANGUAGES[cardLang].nativeName}
+              <p
+                className="mt-1"
+                style={{
+                  color: theme.mutedColor,
+                  fontSize: px(11),
+                  lineHeight: lh(1.35),
+                  ...bodyTextStyle,
+                }}
+              >
+                {copy.frontFooterNote} · {nusachInfo.label} · {CARD_LANGUAGES[cardLang].nativeName}
               </p>
             </>
           ) : (
             <>
               <p
-                className="font-serif text-sm font-medium"
-                style={{ color: theme.titleColor }}
+                className="font-serif font-medium"
+                style={{
+                  color: theme.titleColor,
+                  fontSize: px(14),
+                  lineHeight: lh(1.4),
+                  ...bodyTextStyle,
+                }}
               >
                 {dedication.trim() ? dedication.trim() : copy.backFooterNote}
               </p>
-              <p className="text-[11px] mt-1" style={{ color: theme.mutedColor }}>
-                {nusachInfo.label} · {SITE_LANGUAGES[cardLang].nativeName}
+              <p
+                className="mt-1"
+                style={{
+                  color: theme.mutedColor,
+                  fontSize: px(11),
+                  lineHeight: lh(1.35),
+                  ...bodyTextStyle,
+                }}
+              >
+                {nusachInfo.label} · {CARD_LANGUAGES[cardLang].nativeName}
                 {face.sideId === 'back' ? ` · ${copy.side2Title}` : ''}
               </p>
             </>

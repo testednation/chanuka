@@ -16,12 +16,13 @@ import {
   X,
   Volume2,
   VolumeX,
+  Square,
 } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 import { ShareModuleButton } from './ShareModuleButton';
 
 export type MusicSourceTab = 'dance' | 'youtube' | 'soundcloud';
-export type DanceEmbedSource = 'gdrive' | 'spotify' | 'apple' | 'youtube' | 'local';
+export type DanceWidgetMode = 'hosted' | 'full' | 'spotify' | 'apple' | 'local';
 export type YouTubeStyleFilter = 'all' | 'yeshivish' | 'chabad' | 'upmix';
 
 export interface DanceChanukahTrack {
@@ -33,15 +34,13 @@ export interface DanceChanukahTrack {
   credits: string;
   description: string;
   coverArtUrl?: string;
-  defaultSource: Exclude<DanceEmbedSource, 'local'>;
-  gdrivePreviewUrl?: string;
-  gdriveDownloadUrl?: string;
+  defaultMode: Exclude<DanceWidgetMode, 'local'>;
+  localMp3Url?: string;
+  localMp3Filename?: string;
+  durationHint?: string;
   spotifyEmbedUrl?: string;
-  spotifyUrl?: string;
   appleEmbedUrl?: string;
-  appleUrl?: string;
   youtubeId: string;
-  nonYoutubeNote?: string;
 }
 
 export const COLLIVE_DANCE_TRACKS: DanceChanukahTrack[] = [
@@ -51,22 +50,18 @@ export const COLLIVE_DANCE_TRACKS: DanceChanukahTrack[] = [
     title: 'Light Up the Night! (Chanukah 5785)',
     hebrewTitle: 'לְהָאִיר אֶת הַלַּיְלָה',
     artist: 'Ashi Seper feat. Nachi Forster',
-    credits: 'EDM Chanukah single · Free artist MP3 download shared via COLlive',
+    credits: 'Built-in local MP3 · Free artist release',
     description:
-      'High-energy electronic Chanukah dance track created by musician Ashi Seper and vocalist Nachi Forster to light up Chanukah celebrations and menorah parades.',
+      'High-energy electronic Chanukah dance track by Ashi Seper and vocalist Nachi Forster to light up Chanukah celebrations and menorah parades.',
     coverArtUrl:
       'https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/7c/78/09/7c7809af-aa00-e10f-d0d8-9285a24f04f3/055905512370.png/600x600bb.jpg',
-    defaultSource: 'gdrive',
-    gdrivePreviewUrl: 'https://drive.google.com/file/d/1dyVAQeReZSeuC30DH25s8OnY5W-WmoDK/preview',
-    gdriveDownloadUrl:
-      'https://drive.google.com/uc?export=download&id=1dyVAQeReZSeuC30DH25s8OnY5W-WmoDK',
+    defaultMode: 'hosted',
+    localMp3Url: '/audio/light-up-the-night-ashi-seper.mp3',
+    localMp3Filename: 'Light-Up-The-Night-Ashi-Seper-5785.mp3',
+    durationHint: '9:13',
     appleEmbedUrl:
       'https://embed.music.apple.com/us/album/light-up-the-night-5785-feat-nachi-forster/1787462843?i=1787462844',
-    appleUrl:
-      'https://music.apple.com/us/album/light-up-the-night-5785-feat-nachi-forster/1787462843?i=1787462844',
     youtubeId: 'QDB6BKhSUTk',
-    nonYoutubeNote:
-      'Streams directly from the artist’s shared full MP3 (no YouTube required) or Apple Music.',
   },
   {
     id: 'dance-pen-of-the-soul-light-of-the-soul',
@@ -76,19 +71,15 @@ export const COLLIVE_DANCE_TRACKS: DanceChanukahTrack[] = [
     artist: 'Pen of the Soul · Zalmy Chanowitz, Yosef Adelist & Levi Shaul',
     credits: 'Vocals: Nachi Forster · Cover Art: AY Banin',
     description:
-      'Uplifting electronic Chassidic dance track produced by Pen of the Soul—bringing together Zalmy Chanowitz, Yosef Adelist, Levi Shaul, and vocalist Nachi Forster.',
+      'Uplifting electronic Chassidic dance track produced by Pen of the Soul—bringing together Zalmy Chanowitz, Yosef Adelist, Levi Shaul, and Nachi Forster.',
     coverArtUrl:
       'https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/15/b7/b6/15b7b607-45f9-0cfa-1bd7-5b2d3818425b/055905502890.png/600x600bb.jpg',
-    defaultSource: 'spotify',
+    defaultMode: 'full',
     spotifyEmbedUrl:
       'https://open.spotify.com/embed/album/55mMzf7elruxotctpNo3Tl?utm_source=generator',
-    spotifyUrl: 'https://open.spotify.com/album/55mMzf7elruxotctpNo3Tl',
     appleEmbedUrl:
       'https://embed.music.apple.com/us/album/light-of-the-soul-chanukah-5785-feat-nachi-forster/1787441560?i=1787441562',
-    appleUrl:
-      'https://music.apple.com/us/album/light-of-the-soul-chanukah-5785-feat-nachi-forster/1787441560?i=1787441562',
     youtubeId: 'XrSfDfUpk-A',
-    nonYoutubeNote: 'Streams directly in-site via Spotify or Apple Music (no YouTube required).',
   },
   {
     id: 'dance-mendy-kraus-chanukah-dance-mix',
@@ -96,21 +87,17 @@ export const COLLIVE_DANCE_TRACKS: DanceChanukahTrack[] = [
     title: 'Chanukah Dance Mix',
     hebrewTitle: 'מִיקְס רִקּוּדֵי חֲנֻכָּה',
     artist: 'Mendy Kraus feat. Peretz Chein',
-    credits: 'Produced by Musician Mendy Kraus · Vocals: Peretz Chein',
+    credits: 'Produced by Mendy Kraus · Vocals: Peretz Chein',
     description:
       'Lively fusion of beloved Chanukah melodies and modern Jewish dance hits—built to lift spirits at family Chanukah parties, mesibos, and parades.',
     coverArtUrl:
       'https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/fa/03/b2/fa03b200-b533-2453-e74c-45d8c3422793/artwork.jpg/600x600bb.jpg',
-    defaultSource: 'spotify',
+    defaultMode: 'full',
     spotifyEmbedUrl:
       'https://open.spotify.com/embed/track/4hgtv5yuh67boK4Z8VU8li?utm_source=generator',
-    spotifyUrl: 'https://open.spotify.com/track/4hgtv5yuh67boK4Z8VU8li',
     appleEmbedUrl:
       'https://embed.music.apple.com/us/album/chanukah-dance-mix-feat-peretz-chein/1720365000?i=1720365001',
-    appleUrl:
-      'https://music.apple.com/us/album/chanukah-dance-mix-feat-peretz-chein/1720365000?i=1720365001',
     youtubeId: 'KMij79AGX9A',
-    nonYoutubeNote: 'Streams directly in-site via Spotify or Apple Music (no YouTube required).',
   },
   {
     id: 'dance-shlomo-hecht-chanukah-medley',
@@ -118,13 +105,11 @@ export const COLLIVE_DANCE_TRACKS: DanceChanukahTrack[] = [
     title: 'Chanukah Dance Medley',
     hebrewTitle: 'מַחֲרוֹזֶת רִקּוּדֵי חֲנֻכָּה',
     artist: 'Shlomo Hecht feat. Berel Zucker',
-    credits: 'Northern California keyboardist Shlomo Hecht · Chabad singer Berel Zucker',
+    credits: 'Keyboardist Shlomo Hecht · Chabad vocalist Berel Zucker',
     description:
-      'Spirited Chabad Chanukah dance medley arranged by keyboardist Shlomo Hecht featuring Chabad vocalist Berel Zucker for events, farbrengens, and parades.',
-    defaultSource: 'youtube',
+      'Spirited Chabad Chanukah dance medley arranged by keyboardist Shlomo Hecht featuring Chabad singer Berel Zucker for events, farbrengens, and parades.',
+    defaultMode: 'full',
     youtubeId: 'Gs4Y-1yWq4A',
-    nonYoutubeNote:
-      'This release is only hosted on YouTube by the artist—you can also load a local MP3 file below to play natively offline.',
   },
 ];
 
@@ -147,7 +132,7 @@ export const YOUTUBE_CHANUKAH_TRACKS: YouTubeChanukahTrack[] = [
     title: 'Chanukah Upmix',
     hebrewTitle: 'חֲנֻכָּה אַפְּמִיקְס',
     artist: 'Thank You Hashem · DJ Farbreng & Afiko.man',
-    category: 'YouTube Chanukah Upmix',
+    category: 'Chanukah Upmix',
     styleTag: 'upmix',
     description:
       'High-energy 8-minute Chanukah party upmix blending classic Chanukah favorites with uplifting Jewish dance beats.',
@@ -368,12 +353,9 @@ const CHABAD_ORG_AUDIO_COLLECTIONS = [
 const SOUNDCLOUD_CHANUKA_SET = {
   title: 'Chanuka Music Tracks',
   artist: 'Chony Milecki (JewishDance)',
-  pageUrl: 'https://soundcloud.com/jewishdance/sets/chanuka',
   embedUrl:
     'https://w.soundcloud.com/player/?url=https%3A%2F%2Fapi.soundcloud.com%2Fplaylists%2F64583156&color=%231d3b6e&auto_play=false&hide_related=true&show_comments=false&show_user=true&show_reposts=false&show_teaser=false&visual=false',
 };
-
-const COLLIVE_ARTICLE_URL = 'https://collive.com/4-new-dance-tracks-to-light-up-your-chanukah/';
 
 interface ChabadMusicPlayerProps {
   isActiveSection?: boolean;
@@ -389,6 +371,8 @@ interface LocalAudioFile {
 
 const KBD_CLASS =
   'inline-flex items-center justify-center px-1.5 py-0.5 text-[11px] font-mono font-medium leading-none rounded border border-[#D6CEBE] bg-[#F9F6F0] text-[#1C1917] shadow-[0_1px_0_#D6CEBE]';
+
+const WAVEFORM_BARS = [28, 52, 74, 42, 88, 60, 96, 48, 72, 36, 84, 58, 66, 40, 78, 50];
 
 function isEditableElement(el: HTMLElement | null): boolean {
   if (!el) return false;
@@ -414,23 +398,409 @@ function formatAudioSeconds(sec: number): string {
   return `${m}:${s < 10 ? '0' : ''}${s}`;
 }
 
-function getAvailableDanceSources(track: DanceChanukahTrack, hasLocal: boolean): DanceEmbedSource[] {
-  const list: DanceEmbedSource[] = [];
-  if (hasLocal) list.push('local');
-  if (track.gdrivePreviewUrl) list.push('gdrive');
-  if (track.spotifyEmbedUrl) list.push('spotify');
-  if (track.appleEmbedUrl) list.push('apple');
-  list.push('youtube');
-  return list;
+function getAvailableWidgetModes(
+  track: DanceChanukahTrack,
+  hasLocal: boolean
+): DanceWidgetMode[] {
+  const modes: DanceWidgetMode[] = [];
+  if (hasLocal) modes.push('local');
+  if (track.localMp3Url) modes.push('hosted');
+  modes.push('full');
+  if (track.spotifyEmbedUrl) modes.push('spotify');
+  if (track.appleEmbedUrl) modes.push('apple');
+  return modes;
 }
 
-const SOURCE_LABELS: Record<DanceEmbedSource, string> = {
-  local: 'Local MP3',
-  gdrive: 'Direct MP3',
+const WIDGET_MODE_LABELS: Record<DanceWidgetMode, string> = {
+  local: 'My MP3',
+  hosted: 'Built-In MP3',
+  full: 'Full Track',
   spotify: 'Spotify',
-  apple: 'Apple Music',
-  youtube: 'YouTube',
+  apple: 'Apple',
 };
+
+interface DanceTrackWidgetCardProps {
+  track: DanceChanukahTrack;
+  isActiveWidget: boolean;
+  onActivateWidget: (trackId: string) => void;
+  onStopWidget: (trackId: string) => void;
+  localFile: LocalAudioFile | null;
+  onUploadLocal: (trackId: string, file: File | null) => void;
+  onClearLocal: (trackId: string) => void;
+  ytOriginParam: string;
+}
+
+function DanceTrackWidgetCard({
+  track,
+  isActiveWidget,
+  onActivateWidget,
+  onStopWidget,
+  localFile,
+  onUploadLocal,
+  onClearLocal,
+  ytOriginParam,
+}: DanceTrackWidgetCardProps) {
+  const [mode, setMode] = useState<DanceWidgetMode>(() =>
+    localFile ? 'local' : track.defaultMode
+  );
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [isMuted, setIsMuted] = useState(false);
+
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const availableModes = getAvailableWidgetModes(track, Boolean(localFile));
+  const effectiveMode: DanceWidgetMode = availableModes.includes(mode)
+    ? mode
+    : localFile
+      ? 'local'
+      : track.defaultMode;
+  const isNativeAudioMode = effectiveMode === 'hosted' || effectiveMode === 'local';
+
+  // Switch automatically to local mode when user uploads an MP3 for this widget
+  useEffect(() => {
+    if (localFile) {
+      setMode('local');
+      setCurrentTime(0);
+      setDuration(0);
+    }
+  }, [localFile]);
+
+  // Pause native HTML5 audio automatically when another widget becomes active
+  useEffect(() => {
+    if (!isActiveWidget && audioRef.current && !audioRef.current.paused) {
+      audioRef.current.pause();
+      setIsPlaying(false);
+    }
+  }, [isActiveWidget]);
+
+  const handleToggleNativePlay = () => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (audio.paused) {
+      onActivateWidget(track.id);
+      void audio.play();
+    } else {
+      audio.pause();
+    }
+  };
+
+  const nativeAudioSrc =
+    effectiveMode === 'local' && localFile ? localFile.url : track.localMp3Url;
+
+  return (
+    <article
+      className={`bg-white rounded-2xl border transition-shadow overflow-hidden flex flex-col ${
+        isActiveWidget
+          ? 'border-[#1D3B6E] shadow-md'
+          : 'border-[#E2DBD0] hover:border-[#C8BFA8]'
+      }`}
+    >
+      {/* Compact Editorial Widget Header */}
+      <div className="p-4 sm:p-5 bg-[#111D36] text-[#F9F6F0] flex items-center gap-3.5 sm:gap-4">
+        {track.coverArtUrl ? (
+          <img
+            src={track.coverArtUrl}
+            alt={`${track.title} cover`}
+            className="w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-xl object-cover border border-white/15 shrink-0 bg-[#1B2B4E]"
+          />
+        ) : (
+          <div className="w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-xl bg-[#1D3B6E] border border-white/15 shrink-0 flex flex-col items-center justify-center text-[#FDE68A]">
+            <Music2 className="w-6 h-6" strokeWidth={1.6} />
+            <span className="text-[10px] font-medium mt-0.5 tracking-wider">{track.number}</span>
+          </div>
+        )}
+
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between gap-2 text-[11px] text-[#CBD5E1]">
+            <span className="font-medium tracking-wider uppercase">
+              Widget {track.number} · Dance Mix
+            </span>
+            {track.localMp3Url && (
+              <span className="text-[#FDE68A] font-medium">Hosted Locally</span>
+            )}
+          </div>
+          <h3 className="text-base sm:text-lg font-serif font-medium text-white leading-snug truncate mt-0.5">
+            {track.title}
+          </h3>
+          <p className="text-xs text-[#CBD5E1] truncate mt-0.5">{track.artist}</p>
+          <p className="font-hebrew text-xs text-[#FDE68A] mt-0.5 truncate">{track.hebrewTitle}</p>
+        </div>
+      </div>
+
+      {/* Widget Player Mode Switcher & Local MP3 Controls */}
+      <div className="px-4 py-2.5 border-b border-[#EFEAE0] bg-[#F9F6F0]/75 flex flex-wrap items-center justify-between gap-2">
+        <div
+          className="flex flex-wrap items-center gap-1"
+          role="group"
+          aria-label={`Widget player mode for ${track.title}`}
+        >
+          {availableModes.map((m) => (
+            <button
+              key={m}
+              type="button"
+              onClick={() => {
+                if (audioRef.current && !audioRef.current.paused) {
+                  audioRef.current.pause();
+                  setIsPlaying(false);
+                }
+                setMode(m);
+                if (m === 'spotify' || m === 'apple') {
+                  onActivateWidget(track.id);
+                }
+              }}
+              className={`px-2 py-1 text-[11px] font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                effectiveMode === m
+                  ? 'bg-[#1D3B6E] text-[#F9F6F0]'
+                  : 'bg-white text-[#57534E] border border-[#E2DBD0] hover:text-[#1C1917]'
+              }`}
+            >
+              {WIDGET_MODE_LABELS[m]}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="audio/*"
+            onChange={(e) => {
+              onUploadLocal(track.id, e.target.files?.[0] ?? null);
+              e.target.value = '';
+            }}
+            className="hidden"
+          />
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            title="Load your own MP3 into this widget"
+            className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium rounded-md border border-[#D6CEBE] bg-white text-[#57534E] hover:text-[#1C1917] hover:bg-[#EFEAE0]/60 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <Upload className="w-3 h-3 text-[#1D3B6E]" />
+            <span>MP3</span>
+          </button>
+          {track.localMp3Url && (
+            <a
+              href={track.localMp3Url}
+              download={track.localMp3Filename ?? 'chanukah-dance-track.mp3'}
+              title="Download MP3"
+              className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium rounded-md border border-[#D6CEBE] bg-white text-[#1D3B6E] hover:bg-[#EFEAE0]/60 transition-colors whitespace-nowrap"
+            >
+              <Download className="w-3 h-3" />
+              <span>Save</span>
+            </a>
+          )}
+        </div>
+      </div>
+
+      {/* Embedded In-Site Widget Body */}
+      <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3.5">
+        {/* A. Native HTML5 Audio Widget (Site-Hosted MP3 or User Uploaded MP3) */}
+        {isNativeAudioMode && nativeAudioSrc && (
+          <div className="rounded-xl border border-[#E2DBD0] bg-[#F9F6F0] p-3.5 sm:p-4 space-y-3">
+            <audio
+              key={nativeAudioSrc}
+              ref={audioRef}
+              src={nativeAudioSrc}
+              preload="metadata"
+              onPlay={() => setIsPlaying(true)}
+              onPause={() => setIsPlaying(false)}
+              onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
+              onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
+              onEnded={() => setIsPlaying(false)}
+              className="hidden"
+            />
+
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-end gap-1 h-4" aria-hidden="true">
+                {WAVEFORM_BARS.slice(0, 10).map((pct, i) => (
+                  <span
+                    key={i}
+                    className={`w-1 rounded-full transition-all duration-200 ${
+                      isPlaying ? 'bg-[#D98218] animate-pulse' : 'bg-[#C8BFA8]'
+                    }`}
+                    style={{
+                      height: `${isPlaying ? Math.max(30, pct) : Math.max(22, Math.round(pct * 0.55))}%`,
+                      animationDelay: `${i * 75}ms`,
+                    }}
+                  />
+                ))}
+              </div>
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="text-[11px] font-medium text-[#1D3B6E] truncate">
+                  {effectiveMode === 'local' && localFile
+                    ? localFile.name
+                    : isPlaying
+                      ? 'Playing in-site MP3'
+                      : 'Ready to play in-site'}
+                </span>
+                {effectiveMode === 'local' && (
+                  <button
+                    type="button"
+                    onClick={() => onClearLocal(track.id)}
+                    aria-label="Remove uploaded MP3"
+                    className="p-0.5 text-[#57534E] hover:text-[#1C1917] cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={handleToggleNativePlay}
+                aria-label={isPlaying ? `Pause ${track.title}` : `Play ${track.title}`}
+                className="w-11 h-11 rounded-full bg-[#1D3B6E] text-[#F9F6F0] hover:bg-[#13284D] flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+              >
+                {isPlaying ? (
+                  <Pause className="w-4 h-4" />
+                ) : (
+                  <Play className="w-4 h-4 ms-0.5" />
+                )}
+              </button>
+
+              <div className="flex-1 min-w-0">
+                <input
+                  type="range"
+                  min={0}
+                  max={Math.max(1, Math.floor(duration))}
+                  value={Math.floor(currentTime)}
+                  onChange={(e) => {
+                    const next = Number(e.target.value);
+                    if (audioRef.current) {
+                      audioRef.current.currentTime = next;
+                    }
+                    setCurrentTime(next);
+                  }}
+                  aria-label={`Seek ${track.title}`}
+                  className="w-full h-1.5 bg-[#E2DBD0] rounded-lg appearance-none cursor-pointer accent-[#1D3B6E]"
+                />
+                <div className="flex justify-between text-[11px] text-[#57534E] tabular-nums mt-1">
+                  <span>{formatAudioSeconds(currentTime)}</span>
+                  <span>
+                    {duration > 0 ? formatAudioSeconds(duration) : track.durationHint ?? '0:00'}
+                  </span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (audioRef.current) {
+                    audioRef.current.muted = !isMuted;
+                  }
+                  setIsMuted((prev) => !prev);
+                }}
+                aria-label={isMuted ? 'Unmute' : 'Mute'}
+                className="p-2 text-[#57534E] hover:text-[#1C1917] cursor-pointer"
+              >
+                {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* B. Full-Track In-Site Widget (1-Tap Play Right Inside Card — Auto-Stops Other Widgets) */}
+        {effectiveMode === 'full' && (
+          <>
+            {!isActiveWidget ? (
+              <div className="rounded-xl border border-[#E2DBD0] bg-[#F9F6F0] p-4 flex items-center gap-3.5">
+                <button
+                  type="button"
+                  onClick={() => onActivateWidget(track.id)}
+                  aria-label={`Play ${track.title} inside widget`}
+                  className="w-12 h-12 rounded-full bg-[#D98218] text-[#111827] hover:bg-[#E89B2D] flex items-center justify-center shrink-0 cursor-pointer transition-colors shadow-xs"
+                >
+                  <Play className="w-5 h-5 ms-0.5 fill-current" />
+                </button>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium text-[#1C1917]">Play Full Track Here</p>
+                  <p className="text-xs text-[#57534E] mt-0.5">
+                    Starts right inside this widget—no leaving the site
+                  </p>
+                  <div className="flex items-end gap-1 h-3.5 mt-2" aria-hidden="true">
+                    {WAVEFORM_BARS.map((pct, i) => (
+                      <span
+                        key={i}
+                        className="w-1 rounded-full bg-[#C8BFA8]"
+                        style={{ height: `${Math.max(24, Math.round(pct * 0.6))}%` }}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-[#0F1A2E] border border-[#E2DBD0]">
+                  <iframe
+                    key={`${track.id}-full-active`}
+                    src={`https://www.youtube-nocookie.com/embed/${track.youtubeId}?autoplay=1&rel=0&modestbranding=1&playsinline=1${ytOriginParam}`}
+                    title={`${track.title} — ${track.artist}`}
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                    referrerPolicy="strict-origin-when-cross-origin"
+                    className="absolute inset-0 w-full h-full border-0"
+                  />
+                </div>
+                <div className="flex items-center justify-between text-[11px] text-[#57534E]">
+                  <span className="font-medium text-[#1D3B6E]">Playing inside widget</span>
+                  <button
+                    type="button"
+                    onClick={() => onStopWidget(track.id)}
+                    className="inline-flex items-center gap-1 text-[#57534E] hover:text-[#1C1917] cursor-pointer font-medium"
+                  >
+                    <Square className="w-3 h-3 fill-current" />
+                    Stop Widget
+                  </button>
+                </div>
+              </div>
+            )}
+          </>
+        )}
+
+        {/* C. Spotify Compact In-Site Widget */}
+        {effectiveMode === 'spotify' && track.spotifyEmbedUrl && (
+          <div className="rounded-xl overflow-hidden bg-[#121212]">
+            <iframe
+              key={`${track.id}-spotify`}
+              src={track.spotifyEmbedUrl}
+              title={`Spotify widget: ${track.title}`}
+              width="100%"
+              height="152"
+              frameBorder="0"
+              allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+              loading="lazy"
+              className="w-full h-[152px] border-0 block"
+            />
+          </div>
+        )}
+
+        {/* D. Apple Music Compact In-Site Widget */}
+        {effectiveMode === 'apple' && track.appleEmbedUrl && (
+          <div className="rounded-xl overflow-hidden border border-[#E2DBD0] bg-[#F9F6F0]">
+            <iframe
+              key={`${track.id}-apple`}
+              src={track.appleEmbedUrl}
+              title={`Apple Music widget: ${track.title}`}
+              allow="autoplay *; encrypted-media *; fullscreen *; clipboard-write"
+              frameBorder="0"
+              height="175"
+              sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation"
+              className="w-full h-[175px] border-0 block"
+            />
+          </div>
+        )}
+
+        <p className="text-xs text-[#57534E] leading-relaxed">{track.description}</p>
+      </div>
+    </article>
+  );
+}
 
 export function ChabadMusicPlayer({
   isActiveSection = false,
@@ -446,23 +816,12 @@ export function ChabadMusicPlayer({
     return 'dance';
   });
 
-  // Dance Tracks (COLlive 5785) state
-  const [selectedDanceTrack, setSelectedDanceTrack] = useState<DanceChanukahTrack>(
-    COLLIVE_DANCE_TRACKS[0]
-  );
-  const [activeDanceSource, setActiveDanceSource] = useState<DanceEmbedSource>(
-    COLLIVE_DANCE_TRACKS[0].defaultSource
-  );
+  // Active dance widget coordination (ensures only one dance widget plays at a time)
+  const [activeDanceWidgetId, setActiveDanceWidgetId] = useState<string | null>(null);
   const [localFilesByTrack, setLocalFilesByTrack] = useState<Record<string, LocalAudioFile>>({});
-  const [localPlaying, setLocalPlaying] = useState(false);
-  const [localTime, setLocalTime] = useState(0);
-  const [localDuration, setLocalDuration] = useState(0);
-  const [localMuted, setLocalMuted] = useState(false);
-  const localAudioRef = useRef<HTMLAudioElement | null>(null);
-  const localFileInputRef = useRef<HTMLInputElement | null>(null);
   const localUrlsRef = useRef<string[]>([]);
 
-  // YouTube Playlist state
+  // Playlist widget state
   const [ytStyleFilter, setYtStyleFilter] = useState<YouTubeStyleFilter>('all');
   const [selectedYtTrack, setSelectedYtTrack] = useState<YouTubeChanukahTrack>(
     YOUTUBE_CHANUKAH_TRACKS[0]
@@ -476,7 +835,6 @@ export function ChabadMusicPlayer({
   const ytIframeRef = useRef<HTMLIFrameElement | null>(null);
   const feedbackTimerRef = useRef<number | null>(null);
 
-  // Sync deep-link sub-tab
   useEffect(() => {
     if (requestedSub === 'dance' || requestedSub === 'youtube' || requestedSub === 'soundcloud') {
       setMusicSource(requestedSub);
@@ -488,10 +846,7 @@ export function ChabadMusicPlayer({
     if (!requestedTrackId) return;
     const danceMatch = COLLIVE_DANCE_TRACKS.find((tr) => tr.id === requestedTrackId);
     if (danceMatch) {
-      setSelectedDanceTrack(danceMatch);
-      setActiveDanceSource(
-        localFilesByTrack[danceMatch.id] ? 'local' : danceMatch.defaultSource
-      );
+      setActiveDanceWidgetId(danceMatch.id);
       setMusicSource('dance');
       return;
     }
@@ -509,9 +864,8 @@ export function ChabadMusicPlayer({
       setYtIsPlaying(false);
       setMusicSource('youtube');
     }
-  }, [localFilesByTrack, requestedTrackId]);
+  }, [requestedTrackId]);
 
-  // Revoke local object URLs on unmount
   useEffect(() => {
     return () => {
       for (const url of localUrlsRef.current) {
@@ -534,6 +888,24 @@ export function ChabadMusicPlayer({
     }, 1800);
   }, []);
 
+  const handleUploadLocalForTrack = useCallback((trackId: string, file: File | null) => {
+    if (!file) return;
+    const objectUrl = URL.createObjectURL(file);
+    localUrlsRef.current.push(objectUrl);
+    setLocalFilesByTrack((prev) => ({
+      ...prev,
+      [trackId]: { name: file.name, url: objectUrl },
+    }));
+  }, []);
+
+  const handleClearLocalForTrack = useCallback((trackId: string) => {
+    setLocalFilesByTrack((prev) => {
+      const next = { ...prev };
+      delete next[trackId];
+      return next;
+    });
+  }, []);
+
   const filteredYtTracks =
     ytStyleFilter === 'all'
       ? YOUTUBE_CHANUKAH_TRACKS
@@ -548,7 +920,6 @@ export function ChabadMusicPlayer({
     );
   }, []);
 
-  // Listen for YouTube embed state updates
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
       if (
@@ -624,76 +995,9 @@ export function ChabadMusicPlayer({
     [filteredYtTracks, handleSelectYt, selectedYtTrack.id]
   );
 
-  const handleSelectDanceTrack = useCallback(
-    (track: DanceChanukahTrack) => {
-      if (localAudioRef.current) {
-        localAudioRef.current.pause();
-      }
-      setLocalPlaying(false);
-      setLocalTime(0);
-      setLocalDuration(0);
-      setSelectedDanceTrack(track);
-      setActiveDanceSource(localFilesByTrack[track.id] ? 'local' : track.defaultSource);
-      setMusicSource('dance');
-    },
-    [localFilesByTrack]
-  );
-
-  const handleSelectDanceOffset = useCallback(
-    (delta: number) => {
-      const idx = COLLIVE_DANCE_TRACKS.findIndex((tr) => tr.id === selectedDanceTrack.id);
-      const safeIdx = idx === -1 ? 0 : idx;
-      const nextIdx =
-        (safeIdx + delta + COLLIVE_DANCE_TRACKS.length) % COLLIVE_DANCE_TRACKS.length;
-      const nextTrack = COLLIVE_DANCE_TRACKS[nextIdx];
-      handleSelectDanceTrack(nextTrack);
-      return nextTrack;
-    },
-    [handleSelectDanceTrack, selectedDanceTrack.id]
-  );
-
-  const handleLocalFileUpload = (file: File | null) => {
-    if (!file) return;
-    const objectUrl = URL.createObjectURL(file);
-    localUrlsRef.current.push(objectUrl);
-    const trackId = selectedDanceTrack.id;
-    setLocalFilesByTrack((prev) => ({
-      ...prev,
-      [trackId]: { name: file.name, url: objectUrl },
-    }));
-    setActiveDanceSource('local');
-    setLocalPlaying(false);
-    setLocalTime(0);
-  };
-
-  const handleClearLocalFile = (trackId: string) => {
-    if (localAudioRef.current) {
-      localAudioRef.current.pause();
-    }
-    setLocalPlaying(false);
-    setLocalFilesByTrack((prev) => {
-      const copy = { ...prev };
-      delete copy[trackId];
-      return copy;
-    });
-    if (selectedDanceTrack.id === trackId) {
-      setActiveDanceSource(selectedDanceTrack.defaultSource);
-    }
-  };
-
-  const handleToggleLocalPlay = useCallback(() => {
-    const audio = localAudioRef.current;
-    if (!audio) return;
-    if (audio.paused) {
-      void audio.play();
-    } else {
-      audio.pause();
-    }
-  }, []);
-
-  // Accessible keyboard shortcuts for the YouTube & Local MP3 modes
+  // Keyboard shortcuts when Playlist widget tab is active
   useEffect(() => {
-    if (shortcutsDisabled) return;
+    if (shortcutsDisabled || musicSource !== 'youtube') return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -708,24 +1012,6 @@ export function ChabadMusicPlayer({
 
       const key = e.key;
       const isSpace = e.code === 'Space' || key === ' ';
-
-      if (musicSource === 'dance') {
-        if (!e.shiftKey && (key === 'ArrowLeft' || key === 'ArrowRight')) {
-          if (target?.closest('[role="slider"]')) return;
-          e.preventDefault();
-          const next = handleSelectDanceOffset(key === 'ArrowRight' ? 1 : -1);
-          announceShortcut(`${key === 'ArrowRight' ? 'Next' : 'Previous'} · ${next.title}`);
-          return;
-        }
-        if (activeDanceSource === 'local' && (isSpace || key === 'k' || key === 'K')) {
-          if (isSpace && isNativeSpaceControl(target)) return;
-          e.preventDefault();
-          handleToggleLocalPlay();
-        }
-        return;
-      }
-
-      if (musicSource !== 'youtube') return;
 
       if (isSpace || key === 'k' || key === 'K') {
         if (isSpace && isNativeSpaceControl(target)) return;
@@ -752,11 +1038,8 @@ export function ChabadMusicPlayer({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [
-    activeDanceSource,
     announceShortcut,
-    handleSelectDanceOffset,
     handleSelectYtOffset,
-    handleToggleLocalPlay,
     handleToggleYtMute,
     handleToggleYtPlay,
     isActiveSection,
@@ -768,12 +1051,6 @@ export function ChabadMusicPlayer({
     typeof window !== 'undefined' && window.location.origin
       ? `&origin=${encodeURIComponent(window.location.origin)}`
       : '';
-
-  const activeLocalFile = localFilesByTrack[selectedDanceTrack.id] ?? null;
-  const availableSources = getAvailableDanceSources(selectedDanceTrack, Boolean(activeLocalFile));
-  const effectiveDanceSource: DanceEmbedSource = availableSources.includes(activeDanceSource)
-    ? activeDanceSource
-    : selectedDanceTrack.defaultSource;
 
   return (
     <section
@@ -810,7 +1087,7 @@ export function ChabadMusicPlayer({
             <div
               className="grid grid-cols-3 sm:inline-flex items-center p-1 bg-white rounded-xl border border-[#E2DBD0] w-full sm:w-auto gap-1"
               role="tablist"
-              aria-label="Choose music source"
+              aria-label="Choose music widget view"
             >
               <button
                 type="button"
@@ -831,7 +1108,10 @@ export function ChabadMusicPlayer({
                 type="button"
                 role="tab"
                 aria-selected={musicSource === 'youtube'}
-                onClick={() => setMusicSource('youtube')}
+                onClick={() => {
+                  setActiveDanceWidgetId(null);
+                  setMusicSource('youtube');
+                }}
                 className={`inline-flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-3.5 min-h-[44px] sm:min-h-0 py-2.5 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer touch-manipulation ${
                   musicSource === 'youtube'
                     ? 'bg-[#1D3B6E] text-[#F9F6F0]'
@@ -846,7 +1126,10 @@ export function ChabadMusicPlayer({
                 type="button"
                 role="tab"
                 aria-selected={musicSource === 'soundcloud'}
-                onClick={() => setMusicSource('soundcloud')}
+                onClick={() => {
+                  setActiveDanceWidgetId(null);
+                  setMusicSource('soundcloud');
+                }}
                 className={`inline-flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-3.5 min-h-[44px] sm:min-h-0 py-2.5 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer touch-manipulation ${
                   musicSource === 'soundcloud'
                     ? 'bg-[#1D3B6E] text-[#F9F6F0]'
@@ -876,439 +1159,42 @@ export function ChabadMusicPlayer({
         </div>
 
         {/* ============================================================ */}
-        {/* MODE 1: 4 CHANUKAH DANCE TRACKS (COLLIVE 5785 — IN-SITE)     */}
+        {/* MODE 1: 4 IN-SITE CHANUKAH DANCE TRACK WIDGETS (2x2 GRID)    */}
         {/* ============================================================ */}
         {musicSource === 'dance' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-            {/* Left Column: Active In-Site Audio Player Deck (7 cols) */}
-            <div className="lg:col-span-7 bg-white rounded-2xl border border-[#E2DBD0] overflow-hidden flex flex-col">
-              {/* Track Visual Header */}
-              <div className="p-5 sm:p-6 bg-[#111D36] text-[#F9F6F0] flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5">
-                {selectedDanceTrack.coverArtUrl ? (
-                  <img
-                    src={selectedDanceTrack.coverArtUrl}
-                    alt={`${selectedDanceTrack.title} cover art`}
-                    className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl object-cover border border-white/15 shrink-0 bg-[#1B2B4E]"
-                  />
-                ) : (
-                  <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl bg-[#1D3B6E] border border-white/15 shrink-0 flex flex-col items-center justify-center text-[#FDE68A]">
-                    <Music2 className="w-8 h-8" strokeWidth={1.6} />
-                    <span className="text-[11px] font-medium mt-1 tracking-wider">
-                      {selectedDanceTrack.number}
-                    </span>
-                  </div>
-                )}
-
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#CBD5E1] mb-1">
-                    <span>COLlive Chanukah Dance Mix · Track {selectedDanceTrack.number} of 04</span>
-                    <a
-                      href={COLLIVE_ARTICLE_URL}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-[#FDE68A] hover:underline whitespace-nowrap"
-                    >
-                      COLlive Feature
-                      <ExternalLink className="w-3 h-3" />
-                    </a>
-                  </div>
-                  <h3 className="text-xl sm:text-2xl font-serif font-medium text-white leading-snug">
-                    {selectedDanceTrack.title}
-                  </h3>
-                  <p className="text-sm text-[#E2E8F0] mt-0.5">{selectedDanceTrack.artist}</p>
-                  <p className="font-hebrew text-sm text-[#FDE68A] mt-1">
-                    {selectedDanceTrack.hebrewTitle}
-                  </p>
-                </div>
-              </div>
-
-              {/* Player Source Selector Strip */}
-              <div className="px-5 sm:px-6 pt-4 pb-3 border-b border-[#EFEAE0] bg-[#F9F6F0]/70 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Select audio player source">
-                  <span className="text-[11px] font-medium uppercase tracking-wider text-[#57534E] me-1">
-                    Player:
-                  </span>
-                  {availableSources.map((src) => (
-                    <button
-                      key={src}
-                      type="button"
-                      onClick={() => {
-                        if (src !== 'local' && localAudioRef.current) {
-                          localAudioRef.current.pause();
-                          setLocalPlaying(false);
-                        }
-                        setActiveDanceSource(src);
-                      }}
-                      className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
-                        effectiveDanceSource === src
-                          ? 'bg-[#1D3B6E] text-[#F9F6F0]'
-                          : 'bg-white text-[#57534E] border border-[#E2DBD0] hover:text-[#1C1917]'
-                      }`}
-                    >
-                      {SOURCE_LABELS[src]}
-                    </button>
-                  ))}
-                </div>
-
-                {/* Optional Native Local MP3 Loader (Zero External Dependency) */}
-                <div className="flex items-center gap-2">
-                  <input
-                    ref={localFileInputRef}
-                    type="file"
-                    accept="audio/*"
-                    onChange={(e) => {
-                      handleLocalFileUpload(e.target.files?.[0] ?? null);
-                      e.target.value = '';
-                    }}
-                    className="hidden"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => localFileInputRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md border border-[#D6CEBE] bg-white text-[#1C1917] hover:bg-[#EFEAE0]/70 transition-colors cursor-pointer whitespace-nowrap"
-                    title="Play a downloaded MP3/M4A/WAV file directly inside the built-in HTML5 player"
-                  >
-                    <Upload className="w-3.5 h-3.5 text-[#1D3B6E]" />
-                    <span>Load Local MP3</span>
-                  </button>
-                  {selectedDanceTrack.gdriveDownloadUrl && (
-                    <a
-                      href={selectedDanceTrack.gdriveDownloadUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md border border-[#D6CEBE] bg-white text-[#1D3B6E] hover:bg-[#EFEAE0]/70 transition-colors whitespace-nowrap"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      <span>Free MP3</span>
-                    </a>
-                  )}
-                </div>
-              </div>
-
-              {/* Embedded In-Site Audio Stage */}
-              <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between gap-5">
-                <div>
-                  {/* 1. Native Local HTML5 Audio Player */}
-                  {effectiveDanceSource === 'local' && activeLocalFile && (
-                    <div className="rounded-xl border border-[#E2DBD0] bg-[#F9F6F0] p-4 space-y-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="text-xs font-medium text-[#1D3B6E] truncate">
-                          Built-in Native Audio · {activeLocalFile.name}
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() => handleClearLocalFile(selectedDanceTrack.id)}
-                          aria-label="Remove local MP3"
-                          className="p-1 text-[#57534E] hover:text-[#1C1917] cursor-pointer"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-
-                      <audio
-                        ref={localAudioRef}
-                        src={activeLocalFile.url}
-                        onPlay={() => setLocalPlaying(true)}
-                        onPause={() => setLocalPlaying(false)}
-                        onTimeUpdate={(e) => setLocalTime(e.currentTarget.currentTime)}
-                        onLoadedMetadata={(e) => setLocalDuration(e.currentTarget.duration)}
-                        onEnded={() => setLocalPlaying(false)}
-                        className="hidden"
-                      />
-
-                      <div className="flex items-center gap-3">
-                        <button
-                          type="button"
-                          onClick={handleToggleLocalPlay}
-                          className="w-10 h-10 rounded-full bg-[#1D3B6E] text-[#F9F6F0] hover:bg-[#13284D] flex items-center justify-center shrink-0 cursor-pointer transition-colors"
-                          aria-label={localPlaying ? 'Pause local audio' : 'Play local audio'}
-                        >
-                          {localPlaying ? (
-                            <Pause className="w-4 h-4" />
-                          ) : (
-                            <Play className="w-4 h-4 ms-0.5" />
-                          )}
-                        </button>
-                        <div className="flex-1 min-w-0">
-                          <input
-                            type="range"
-                            min={0}
-                            max={Math.max(1, Math.floor(localDuration))}
-                            value={Math.floor(localTime)}
-                            onChange={(e) => {
-                              const next = Number(e.target.value);
-                              if (localAudioRef.current) {
-                                localAudioRef.current.currentTime = next;
-                              }
-                              setLocalTime(next);
-                            }}
-                            aria-label="Seek local audio"
-                            className="w-full h-1.5 bg-[#E2DBD0] rounded-lg appearance-none cursor-pointer accent-[#1D3B6E]"
-                          />
-                          <div className="flex justify-between text-[11px] text-[#57534E] tabular-nums mt-1">
-                            <span>{formatAudioSeconds(localTime)}</span>
-                            <span>{formatAudioSeconds(localDuration)}</span>
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (localAudioRef.current) {
-                              localAudioRef.current.muted = !localMuted;
-                            }
-                            setLocalMuted((m) => !m);
-                          }}
-                          aria-label={localMuted ? 'Unmute local audio' : 'Mute local audio'}
-                          className="p-2 text-[#57534E] hover:text-[#1C1917] cursor-pointer"
-                        >
-                          {localMuted ? (
-                            <VolumeX className="w-4 h-4" />
-                          ) : (
-                            <Volume2 className="w-4 h-4" />
-                          )}
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* 2. Artist Shared Direct MP3 via Google Drive Audio Embed (Zero YouTube) */}
-                  {effectiveDanceSource === 'gdrive' && selectedDanceTrack.gdrivePreviewUrl && (
-                    <div className="rounded-xl border border-[#E2DBD0] overflow-hidden bg-[#F9F6F0]">
-                      <iframe
-                        key={`${selectedDanceTrack.id}-gdrive`}
-                        src={selectedDanceTrack.gdrivePreviewUrl}
-                        title={`${selectedDanceTrack.title} — Direct MP3 Audio Player`}
-                        allow="autoplay"
-                        className="w-full h-[140px] border-0"
-                      />
-                    </div>
-                  )}
-
-                  {/* 3. Official Spotify In-Site Audio Player (Zero YouTube) */}
-                  {effectiveDanceSource === 'spotify' && selectedDanceTrack.spotifyEmbedUrl && (
-                    <div className="rounded-xl overflow-hidden bg-[#121212]">
-                      <iframe
-                        key={`${selectedDanceTrack.id}-spotify`}
-                        src={selectedDanceTrack.spotifyEmbedUrl}
-                        title={`Spotify: ${selectedDanceTrack.title}`}
-                        width="100%"
-                        height="152"
-                        frameBorder="0"
-                        allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-                        loading="lazy"
-                        className="w-full h-[152px] border-0 block"
-                      />
-                    </div>
-                  )}
-
-                  {/* 4. Official Apple Music In-Site Audio Player (Zero YouTube) */}
-                  {effectiveDanceSource === 'apple' && selectedDanceTrack.appleEmbedUrl && (
-                    <div className="rounded-xl overflow-hidden border border-[#E2DBD0] bg-[#F9F6F0]">
-                      <iframe
-                        key={`${selectedDanceTrack.id}-apple`}
-                        src={selectedDanceTrack.appleEmbedUrl}
-                        title={`Apple Music: ${selectedDanceTrack.title}`}
-                        allow="autoplay *; encrypted-media *; fullscreen *; clipboard-write"
-                        frameBorder="0"
-                        height="175"
-                        sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation"
-                        className="w-full h-[175px] border-0 block"
-                      />
-                    </div>
-                  )}
-
-                  {/* 5. YouTube Privacy-Enhanced Embed (Fallback / YouTube-only release) */}
-                  {effectiveDanceSource === 'youtube' && (
-                    <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-[#0F1A2E]">
-                      <iframe
-                        key={`${selectedDanceTrack.id}-yt`}
-                        src={`https://www.youtube-nocookie.com/embed/${selectedDanceTrack.youtubeId}?rel=0&modestbranding=1${ytOriginParam}`}
-                        title={`${selectedDanceTrack.title} — ${selectedDanceTrack.artist}`}
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                        allowFullScreen
-                        referrerPolicy="strict-origin-when-cross-origin"
-                        className="absolute inset-0 w-full h-full border-0"
-                      />
-                    </div>
-                  )}
-
-                  {/* Track Story & Source Note */}
-                  <div className="mt-4 space-y-2">
-                    <p className="text-sm text-[#44403C] leading-relaxed">
-                      {selectedDanceTrack.description}
-                    </p>
-                    <p className="text-xs text-[#57534E]">{selectedDanceTrack.credits}</p>
-                    {selectedDanceTrack.nonYoutubeNote && (
-                      <p className="text-xs text-[#1D3B6E] bg-[#F9F6F0] border border-[#E2DBD0] rounded-lg px-3 py-2">
-                        {selectedDanceTrack.nonYoutubeNote}
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                {/* Prev / Next Track Controls & External Links */}
-                <div className="pt-4 border-t border-[#EFEAE0] flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const prev = handleSelectDanceOffset(-1);
-                        announceShortcut(`Previous · ${prev.title}`);
-                      }}
-                      className="inline-flex items-center justify-center gap-1.5 px-3 min-h-[42px] sm:min-h-0 py-2 text-xs font-medium rounded-lg border border-[#D6CEBE] text-[#1C1917] hover:bg-[#F9F6F0] transition-colors cursor-pointer"
-                    >
-                      <SkipBack className="w-3.5 h-3.5" />
-                      <span>{t.music.previous}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const next = handleSelectDanceOffset(1);
-                        announceShortcut(`Next · ${next.title}`);
-                      }}
-                      className="inline-flex items-center justify-center gap-1.5 px-3 min-h-[42px] sm:min-h-0 py-2 text-xs font-medium rounded-lg border border-[#D6CEBE] text-[#1C1917] hover:bg-[#F9F6F0] transition-colors cursor-pointer"
-                    >
-                      <span>{t.music.nextTrack}</span>
-                      <SkipForward className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-3 text-xs">
-                    {selectedDanceTrack.spotifyUrl && (
-                      <a
-                        href={selectedDanceTrack.spotifyUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 font-medium text-[#1D3B6E] hover:underline"
-                      >
-                        Spotify
-                        <ExternalLink className="w-3 h-3" />
-                      </a>
-                    )}
-                    {selectedDanceTrack.appleUrl && (
-                      <a
-                        href={selectedDanceTrack.appleUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 font-medium text-[#1D3B6E] hover:underline"
-                      >
-                        Apple Music
-                        <ExternalLink className="w-3 h-3" />
-                      </a>
-                    )}
-                    <a
-                      href={`https://www.youtube.com/watch?v=${selectedDanceTrack.youtubeId}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 font-medium text-[#57534E] hover:text-[#1D3B6E] hover:underline"
-                    >
-                      YouTube
-                      <ExternalLink className="w-3 h-3" />
-                    </a>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Right Column: The 4 COLlive Dance Tracks Selector List (5 cols) */}
-            <div className="lg:col-span-5 bg-white rounded-2xl border border-[#E2DBD0] flex flex-col overflow-hidden">
-              <div className="px-5 py-4 border-b border-[#E2DBD0] flex items-center justify-between gap-3">
-                <div>
-                  <h3 className="text-lg font-serif font-medium text-[#1C1917]">
-                    4 Chanukah Dance Tracks
-                  </h3>
-                  <p className="text-xs text-[#57534E] mt-0.5">
-                    Featured on COLlive · Direct MP3, Spotify &amp; Apple Music ready
-                  </p>
-                </div>
-                <Flame className="w-5 h-5 text-[#B86F14] shrink-0" strokeWidth={1.6} />
-              </div>
-
-              <ul className="divide-y divide-[#EFEAE0] flex-1">
-                {COLLIVE_DANCE_TRACKS.map((track) => {
-                  const active = track.id === selectedDanceTrack.id;
-                  const hasLocal = Boolean(localFilesByTrack[track.id]);
-                  const primaryLabel = hasLocal
-                    ? 'Local MP3'
-                    : SOURCE_LABELS[track.defaultSource];
-                  return (
-                    <li key={track.id}>
-                      <button
-                        type="button"
-                        onClick={() => handleSelectDanceTrack(track)}
-                        aria-current={active ? 'true' : undefined}
-                        className={`w-full text-left px-5 py-4 flex items-center justify-between gap-3.5 transition-colors cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#1D3B6E] ${
-                          active ? 'bg-[#F9F6F0]' : 'hover:bg-[#F9F6F0]/60'
-                        }`}
-                      >
-                        <div className="flex items-center gap-3.5 min-w-0">
-                          <span
-                            className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 text-xs font-medium tabular-nums ${
-                              active
-                                ? 'bg-[#1D3B6E] text-[#F9F6F0]'
-                                : 'bg-[#EFEAE0] text-[#57534E]'
-                            }`}
-                          >
-                            {active ? <Play className="w-3.5 h-3.5" /> : track.number}
-                          </span>
-                          <div className="min-w-0">
-                            <p
-                              className={`text-sm font-medium truncate ${
-                                active ? 'text-[#1D3B6E]' : 'text-[#1C1917]'
-                              }`}
-                            >
-                              {track.title}
-                            </p>
-                            <p className="text-xs text-[#57534E] truncate mt-0.5">{track.artist}</p>
-                            <p className="text-[11px] text-[#78716C] mt-1">
-                              Plays via {primaryLabel}
-                              {track.appleEmbedUrl && track.defaultSource !== 'apple'
-                                ? ' · Apple Music'
-                                : ''}
-                            </p>
-                          </div>
-                        </div>
-
-                        {active && (
-                          <span className="text-xs font-medium text-[#B86F14] shrink-0">
-                            Selected
-                          </span>
-                        )}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-
-              <div className="px-5 py-3.5 border-t border-[#EFEAE0] bg-[#F9F6F0]/60 flex items-center justify-between gap-3 text-xs text-[#57534E]">
-                <span>Want full playlists &amp; Yeshivish classics?</span>
-                <button
-                  type="button"
-                  onClick={() => setMusicSource('youtube')}
-                  className="font-medium text-[#1D3B6E] hover:underline cursor-pointer whitespace-nowrap"
-                >
-                  Open YouTube Playlist →
-                </button>
-              </div>
-            </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {COLLIVE_DANCE_TRACKS.map((track) => (
+              <DanceTrackWidgetCard
+                key={track.id}
+                track={track}
+                isActiveWidget={activeDanceWidgetId === track.id}
+                onActivateWidget={(id) => setActiveDanceWidgetId(id)}
+                onStopWidget={(id) =>
+                  setActiveDanceWidgetId((curr) => (curr === id ? null : curr))
+                }
+                localFile={localFilesByTrack[track.id] ?? null}
+                onUploadLocal={handleUploadLocalForTrack}
+                onClearLocal={handleClearLocalForTrack}
+                ytOriginParam={ytOriginParam}
+              />
+            ))}
           </div>
         )}
 
         {/* ============================================================ */}
-        {/* MODE 2: YOUTUBE CHANUKAH UPMIX & CHABAD RECORDINGS           */}
+        {/* MODE 2: CHANUKAH UPMIX, YESHIVISH & CHABAD PLAYLIST WIDGET   */}
         {/* ============================================================ */}
         {musicSource === 'youtube' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-            {/* Left Column: Embedded YouTube Player + Details (7 cols) */}
+            {/* Left Column: Embedded Player Widget + Details (7 cols) */}
             <div className="lg:col-span-7 bg-white rounded-2xl border border-[#E2DBD0] overflow-hidden flex flex-col">
-              {/* 16:9 Responsive YouTube Embed */}
               <div className="relative w-full aspect-video bg-[#0F1A2E]">
                 <iframe
                   ref={ytIframeRef}
                   key={selectedYtTrack.videoId}
-                  src={`https://www.youtube-nocookie.com/embed/${selectedYtTrack.videoId}?rel=0&modestbranding=1&enablejsapi=1${ytOriginParam}`}
+                  src={`https://www.youtube-nocookie.com/embed/${selectedYtTrack.videoId}?rel=0&modestbranding=1&playsinline=1&enablejsapi=1${ytOriginParam}`}
                   title={`${selectedYtTrack.title} — ${selectedYtTrack.artist}`}
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                   allowFullScreen
                   referrerPolicy="strict-origin-when-cross-origin"
                   onLoad={() => {
@@ -1321,23 +1207,12 @@ export function ChabadMusicPlayer({
                 />
               </div>
 
-              {/* Track Info & Quick Navigation */}
+              {/* Track Info & In-Widget Playback Controls */}
               <div className="p-6 flex-1 flex flex-col justify-between gap-5">
                 <div>
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#57534E] mb-2">
-                    <span>
-                      {selectedYtTrack.category} · {selectedYtTrack.artist}
-                    </span>
-                    <a
-                      href={`https://www.youtube.com/watch?v=${selectedYtTrack.videoId}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-[#1D3B6E] font-medium hover:underline whitespace-nowrap"
-                    >
-                      {t.music.openYoutube}
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </a>
-                  </div>
+                  <p className="text-xs text-[#57534E] mb-2">
+                    {selectedYtTrack.category} · {selectedYtTrack.artist}
+                  </p>
 
                   <div className="flex flex-wrap items-baseline justify-between gap-3">
                     <h3 className="text-2xl font-serif font-medium text-[#1C1917]">
@@ -1446,7 +1321,7 @@ export function ChabadMusicPlayer({
               </div>
             </div>
 
-            {/* Right Column: Verified YouTube Chabad, Yeshivish & Chanukah Upmix Playlist (5 cols) */}
+            {/* Right Column: Curated Playlist Selector (5 cols) */}
             <div className="lg:col-span-5 bg-white rounded-2xl border border-[#E2DBD0] flex flex-col overflow-hidden">
               <div className="px-4 sm:px-5 py-4 border-b border-[#E2DBD0] space-y-3">
                 <div className="flex items-center justify-between">
@@ -1455,7 +1330,7 @@ export function ChabadMusicPlayer({
                       {t.music.playlistTitle}
                     </h3>
                     <p className="text-xs text-[#57534E] mt-0.5">
-                      {filteredYtTracks.length} curated YouTube recordings &amp; party mixes
+                      {filteredYtTracks.length} curated recordings &amp; party mixes
                     </p>
                   </div>
                   <Music2 className="w-5 h-5 text-[#B86F14]" strokeWidth={1.6} />
@@ -1465,7 +1340,7 @@ export function ChabadMusicPlayer({
                 <div
                   className="grid grid-cols-4 gap-1 p-1 bg-[#F9F6F0] rounded-lg border border-[#E2DBD0]"
                   role="group"
-                  aria-label="Filter YouTube songs by style"
+                  aria-label="Filter songs by style"
                 >
                   {(
                     [
@@ -1556,28 +1431,17 @@ export function ChabadMusicPlayer({
         )}
 
         {/* ============================================================ */}
-        {/* MODE 3: SOUNDCLOUD CHANUKA PLAYLIST (CHONY MILECKI)          */}
+        {/* MODE 3: SOUNDCLOUD CHANUKA PLAYLIST WIDGET (CHONY MILECKI)   */}
         {/* ============================================================ */}
         {musicSource === 'soundcloud' && (
           <div className="bg-white rounded-2xl border border-[#E2DBD0] overflow-hidden">
-            <div className="px-6 py-5 border-b border-[#E2DBD0] flex flex-wrap items-center justify-between gap-4 bg-[#F9F6F0]/60">
-              <div>
-                <p className="text-xs text-[#57534E] mb-1">
-                  SoundCloud Playlist · {SOUNDCLOUD_CHANUKA_SET.artist}
-                </p>
-                <h3 className="text-2xl font-serif font-medium text-[#1C1917]">
-                  {SOUNDCLOUD_CHANUKA_SET.title}
-                </h3>
-              </div>
-              <a
-                href={SOUNDCLOUD_CHANUKA_SET.pageUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg bg-[#1D3B6E] text-[#F9F6F0] hover:bg-[#13284D] transition-colors whitespace-nowrap"
-              >
-                Open Playlist on SoundCloud
-                <ExternalLink className="w-3.5 h-3.5" />
-              </a>
+            <div className="px-6 py-5 border-b border-[#E2DBD0] bg-[#F9F6F0]/60">
+              <p className="text-xs text-[#57534E] mb-1">
+                In-Site SoundCloud Widget · {SOUNDCLOUD_CHANUKA_SET.artist}
+              </p>
+              <h3 className="text-2xl font-serif font-medium text-[#1C1917]">
+                {SOUNDCLOUD_CHANUKA_SET.title}
+              </h3>
             </div>
 
             <div className="p-3 sm:p-6">

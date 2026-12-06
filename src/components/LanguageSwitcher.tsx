@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
-import { SITE_LANGUAGES, SITE_LANG_ORDER, SiteLangId } from '../i18n/translations';
+import { SITE_LANGUAGES, SITE_LANG_ORDER } from '../i18n/translations';
+import { CardLangId } from '../i18n/cardExtraLanguages';
 import { useLanguage } from '../i18n/LanguageContext';
 
 export function CountryFlag({
   lang,
   className = 'w-5 h-3.5 rounded-[2px] shrink-0 ring-1 ring-black/10',
 }: {
-  lang: SiteLangId;
+  lang: CardLangId;
   className?: string;
 }) {
   if (lang === 'en') {
@@ -55,6 +56,27 @@ export function CountryFlag({
     );
   }
 
+  if (lang === 'yi') {
+    // Yiddish heritage emblem (deep lapis & warm gold menorah/star motif)
+    return (
+      <svg viewBox="0 0 28 20" className={className} aria-hidden="true">
+        <rect width="28" height="20" fill="#1D3B6E" />
+        <rect x="1.5" y="1.5" width="25" height="17" fill="none" stroke="#D9A74A" strokeWidth="1" />
+        <text
+          x="14"
+          y="14"
+          textAnchor="middle"
+          fill="#F9F6F0"
+          fontSize="10.5"
+          fontWeight="700"
+          fontFamily="serif"
+        >
+          ייִ
+        </text>
+      </svg>
+    );
+  }
+
   if (lang === 'fr') {
     // France flag
     return (
@@ -74,6 +96,51 @@ export function CountryFlag({
         <rect width="28" height="10" y="5" fill="#F1BF00" />
         <rect width="28" height="5" y="15" fill="#AA151B" />
         <rect x="6.5" y="7.6" width="3.2" height="4.4" rx="0.6" fill="#AA151B" opacity="0.85" />
+      </svg>
+    );
+  }
+
+  if (lang === 'pt') {
+    // Brazil flag (largest Lusophone Jewish community & universally recognizable for PT)
+    return (
+      <svg viewBox="0 0 28 20" className={className} aria-hidden="true">
+        <rect width="28" height="20" fill="#009B3A" />
+        <polygon points="14,2.6 25,10 14,17.4 3,10" fill="#FFDF00" />
+        <circle cx="14" cy="10" r="4.1" fill="#002776" />
+        <path d="M 10.3 9.2 Q 14 7.8 17.8 10.4" fill="none" stroke="#FFFFFF" strokeWidth="0.9" />
+      </svg>
+    );
+  }
+
+  if (lang === 'de') {
+    // Germany flag
+    return (
+      <svg viewBox="0 0 28 20" className={className} aria-hidden="true">
+        <rect width="28" height="6.67" y="0" fill="#111111" />
+        <rect width="28" height="6.67" y="6.67" fill="#DD0000" />
+        <rect width="28" height="6.67" y="13.33" fill="#FFCE00" />
+      </svg>
+    );
+  }
+
+  if (lang === 'it') {
+    // Italy flag
+    return (
+      <svg viewBox="0 0 28 20" className={className} aria-hidden="true">
+        <rect width="9.33" height="20" x="0" fill="#009246" />
+        <rect width="9.34" height="20" x="9.33" fill="#FFFFFF" />
+        <rect width="9.33" height="20" x="18.67" fill="#CE2B37" />
+      </svg>
+    );
+  }
+
+  if (lang === 'nl') {
+    // Netherlands flag
+    return (
+      <svg viewBox="0 0 28 20" className={className} aria-hidden="true">
+        <rect width="28" height="6.67" y="0" fill="#AE1C28" />
+        <rect width="28" height="6.67" y="6.67" fill="#FFFFFF" />
+        <rect width="28" height="6.67" y="13.33" fill="#21468B" />
       </svg>
     );
   }

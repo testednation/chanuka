@@ -11,7 +11,7 @@ export type YouTubeStyleFilter =
   | 'chabad'
   | 'upmix';
 
-export type StageWidgetMode = 'video' | 'mp3' | 'spotify' | 'apple' | 'wav' | 'media';
+export type StageWidgetMode = 'audio' | 'video' | 'mp3' | 'spotify' | 'apple' | 'wav' | 'media';
 
 export interface DanceChanukahTrack {
   id: string;
@@ -145,7 +145,7 @@ export const YOUTUBE_CHANUKAH_TRACKS: YouTubeChanukahTrack[] = [
       'Upbeat 2026 Chanukah single by Berel Faiden composed by Ari Goldwag and arranged by Yoel Weiss. Stream right inside the built-in Spotify or Full Track widget.',
     spotifyEmbedUrl:
       'https://open.spotify.com/embed/track/4bwTYfJ3xccAFxk6O5Vlzb?utm_source=generator',
-    defaultStageMode: 'video',
+    defaultStageMode: 'audio',
     featured: true,
   },
   {

@@ -18,6 +18,9 @@ import {
   Search,
   FileAudio,
   HardDriveDownload,
+  ExternalLink,
+  Video,
+  Headphones,
 } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 import { ShareModuleButton } from './ShareModuleButton';
@@ -112,7 +115,7 @@ function getAvailableWidgetModes(
 const WIDGET_MODE_LABELS: Record<DanceWidgetMode, string> = {
   local: 'My MP3',
   hosted: 'Built-In MP3',
-  full: 'Full Track',
+  full: 'Music Player',
   spotify: 'Spotify',
   apple: 'Apple',
 };
@@ -120,6 +123,7 @@ const WIDGET_MODE_LABELS: Record<DanceWidgetMode, string> = {
 function getAvailableStageModes(track: YouTubeChanukahTrack): StageWidgetMode[] {
   const modes: StageWidgetMode[] = [];
   if (track.localMp3Url) modes.push('mp3');
+  modes.push('audio');
   modes.push('video');
   if (track.spotifyEmbedUrl) modes.push('spotify');
   if (track.appleEmbedUrl) modes.push('apple');
@@ -130,7 +134,8 @@ function getAvailableStageModes(track: YouTubeChanukahTrack): StageWidgetMode[] 
 
 const STAGE_MODE_LABELS: Record<StageWidgetMode, string> = {
   mp3: 'Built-In MP3',
-  video: 'Full Widget',
+  audio: 'Music Player',
+  video: 'Video',
   spotify: 'Spotify',
   apple: 'Apple Music',
   wav: 'Offline Jingle',
@@ -142,7 +147,7 @@ function getInitialStageMode(track: YouTubeChanukahTrack): StageWidgetMode {
   if (track.defaultStageMode && available.includes(track.defaultStageMode)) {
     return track.defaultStageMode;
   }
-  return available[0] ?? 'video';
+  return available[0] ?? 'audio';
 }
 
 function triggerM3uPlaylistDownload(): void {
@@ -157,7 +162,7 @@ function triggerM3uPlaylistDownload(): void {
 
   for (const tr of YOUTUBE_CHANUKAH_TRACKS) {
     lines.push(`#EXTINF:-1,${tr.artist} - ${tr.title}`);
-    lines.push(`https://www.youtube.com/watch?v=${tr.videoId}`);
+    lines.push(`https://music.youtube.com/watch?v=${tr.videoId}`);
   }
 
   const blob = new Blob([lines.join('\n')], { type: 'audio/x-mpegurl;charset=utf-8' });
@@ -378,7 +383,13 @@ function DanceTrackWidgetCard({
   const [mode, setMode] = useState<DanceWidgetMode>(() =>
     localFile ? 'local' : track.defaultMode
   );
+  const [showVideo, setShowVideo] = useState(false);
+  const [ytPlaying, setYtPlaying] = useState(false);
+  const [ytMuted, setYtMuted] = useState(false);
+  const [ytCurrentTime, setYtCurrentTime] = useState(0);
+  const [ytDuration, setYtDuration] = useState(0);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const danceYtRef = useRef<HTMLIFrameElement | null>(null);
 
   const availableModes = getAvailableWidgetModes(track, Boolean(localFile));
   const effectiveMode: DanceWidgetMode = availableModes.includes(mode)
@@ -394,8 +405,74 @@ function DanceTrackWidgetCard({
     }
   }, [localFile]);
 
+  useEffect(() => {
+    if (!isActiveWidget || effectiveMode !== 'full') {
+      setShowVideo(false);
+      setYtPlaying(false);
+      setYtMuted(false);
+      setYtCurrentTime(0);
+      setYtDuration(0);
+    }
+  }, [effectiveMode, isActiveWidget]);
+
+  useEffect(() => {
+    if (!isActiveWidget || effectiveMode !== 'full') return;
+    const onMessage = (event: MessageEvent) => {
+      if (
+        event.origin !== 'https://www.youtube-nocookie.com' &&
+        event.origin !== 'https://www.youtube.com'
+      ) {
+        return;
+      }
+      if (event.source !== danceYtRef.current?.contentWindow) return;
+      if (typeof event.data !== 'string') return;
+      try {
+        const data = JSON.parse(event.data) as {
+          event?: string;
+          info?: {
+            playerState?: number;
+            muted?: boolean;
+            currentTime?: number;
+            duration?: number;
+          };
+        };
+        if ((data.event === 'infoDelivery' || data.event === 'initialDelivery') && data.info) {
+          if (typeof data.info.playerState === 'number') {
+            setYtPlaying(data.info.playerState === 1 || data.info.playerState === 3);
+          }
+          if (typeof data.info.muted === 'boolean') {
+            setYtMuted(data.info.muted);
+          }
+          if (typeof data.info.currentTime === 'number' && Number.isFinite(data.info.currentTime)) {
+            setYtCurrentTime(data.info.currentTime);
+          }
+          if (typeof data.info.duration === 'number' && data.info.duration > 0) {
+            setYtDuration(data.info.duration);
+          }
+        }
+      } catch {
+        // Ignore non-JSON postMessages
+      }
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [effectiveMode, isActiveWidget]);
+
+  const sendDanceYtCommand = useCallback(
+    (func: 'playVideo' | 'pauseVideo' | 'mute' | 'unMute' | 'seekTo', args: unknown = '') => {
+      const win = danceYtRef.current?.contentWindow;
+      if (!win) return;
+      win.postMessage(
+        JSON.stringify({ event: 'command', func, args }),
+        'https://www.youtube-nocookie.com'
+      );
+    },
+    []
+  );
+
   const nativeAudioSrc =
     effectiveMode === 'local' && localFile ? localFile.url : track.localMp3Url;
+  const ytMusicUrl = `https://music.youtube.com/watch?v=${track.youtubeId}`;
 
   return (
     <article
@@ -518,16 +595,32 @@ function DanceTrackWidgetCard({
               <div className="rounded-xl border border-[#E2DBD0] bg-[#F9F6F0] p-4 flex items-center gap-3.5">
                 <button
                   type="button"
-                  onClick={() => onActivateWidget(track.id)}
-                  aria-label={`Play ${track.title} inside widget`}
-                  className="w-12 h-12 rounded-full bg-[#D98218] text-[#111827] hover:bg-[#E89B2D] flex items-center justify-center shrink-0 cursor-pointer transition-colors shadow-xs"
+                  onClick={() => {
+                    setYtPlaying(true);
+                    onActivateWidget(track.id);
+                  }}
+                  aria-label={`Play ${track.title} audio`}
+                  className="w-12 h-12 rounded-full bg-[#1D3B6E] text-[#F9F6F0] hover:bg-[#13284D] flex items-center justify-center shrink-0 cursor-pointer transition-colors shadow-xs touch-manipulation"
                 >
                   <Play className="w-5 h-5 ms-0.5 fill-current" />
                 </button>
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium text-[#1C1917]">Play Full Track Here</p>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-sm font-medium text-[#1C1917] truncate">
+                      Play Audio Track
+                    </p>
+                    <a
+                      href={ytMusicUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[11px] font-medium text-[#1D3B6E] hover:underline whitespace-nowrap shrink-0"
+                    >
+                      <span>YouTube Music</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  </div>
                   <p className="text-xs text-[#57534E] mt-0.5">
-                    Starts right inside this widget—no leaving the site
+                    Audio-only player inside this widget (optional video toggle)
                   </p>
                   <div className="flex items-end gap-1 h-3.5 mt-2" aria-hidden="true">
                     {WAVEFORM_BARS.map((pct, i) => (
@@ -541,27 +634,177 @@ function DanceTrackWidgetCard({
                 </div>
               </div>
             ) : (
-              <div className="space-y-2">
-                <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-[#0F1A2E] border border-[#E2DBD0]">
+              <div className="space-y-2.5">
+                <div
+                  className={
+                    showVideo
+                      ? 'relative w-full aspect-video rounded-xl overflow-hidden bg-[#0F1A2E] border border-[#E2DBD0]'
+                      : 'relative rounded-xl overflow-hidden border border-[#E2DBD0] bg-[#F9F6F0] p-3.5 space-y-3'
+                  }
+                >
+                  {/* Persistent YouTube Audio Engine (expands seamlessly when Video is toggled) */}
                   <iframe
+                    ref={danceYtRef}
                     key={`${track.id}-full-active`}
-                    src={`https://www.youtube-nocookie.com/embed/${track.youtubeId}?autoplay=1&rel=0&modestbranding=1&playsinline=1${ytOriginParam}`}
+                    src={`https://www.youtube-nocookie.com/embed/${track.youtubeId}?autoplay=1&rel=0&modestbranding=1&playsinline=1&enablejsapi=1${ytOriginParam}`}
                     title={`${track.title} — ${track.artist}`}
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                     allowFullScreen
                     referrerPolicy="strict-origin-when-cross-origin"
-                    className="absolute inset-0 w-full h-full border-0"
+                    aria-hidden={!showVideo}
+                    tabIndex={showVideo ? 0 : -1}
+                    onLoad={() => {
+                      const win = danceYtRef.current?.contentWindow;
+                      if (!win) return;
+                      win.postMessage(
+                        JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }),
+                        'https://www.youtube-nocookie.com'
+                      );
+                      win.postMessage(
+                        JSON.stringify({
+                          event: 'command',
+                          func: 'addEventListener',
+                          args: ['onStateChange'],
+                        }),
+                        'https://www.youtube-nocookie.com'
+                      );
+                    }}
+                    className={
+                      showVideo
+                        ? 'absolute inset-0 w-full h-full border-0'
+                        : 'absolute bottom-0 right-0 w-[200px] h-[200px] opacity-[0.001] pointer-events-none border-0'
+                    }
                   />
+
+                  {!showVideo && (
+                    <div className="relative z-10 space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-end gap-1 h-4" aria-hidden="true">
+                          {WAVEFORM_BARS.slice(0, 10).map((pct, i) => (
+                            <span
+                              key={i}
+                              className={`w-1 rounded-full transition-all duration-300 ${
+                                ytPlaying ? 'bg-[#B86F14]' : 'bg-[#C8BFA8]'
+                              }`}
+                              style={{
+                                height: `${ytPlaying ? Math.max(30, pct) : Math.max(22, Math.round(pct * 0.55))}%`,
+                              }}
+                            />
+                          ))}
+                        </div>
+                        <span className="text-[11px] font-medium text-[#1D3B6E]">
+                          {ytPlaying ? 'Playing audio' : 'Paused'}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (ytPlaying) {
+                              sendDanceYtCommand('pauseVideo');
+                              setYtPlaying(false);
+                            } else {
+                              sendDanceYtCommand('playVideo');
+                              setYtPlaying(true);
+                            }
+                          }}
+                          aria-label={ytPlaying ? `Pause ${track.title}` : `Play ${track.title}`}
+                          className="w-11 h-11 rounded-full bg-[#1D3B6E] text-[#F9F6F0] hover:bg-[#13284D] flex items-center justify-center shrink-0 cursor-pointer transition-colors touch-manipulation"
+                        >
+                          {ytPlaying ? (
+                            <Pause className="w-4 h-4" />
+                          ) : (
+                            <Play className="w-4 h-4 ms-0.5" />
+                          )}
+                        </button>
+
+                        <div className="flex-1 min-w-0">
+                          <input
+                            type="range"
+                            min={0}
+                            max={Math.max(1, Math.floor(ytDuration))}
+                            value={Math.min(Math.floor(ytCurrentTime), Math.max(1, Math.floor(ytDuration)))}
+                            disabled={ytDuration <= 0}
+                            onChange={(e) => {
+                              const next = Number(e.target.value);
+                              setYtCurrentTime(next);
+                              sendDanceYtCommand('seekTo', [next, true]);
+                            }}
+                            aria-label={`Seek ${track.title}`}
+                            className="w-full h-1.5 bg-[#E2DBD0] rounded-lg appearance-none cursor-pointer accent-[#1D3B6E] disabled:opacity-50"
+                          />
+                          <div className="flex justify-between text-[11px] text-[#57534E] tabular-nums mt-1">
+                            <span>{formatAudioSeconds(ytCurrentTime)}</span>
+                            <span>
+                              {ytDuration > 0
+                                ? formatAudioSeconds(ytDuration)
+                                : track.durationHint ?? '--:--'}
+                            </span>
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (ytMuted) {
+                              sendDanceYtCommand('unMute');
+                              setYtMuted(false);
+                            } else {
+                              sendDanceYtCommand('mute');
+                              setYtMuted(true);
+                            }
+                          }}
+                          aria-label={ytMuted ? 'Unmute' : 'Mute'}
+                          className="p-2 text-[#57534E] hover:text-[#1C1917] cursor-pointer"
+                        >
+                          {ytMuted ? (
+                            <VolumeX className="w-4 h-4" />
+                          ) : (
+                            <Volume2 className="w-4 h-4" />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
-                <div className="flex items-center justify-between text-[11px] text-[#57534E]">
-                  <span className="font-medium text-[#1D3B6E]">Playing inside widget</span>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#57534E]">
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setShowVideo((prev) => !prev)}
+                      className="inline-flex items-center gap-1 font-medium text-[#1D3B6E] hover:underline cursor-pointer"
+                    >
+                      {showVideo ? (
+                        <>
+                          <Headphones className="w-3 h-3" />
+                          <span>Audio View</span>
+                        </>
+                      ) : (
+                        <>
+                          <Video className="w-3 h-3" />
+                          <span>Show Video</span>
+                        </>
+                      )}
+                    </button>
+                    <a
+                      href={ytMusicUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-medium text-[#57534E] hover:text-[#1D3B6E]"
+                    >
+                      <span>YouTube Music</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  </div>
                   <button
                     type="button"
                     onClick={() => onStopWidget(track.id)}
                     className="inline-flex items-center gap-1 text-[#57534E] hover:text-[#1C1917] cursor-pointer font-medium"
                   >
                     <Square className="w-3 h-3 fill-current" />
-                    Stop Widget
+                    Stop
                   </button>
                 </div>
               </div>
@@ -781,11 +1024,16 @@ export function ChabadMusicPlayer({
   );
   const [ytIsPlaying, setYtIsPlaying] = useState<boolean>(false);
   const [ytIsMuted, setYtIsMuted] = useState<boolean>(false);
+  const [ytCurrentTime, setYtCurrentTime] = useState<number>(0);
+  const [ytDuration, setYtDuration] = useState<number>(0);
+  const [ytReady, setYtReady] = useState<boolean>(false);
+  const [failedArtVideoId, setFailedArtVideoId] = useState<string | null>(null);
   const [shortcutFeedback, setShortcutFeedback] = useState<string>('');
   const [stageWavUrl, setStageWavUrl] = useState<string>('');
 
   const sectionRef = useRef<HTMLElement | null>(null);
   const ytIframeRef = useRef<HTMLIFrameElement | null>(null);
+  const pendingPlayRef = useRef<boolean>(false);
   const feedbackTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -831,6 +1079,10 @@ export function ChabadMusicPlayer({
       setSelectedYtTrack(ytMatch);
       setStageMode(getInitialStageMode(ytMatch));
       setYtIsPlaying(false);
+      setYtCurrentTime(0);
+      setYtDuration(0);
+      setYtReady(false);
+      pendingPlayRef.current = false;
       setMusicSource('youtube');
     }
   }, [requestedTrackId]);
@@ -908,14 +1160,17 @@ export function ChabadMusicPlayer({
     return counts;
   }, []);
 
-  const sendYoutubeCommand = useCallback((func: 'playVideo' | 'pauseVideo' | 'mute' | 'unMute') => {
-    const win = ytIframeRef.current?.contentWindow;
-    if (!win) return;
-    win.postMessage(
-      JSON.stringify({ event: 'command', func, args: '' }),
-      'https://www.youtube-nocookie.com'
-    );
-  }, []);
+  const sendYoutubeCommand = useCallback(
+    (func: 'playVideo' | 'pauseVideo' | 'mute' | 'unMute' | 'seekTo', args: unknown = '') => {
+      const win = ytIframeRef.current?.contentWindow;
+      if (!win) return;
+      win.postMessage(
+        JSON.stringify({ event: 'command', func, args }),
+        'https://www.youtube-nocookie.com'
+      );
+    },
+    []
+  );
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
@@ -925,18 +1180,43 @@ export function ChabadMusicPlayer({
       ) {
         return;
       }
+      if (event.source !== ytIframeRef.current?.contentWindow) return;
       if (typeof event.data !== 'string') return;
       try {
         const data = JSON.parse(event.data) as {
           event?: string;
-          info?: { playerState?: number; muted?: boolean };
+          info?: {
+            playerState?: number;
+            muted?: boolean;
+            currentTime?: number;
+            duration?: number;
+          };
         };
-        if (data.event === 'infoDelivery' && data.info) {
+        if (data.event === 'onReady') {
+          setYtReady(true);
+          if (pendingPlayRef.current) {
+            pendingPlayRef.current = false;
+            sendYoutubeCommand('playVideo');
+          }
+          return;
+        }
+        if ((data.event === 'infoDelivery' || data.event === 'initialDelivery') && data.info) {
+          setYtReady(true);
+          if (pendingPlayRef.current && data.info.playerState !== 1 && data.info.playerState !== 3) {
+            pendingPlayRef.current = false;
+            sendYoutubeCommand('playVideo');
+          }
           if (typeof data.info.playerState === 'number') {
             setYtIsPlaying(data.info.playerState === 1 || data.info.playerState === 3);
           }
           if (typeof data.info.muted === 'boolean') {
             setYtIsMuted(data.info.muted);
+          }
+          if (typeof data.info.currentTime === 'number' && Number.isFinite(data.info.currentTime)) {
+            setYtCurrentTime(data.info.currentTime);
+          }
+          if (typeof data.info.duration === 'number' && data.info.duration > 0) {
+            setYtDuration(data.info.duration);
           }
         }
       } catch {
@@ -946,23 +1226,40 @@ export function ChabadMusicPlayer({
 
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, []);
+  }, [sendYoutubeCommand]);
+
+  const availableStageModes = getAvailableStageModes(selectedYtTrack);
+  const effectiveStageMode: StageWidgetMode = availableStageModes.includes(stageMode)
+    ? stageMode
+    : availableStageModes[0] ?? 'audio';
+  const isYoutubeStageMode = effectiveStageMode === 'audio' || effectiveStageMode === 'video';
 
   const handleToggleYtPlay = useCallback(() => {
-    if (stageMode !== 'video') return;
+    if (!isYoutubeStageMode) return;
     if (ytIsPlaying) {
+      pendingPlayRef.current = false;
       sendYoutubeCommand('pauseVideo');
       setYtIsPlaying(false);
       announceShortcut(`Paused · ${selectedYtTrack.title}`);
     } else {
+      if (!ytReady) {
+        pendingPlayRef.current = true;
+      }
       sendYoutubeCommand('playVideo');
       setYtIsPlaying(true);
       announceShortcut(`Playing · ${selectedYtTrack.title}`);
     }
-  }, [announceShortcut, selectedYtTrack.title, sendYoutubeCommand, stageMode, ytIsPlaying]);
+  }, [
+    announceShortcut,
+    isYoutubeStageMode,
+    selectedYtTrack.title,
+    sendYoutubeCommand,
+    ytIsPlaying,
+    ytReady,
+  ]);
 
   const handleToggleYtMute = useCallback(() => {
-    if (stageMode !== 'video') return;
+    if (!isYoutubeStageMode) return;
     if (ytIsMuted) {
       sendYoutubeCommand('unMute');
       setYtIsMuted(false);
@@ -972,7 +1269,7 @@ export function ChabadMusicPlayer({
       setYtIsMuted(true);
       announceShortcut('Muted');
     }
-  }, [announceShortcut, sendYoutubeCommand, stageMode, ytIsMuted]);
+  }, [announceShortcut, isYoutubeStageMode, sendYoutubeCommand, ytIsMuted]);
 
   const handleSelectYt = useCallback((track: YouTubeChanukahTrack) => {
     setSelectedYtTrack(track);
@@ -980,6 +1277,10 @@ export function ChabadMusicPlayer({
     setActiveAudioId(null);
     setYtIsPlaying(false);
     setYtIsMuted(false);
+    setYtCurrentTime(0);
+    setYtDuration(0);
+    setYtReady(false);
+    pendingPlayRef.current = false;
     setMusicSource('youtube');
   }, []);
 
@@ -1001,7 +1302,7 @@ export function ChabadMusicPlayer({
 
   // Keyboard shortcuts when main widget tab is active
   useEffect(() => {
-    if (shortcutsDisabled || musicSource !== 'youtube') return;
+    if (shortcutsDisabled || effectiveMusicSource !== 'youtube') return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -1019,7 +1320,7 @@ export function ChabadMusicPlayer({
 
       if (isSpace || key === 'k' || key === 'K') {
         if (isSpace && isNativeSpaceControl(target)) return;
-        if (stageMode !== 'video') return;
+        if (!isYoutubeStageMode) return;
         e.preventDefault();
         handleToggleYtPlay();
         return;
@@ -1035,7 +1336,7 @@ export function ChabadMusicPlayer({
       }
 
       if (!e.shiftKey && (key === 'm' || key === 'M')) {
-        if (stageMode !== 'video') return;
+        if (!isYoutubeStageMode) return;
         e.preventDefault();
         handleToggleYtMute();
       }
@@ -1045,24 +1346,19 @@ export function ChabadMusicPlayer({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [
     announceShortcut,
+    effectiveMusicSource,
     handleSelectYtOffset,
     handleToggleYtMute,
     handleToggleYtPlay,
     isActiveSection,
-    musicSource,
+    isYoutubeStageMode,
     shortcutsDisabled,
-    stageMode,
   ]);
 
   const ytOriginParam =
     typeof window !== 'undefined' && window.location.origin
       ? `&origin=${encodeURIComponent(window.location.origin)}`
       : '';
-
-  const availableStageModes = getAvailableStageModes(selectedYtTrack);
-  const effectiveStageMode: StageWidgetMode = availableStageModes.includes(stageMode)
-    ? stageMode
-    : availableStageModes[0] ?? 'video';
 
   const activeWavMeta = selectedYtTrack.wavJingleId
     ? CHANUKAH_WAV_JINGLES.find((j) => j.id === selectedYtTrack.wavJingleId)
@@ -1219,8 +1515,17 @@ export function ChabadMusicPlayer({
                         key={m}
                         type="button"
                         onClick={() => {
+                          const switchingBetweenYtAudioAndVideo =
+                            (effectiveStageMode === 'audio' && m === 'video') ||
+                            (effectiveStageMode === 'video' && m === 'audio');
                           setStageMode(m);
-                          setYtIsPlaying(false);
+                          if (!switchingBetweenYtAudioAndVideo) {
+                            setYtIsPlaying(false);
+                            setYtCurrentTime(0);
+                            setYtDuration(0);
+                            setYtReady(false);
+                            pendingPlayRef.current = false;
+                          }
                         }}
                         className={`px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
                           effectiveStageMode === m
@@ -1239,8 +1544,15 @@ export function ChabadMusicPlayer({
               )}
 
               {/* Widget Canvas Area */}
-              {effectiveStageMode === 'video' && (
-                <div className="relative w-full aspect-video bg-[#0F1A2E]">
+              {isYoutubeStageMode && (
+                <div
+                  className={
+                    effectiveStageMode === 'video'
+                      ? 'relative w-full aspect-video bg-[#0F1A2E]'
+                      : 'relative overflow-hidden bg-[#111D36] text-[#F9F6F0] p-5 sm:p-6'
+                  }
+                >
+                  {/* Persistent YouTube Audio/Video Engine — stays mounted across Audio & Video switch */}
                   <iframe
                     ref={ytIframeRef}
                     key={selectedYtTrack.videoId}
@@ -1249,14 +1561,169 @@ export function ChabadMusicPlayer({
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                     allowFullScreen
                     referrerPolicy="strict-origin-when-cross-origin"
+                    aria-hidden={effectiveStageMode === 'audio'}
+                    tabIndex={effectiveStageMode === 'audio' ? -1 : 0}
                     onLoad={() => {
-                      ytIframeRef.current?.contentWindow?.postMessage(
-                        JSON.stringify({ event: 'listening', id: 1 }),
+                      const win = ytIframeRef.current?.contentWindow;
+                      if (!win) return;
+                      win.postMessage(
+                        JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }),
+                        'https://www.youtube-nocookie.com'
+                      );
+                      win.postMessage(
+                        JSON.stringify({
+                          event: 'command',
+                          func: 'addEventListener',
+                          args: ['onStateChange'],
+                        }),
                         'https://www.youtube-nocookie.com'
                       );
                     }}
-                    className="absolute inset-0 w-full h-full border-0"
+                    className={
+                      effectiveStageMode === 'video'
+                        ? 'absolute inset-0 w-full h-full border-0'
+                        : 'absolute bottom-0 right-0 w-[200px] h-[200px] opacity-[0.001] pointer-events-none border-0'
+                    }
                   />
+
+                  {/* Audio-Only Music Player Deck (YouTube Music Style) */}
+                  {effectiveStageMode === 'audio' && (
+                    <div className="relative z-10 space-y-5">
+                      <div className="flex items-center gap-4 sm:gap-5">
+                        {failedArtVideoId !== selectedYtTrack.videoId ? (
+                          <img
+                            src={`https://i.ytimg.com/vi/${selectedYtTrack.videoId}/hqdefault.jpg`}
+                            alt={`${selectedYtTrack.title} cover art`}
+                            onError={() => setFailedArtVideoId(selectedYtTrack.videoId)}
+                            className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl object-cover border border-white/15 shrink-0 bg-[#1B2B4E] shadow-sm"
+                          />
+                        ) : (
+                          <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl bg-[#1D3B6E] border border-white/15 flex items-center justify-center text-[#FDE68A] shrink-0">
+                            <Music2 className="w-8 h-8" strokeWidth={1.6} />
+                          </div>
+                        )}
+
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-widest text-[#FDE68A] font-medium">
+                              <Headphones className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>Audio Music Player</span>
+                            </span>
+                            <a
+                              href={`https://music.youtube.com/watch?v=${selectedYtTrack.videoId}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-xs font-medium text-[#CBD5E1] hover:text-white transition-colors whitespace-nowrap"
+                            >
+                              <span>YouTube Music</span>
+                              <ExternalLink className="w-3.5 h-3.5" />
+                            </a>
+                          </div>
+
+                          <p className="text-lg sm:text-xl font-serif font-medium text-white truncate mt-1">
+                            {selectedYtTrack.title}
+                          </p>
+                          <p className="text-xs sm:text-sm text-[#CBD5E1] truncate mt-0.5">
+                            {selectedYtTrack.artist}
+                          </p>
+                          {selectedYtTrack.hebrewTitle && (
+                            <p className="font-hebrew text-xs text-[#FDE68A]/90 truncate mt-0.5">
+                              {selectedYtTrack.hebrewTitle}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* In-Deck Playback Bar */}
+                      <div className="rounded-xl border border-white/12 bg-[#162647] p-3.5 sm:p-4 space-y-3">
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="flex items-end gap-1 h-4" aria-hidden="true">
+                            {WAVEFORM_BARS.map((pct, i) => (
+                              <span
+                                key={i}
+                                className={`w-1 rounded-full transition-all duration-300 ${
+                                  ytIsPlaying ? 'bg-[#FDE68A]' : 'bg-white/25'
+                                }`}
+                                style={{
+                                  height: `${ytIsPlaying ? Math.max(30, pct) : Math.max(22, Math.round(pct * 0.5))}%`,
+                                }}
+                              />
+                            ))}
+                          </div>
+                          <span className="text-[11px] font-medium text-[#CBD5E1]">
+                            {ytIsPlaying ? 'Playing audio' : 'Ready to play'}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-3">
+                          <button
+                            type="button"
+                            onClick={handleToggleYtPlay}
+                            aria-label={
+                              ytIsPlaying
+                                ? `Pause ${selectedYtTrack.title}`
+                                : `Play ${selectedYtTrack.title}`
+                            }
+                            className="w-12 h-12 rounded-full bg-[#D98218] text-[#111827] hover:bg-[#E89B2D] flex items-center justify-center shrink-0 cursor-pointer transition-colors shadow-xs touch-manipulation"
+                          >
+                            {ytIsPlaying ? (
+                              <Pause className="w-5 h-5" />
+                            ) : (
+                              <Play className="w-5 h-5 ms-0.5 fill-current" />
+                            )}
+                          </button>
+
+                          <div className="flex-1 min-w-0">
+                            <input
+                              type="range"
+                              min={0}
+                              max={Math.max(1, Math.floor(ytDuration))}
+                              value={Math.min(
+                                Math.floor(ytCurrentTime),
+                                Math.max(1, Math.floor(ytDuration))
+                              )}
+                              disabled={ytDuration <= 0}
+                              onChange={(e) => {
+                                const nextSec = Number(e.target.value);
+                                setYtCurrentTime(nextSec);
+                                sendYoutubeCommand('seekTo', [nextSec, true]);
+                              }}
+                              aria-label={`Seek ${selectedYtTrack.title}`}
+                              className="w-full h-1.5 bg-white/20 rounded-lg appearance-none cursor-pointer accent-[#FDE68A] disabled:opacity-45"
+                            />
+                            <div className="flex justify-between text-[11px] text-[#CBD5E1] tabular-nums mt-1">
+                              <span>{formatAudioSeconds(ytCurrentTime)}</span>
+                              <span>
+                                {ytDuration > 0 ? formatAudioSeconds(ytDuration) : '--:--'}
+                              </span>
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={handleToggleYtMute}
+                            aria-label={ytIsMuted ? 'Unmute audio' : 'Mute audio'}
+                            className="p-2.5 text-[#CBD5E1] hover:text-white cursor-pointer touch-manipulation"
+                          >
+                            {ytIsMuted ? (
+                              <VolumeX className="w-4 h-4" />
+                            ) : (
+                              <Volume2 className="w-4 h-4" />
+                            )}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => setStageMode('video')}
+                            className="hidden sm:inline-flex items-center gap-1.5 px-3 min-h-[38px] text-xs font-medium rounded-lg border border-white/20 bg-white/10 text-white hover:bg-white/20 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                          >
+                            <Video className="w-3.5 h-3.5" />
+                            <span>Video</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -1414,7 +1881,7 @@ export function ChabadMusicPlayer({
                         <span>{t.music.previous}</span>
                       </button>
 
-                      {effectiveStageMode === 'video' && (
+                      {isYoutubeStageMode && (
                         <button
                           type="button"
                           onClick={handleToggleYtPlay}

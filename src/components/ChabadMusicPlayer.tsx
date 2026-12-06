@@ -22,6 +22,7 @@ import {
 import { useLanguage } from '../i18n/LanguageContext';
 import { ShareModuleButton } from './ShareModuleButton';
 import {
+  BEGINNER_ESSENTIAL_TRACK_IDS,
   COLLIVE_DANCE_TRACKS,
   YOUTUBE_CHANUKAH_TRACKS,
   SOUNDCLOUD_CHANUKA_SET,
@@ -34,6 +35,7 @@ import {
   type YouTubeChanukahTrack,
   type DirectDownloadItem,
 } from '../data/chanukahMusicCatalog';
+import type { ExperienceMode } from '../data/siteNavigation';
 import {
   CHANUKAH_WAV_JINGLES,
   getChanukahWavObjectUrl,
@@ -56,6 +58,8 @@ interface ChabadMusicPlayerProps {
   shortcutsDisabled?: boolean;
   requestedSub?: string | null;
   requestedTrackId?: string | null;
+  experienceMode?: ExperienceMode;
+  onSwitchToAdvanced?: () => void;
 }
 
 interface LocalAudioFile {
@@ -323,6 +327,8 @@ function NativeAudioBar({
           <a
             href={downloadHref}
             download={downloadFilename ?? 'chanukah-track.mp3'}
+            target={downloadHref.startsWith('http') ? '_blank' : undefined}
+            rel={downloadHref.startsWith('http') ? 'noopener noreferrer' : undefined}
             className="inline-flex items-center gap-1.5 px-3 min-h-[38px] text-xs font-medium rounded-lg border border-[#1D3B6E]/25 bg-white text-[#1D3B6E] hover:bg-[#1D3B6E] hover:text-[#F9F6F0] transition-colors whitespace-nowrap shrink-0"
           >
             <Download className="w-3.5 h-3.5" />
@@ -652,7 +658,11 @@ function HostedDownloadCard({
         <NativeAudioBar
           src={item.audioUrl}
           title={item.title}
-          subtitle="Built-in local MP3 · Instant download"
+          subtitle={
+            item.audioUrl.startsWith('http')
+              ? 'Direct MP3 · Stream & Save'
+              : 'Built-in local MP3 · Instant download'
+          }
           isActive={isActive}
           onActivate={onActivate}
           downloadHref={item.audioUrl}
@@ -729,8 +739,20 @@ export function ChabadMusicPlayer({
   shortcutsDisabled = false,
   requestedSub,
   requestedTrackId,
+  experienceMode = 'advanced',
+  onSwitchToAdvanced,
 }: ChabadMusicPlayerProps) {
   const { t } = useLanguage();
+  const isBeginner = experienceMode === 'beginner';
+
+  const beginnerTracks = useMemo(
+    () =>
+      BEGINNER_ESSENTIAL_TRACK_IDS.map((id) =>
+        YOUTUBE_CHANUKAH_TRACKS.find((tr) => tr.id === id)
+      ).filter((tr): tr is YouTubeChanukahTrack => Boolean(tr)),
+    []
+  );
+
   const [musicSource, setMusicSource] = useState<MusicSourceTab>(() => {
     if (
       requestedSub === 'youtube' ||
@@ -752,10 +774,10 @@ export function ChabadMusicPlayer({
   const [ytStyleFilter, setYtStyleFilter] = useState<YouTubeStyleFilter>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedYtTrack, setSelectedYtTrack] = useState<YouTubeChanukahTrack>(
-    YOUTUBE_CHANUKAH_TRACKS[0]
+    () => beginnerTracks[0] ?? YOUTUBE_CHANUKAH_TRACKS[0]
   );
   const [stageMode, setStageMode] = useState<StageWidgetMode>(() =>
-    getInitialStageMode(YOUTUBE_CHANUKAH_TRACKS[0])
+    getInitialStageMode(beginnerTracks[0] ?? YOUTUBE_CHANUKAH_TRACKS[0])
   );
   const [ytIsPlaying, setYtIsPlaying] = useState<boolean>(false);
   const [ytIsMuted, setYtIsMuted] = useState<boolean>(false);
@@ -961,9 +983,12 @@ export function ChabadMusicPlayer({
     setMusicSource('youtube');
   }, []);
 
+  const displayedTracks = isBeginner ? beginnerTracks : filteredYtTracks;
+  const effectiveMusicSource: MusicSourceTab = isBeginner ? 'youtube' : musicSource;
+
   const handleSelectYtOffset = useCallback(
     (delta: number) => {
-      const list = filteredYtTracks.length > 0 ? filteredYtTracks : YOUTUBE_CHANUKAH_TRACKS;
+      const list = displayedTracks.length > 0 ? displayedTracks : YOUTUBE_CHANUKAH_TRACKS;
       const idx = list.findIndex((tr) => tr.id === selectedYtTrack.id);
       const safeIdx = idx === -1 ? 0 : idx;
       const nextIdx = (safeIdx + delta + list.length) % list.length;
@@ -971,7 +996,7 @@ export function ChabadMusicPlayer({
       handleSelectYt(nextTrack);
       return nextTrack;
     },
-    [filteredYtTracks, handleSelectYt, selectedYtTrack.id]
+    [displayedTracks, handleSelectYt, selectedYtTrack.id]
   );
 
   // Keyboard shortcuts when main widget tab is active
@@ -1069,12 +1094,13 @@ export function ChabadMusicPlayer({
               {t.music.heading}
             </h2>
             <p className="mt-2.5 sm:mt-3 text-sm sm:text-base text-[#57534E] leading-relaxed">
-              Stream {YOUTUBE_CHANUKAH_TRACKS.length + COLLIVE_DANCE_TRACKS.length} curated Chanukah
-              singles, concerts, Chabad.org classics, Chabadinfo releases, and COLlive highlights
-              directly inside embedded widgets—with built-in MP3 and WAV direct downloads.
+              {isBeginner
+                ? 'Listen to 10 essential Chanukah favorites right here—including downloadable Davidov Brothers & Yoni Z MP3s and classic melodies.'
+                : `Stream ${YOUTUBE_CHANUKAH_TRACKS.length + COLLIVE_DANCE_TRACKS.length} curated Chanukah singles, concerts, Chabad.org classics, Chabadinfo releases, and COLlive highlights directly inside embedded widgets—with built-in MP3 and WAV direct downloads.`}
             </p>
           </div>
 
+          {!isBeginner && (
           <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 w-full lg:w-auto">
             {/* Segmented Source Switcher */}
             <div
@@ -1170,12 +1196,13 @@ export function ChabadMusicPlayer({
               />
             </div>
           </div>
+          )}
         </div>
 
         {/* ============================================================ */}
         {/* MODE 1: UNIFIED IN-SITE MUSIC WIDGET STAGE + CATALOG         */}
         {/* ============================================================ */}
-        {musicSource === 'youtube' && (
+        {effectiveMusicSource === 'youtube' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
             {/* Left Column: Multi-Mode Embedded Widget Stage (7 cols) */}
             <div className="lg:col-span-7 bg-white rounded-2xl border border-[#E2DBD0] overflow-hidden flex flex-col">
@@ -1241,7 +1268,9 @@ export function ChabadMusicPlayer({
                     </div>
                     <div className="min-w-0">
                       <p className="text-[11px] uppercase tracking-widest text-[#FDE68A] font-medium">
-                        Built-In Local MP3 Widget · Offline Ready
+                        {selectedYtTrack.localMp3Url.startsWith('http')
+                          ? 'Direct MP3 Audio Widget · Download Ready'
+                          : 'Built-In Local MP3 Widget · Offline Ready'}
                       </p>
                       <p className="text-lg font-serif font-medium text-white truncate mt-0.5">
                         {selectedYtTrack.title}
@@ -1252,7 +1281,11 @@ export function ChabadMusicPlayer({
                   <NativeAudioBar
                     src={selectedYtTrack.localMp3Url}
                     title={selectedYtTrack.title}
-                    subtitle="Built-in MP3 · Plays directly in-site"
+                    subtitle={
+                      selectedYtTrack.localMp3Url.startsWith('http')
+                        ? 'Direct MP3 · Plays right here'
+                        : 'Built-in MP3 · Plays directly in-site'
+                    }
                     isActive={activeAudioId === `stage-${selectedYtTrack.id}`}
                     onActivate={() => setActiveAudioId(`stage-${selectedYtTrack.id}`)}
                     downloadHref={selectedYtTrack.localMp3Url}
@@ -1419,6 +1452,12 @@ export function ChabadMusicPlayer({
                         <a
                           href={selectedYtTrack.localMp3Url}
                           download={selectedYtTrack.localMp3Filename ?? 'chanukah-song.mp3'}
+                          target={selectedYtTrack.localMp3Url.startsWith('http') ? '_blank' : undefined}
+                          rel={
+                            selectedYtTrack.localMp3Url.startsWith('http')
+                              ? 'noopener noreferrer'
+                              : undefined
+                          }
                           className="inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[44px] sm:min-h-[38px] py-2 text-xs font-medium rounded-xl sm:rounded-lg bg-[#B86F14] text-white hover:bg-[#9C5C0E] transition-colors whitespace-nowrap"
                         >
                           <Download className="w-3.5 h-3.5" />
@@ -1455,139 +1494,149 @@ export function ChabadMusicPlayer({
                           </button>
                         )}
 
-                      <button
-                        type="button"
-                        onClick={() => setMusicSource('downloads')}
-                        className="text-xs font-medium text-[#57534E] hover:text-[#1D3B6E] transition-colors cursor-pointer py-1 px-1"
-                      >
-                        All Direct Downloads
-                      </button>
+                      {!isBeginner && (
+                        <button
+                          type="button"
+                          onClick={() => setMusicSource('downloads')}
+                          className="text-xs font-medium text-[#57534E] hover:text-[#1D3B6E] transition-colors cursor-pointer py-1 px-1"
+                        >
+                          All Direct Downloads
+                        </button>
+                      )}
                     </div>
                   </div>
 
-                  {/* Subtle Keyboard Shortcuts Legend (Desktop) */}
-                  <div
-                    aria-label={t.music.shortcutsLabel}
-                    className="hidden sm:flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 pt-2.5 border-t border-[#F4EFE6] text-[11px] text-[#57534E]"
-                  >
-                    <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
-                      <span className="inline-flex items-center gap-1 font-medium text-[#1C1917]">
-                        <Keyboard className="w-3.5 h-3.5 text-[#B86F14]" aria-hidden="true" />
-                        {t.music.shortcutsLabel}:
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <kbd className={KBD_CLASS}>{t.music.spaceKey}</kbd>
-                        <span>{t.music.shortcutPlayPause}</span>
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <span dir="ltr" className="inline-flex items-center gap-0.5">
-                          <kbd className={KBD_CLASS}>←</kbd>
-                          <kbd className={KBD_CLASS}>→</kbd>
+                  {/* Subtle Keyboard Shortcuts Legend (Desktop · Advanced Mode) */}
+                  {!isBeginner && (
+                    <div
+                      aria-label={t.music.shortcutsLabel}
+                      className="hidden sm:flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 pt-2.5 border-t border-[#F4EFE6] text-[11px] text-[#57534E]"
+                    >
+                      <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
+                        <span className="inline-flex items-center gap-1 font-medium text-[#1C1917]">
+                          <Keyboard className="w-3.5 h-3.5 text-[#B86F14]" aria-hidden="true" />
+                          {t.music.shortcutsLabel}:
                         </span>
-                        <span>{t.music.shortcutSkip}</span>
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <kbd className={KBD_CLASS}>M</kbd>
-                        <span>{t.music.shortcutMute}</span>
-                      </span>
+                        <span className="inline-flex items-center gap-1">
+                          <kbd className={KBD_CLASS}>{t.music.spaceKey}</kbd>
+                          <span>{t.music.shortcutPlayPause}</span>
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <span dir="ltr" className="inline-flex items-center gap-0.5">
+                            <kbd className={KBD_CLASS}>←</kbd>
+                            <kbd className={KBD_CLASS}>→</kbd>
+                          </span>
+                          <span>{t.music.shortcutSkip}</span>
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <kbd className={KBD_CLASS}>M</kbd>
+                          <span>{t.music.shortcutMute}</span>
+                        </span>
+                      </div>
+                      {shortcutFeedback && (
+                        <span className="text-[11px] font-medium text-[#1D3B6E] truncate max-w-[200px]">
+                          {shortcutFeedback}
+                        </span>
+                      )}
                     </div>
-                    {shortcutFeedback && (
-                      <span className="text-[11px] font-medium text-[#1D3B6E] truncate max-w-[200px]">
-                        {shortcutFeedback}
-                      </span>
-                    )}
-                  </div>
+                  )}
                 </div>
               </div>
             </div>
 
-            {/* Right Column: Searchable Curated Widget Catalog (5 cols) */}
+            {/* Right Column: Curated Widget Catalog (5 cols) */}
             <div className="lg:col-span-5 bg-white rounded-2xl border border-[#E2DBD0] flex flex-col overflow-hidden">
               <div className="px-4 sm:px-5 py-4 border-b border-[#E2DBD0] space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <div>
                     <h3 className="text-lg font-serif font-medium text-[#1C1917]">
-                      {t.music.playlistTitle}
+                      {isBeginner ? 'Essential Chanukah Playlist' : t.music.playlistTitle}
                     </h3>
                     <p className="text-xs text-[#57534E] mt-0.5">
-                      {filteredYtTracks.length} playable widgets · Click any track to load
+                      {isBeginner
+                        ? `${displayedTracks.length} handpicked favorites · Click any song to play`
+                        : `${displayedTracks.length} playable widgets · Click any track to load`}
                     </p>
                   </div>
                   <Music2 className="w-5 h-5 text-[#B86F14] shrink-0" strokeWidth={1.6} />
                 </div>
 
-                {/* Quick Search Input */}
-                <div className="relative">
-                  <Search
-                    className="w-4 h-4 text-[#57534E] absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                    aria-hidden="true"
-                  />
-                  <input
-                    type="search"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search song, artist, Chabadinfo, COLlive…"
-                    aria-label="Search Chanukah songs and concerts"
-                    className="w-full ps-9 pe-8 py-2 text-xs sm:text-sm bg-[#F9F6F0] border border-[#E2DBD0] rounded-lg text-[#1C1917] placeholder:text-[#78716C] focus:outline-none focus:border-[#1D3B6E]"
-                  />
-                  {searchQuery && (
-                    <button
-                      type="button"
-                      onClick={() => setSearchQuery('')}
-                      aria-label="Clear search"
-                      className="absolute end-2.5 top-1/2 -translate-y-1/2 text-[#57534E] hover:text-[#1C1917] cursor-pointer"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
+                {!isBeginner && (
+                  <>
+                    {/* Quick Search Input */}
+                    <div className="relative">
+                      <Search
+                        className="w-4 h-4 text-[#57534E] absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                        aria-hidden="true"
+                      />
+                      <input
+                        type="search"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="Search song, artist, Chabadinfo, COLlive…"
+                        aria-label="Search Chanukah songs and concerts"
+                        className="w-full ps-9 pe-8 py-2 text-xs sm:text-sm bg-[#F9F6F0] border border-[#E2DBD0] rounded-lg text-[#1C1917] placeholder:text-[#78716C] focus:outline-none focus:border-[#1D3B6E]"
+                      />
+                      {searchQuery && (
+                        <button
+                          type="button"
+                          onClick={() => setSearchQuery('')}
+                          aria-label="Clear search"
+                          className="absolute end-2.5 top-1/2 -translate-y-1/2 text-[#57534E] hover:text-[#1C1917] cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
 
-                {/* Collection Filter Tabs */}
-                <div
-                  className="flex flex-wrap gap-1 p-1 bg-[#F9F6F0] rounded-lg border border-[#E2DBD0]"
-                  role="group"
-                  aria-label="Filter songs by collection"
-                >
-                  {(
-                    [
-                      { id: 'all', label: `All (${filterCounts.all})` },
-                      { id: 'chabadinfo', label: `Chabadinfo (${filterCounts.chabadinfo})` },
-                      { id: 'chabadorg', label: `Chabad.org (${filterCounts.chabadorg})` },
-                      { id: 'concerts', label: `COLlive & Anash (${filterCounts.concerts})` },
-                      { id: 'yeshivish', label: `Yeshivish (${filterCounts.yeshivish})` },
-                      { id: 'chabad', label: `Chabad (${filterCounts.chabad})` },
-                      { id: 'upmix', label: `Upmix (${filterCounts.upmix})` },
-                    ] as const
-                  ).map((tab) => (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => {
-                        setYtStyleFilter(tab.id);
-                        const nextList =
-                          tab.id === 'all'
-                            ? YOUTUBE_CHANUKAH_TRACKS
-                            : YOUTUBE_CHANUKAH_TRACKS.filter((tr) => tr.styleTag === tab.id);
-                        if (
-                          nextList.length > 0 &&
-                          !nextList.some((tr) => tr.id === selectedYtTrack.id)
-                        ) {
-                          handleSelectYt(nextList[0]);
-                        }
-                      }}
-                      className={`py-1.5 px-2.5 text-[11px] font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer touch-manipulation ${
-                        ytStyleFilter === tab.id
-                          ? 'bg-[#1D3B6E] text-[#F9F6F0]'
-                          : 'text-[#57534E] hover:text-[#1C1917]'
-                      }`}
+                    {/* Collection Filter Tabs */}
+                    <div
+                      className="flex flex-wrap gap-1 p-1 bg-[#F9F6F0] rounded-lg border border-[#E2DBD0]"
+                      role="group"
+                      aria-label="Filter songs by collection"
                     >
-                      {tab.label}
-                    </button>
-                  ))}
-                </div>
+                      {(
+                        [
+                          { id: 'all', label: `All (${filterCounts.all})` },
+                          { id: 'chabadinfo', label: `Chabadinfo (${filterCounts.chabadinfo})` },
+                          { id: 'chabadorg', label: `Chabad.org (${filterCounts.chabadorg})` },
+                          { id: 'concerts', label: `COLlive & Anash (${filterCounts.concerts})` },
+                          { id: 'yeshivish', label: `Yeshivish (${filterCounts.yeshivish})` },
+                          { id: 'chabad', label: `Chabad (${filterCounts.chabad})` },
+                          { id: 'upmix', label: `Upmix (${filterCounts.upmix})` },
+                        ] as const
+                      ).map((tab) => (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => {
+                            setYtStyleFilter(tab.id);
+                            const nextList =
+                              tab.id === 'all'
+                                ? YOUTUBE_CHANUKAH_TRACKS
+                                : YOUTUBE_CHANUKAH_TRACKS.filter((tr) => tr.styleTag === tab.id);
+                            if (
+                              nextList.length > 0 &&
+                              !nextList.some((tr) => tr.id === selectedYtTrack.id)
+                            ) {
+                              handleSelectYt(nextList[0]);
+                            }
+                          }}
+                          className={`py-1.5 px-2.5 text-[11px] font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer touch-manipulation ${
+                            ytStyleFilter === tab.id
+                              ? 'bg-[#1D3B6E] text-[#F9F6F0]'
+                              : 'text-[#57534E] hover:text-[#1C1917]'
+                          }`}
+                        >
+                          {tab.label}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
               </div>
 
-              {filteredYtTracks.length === 0 ? (
+              {displayedTracks.length === 0 ? (
                 <div className="p-8 text-center text-sm text-[#57534E]">
                   No tracks match “{searchQuery}”.
                   <button
@@ -1603,7 +1652,7 @@ export function ChabadMusicPlayer({
                 </div>
               ) : (
                 <ul className="divide-y divide-[#EFEAE0] flex-1 max-h-[420px] lg:max-h-[540px] overflow-y-auto">
-                  {filteredYtTracks.map((track, idx) => {
+                  {displayedTracks.map((track, idx) => {
                     const active = track.id === selectedYtTrack.id;
                     const num = idx + 1 < 10 ? `0${idx + 1}` : `${idx + 1}`;
                     const dlTag = track.localMp3Url
@@ -1671,10 +1720,27 @@ export function ChabadMusicPlayer({
           </div>
         )}
 
+        {/* Quiet Beginner Unlock Row for Full Music Archive */}
+        {isBeginner && onSwitchToAdvanced && (
+          <div className="mt-8 pt-5 border-t border-[#E2DBD0] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs sm:text-sm text-[#57534E]">
+            <p>
+              Explore all {YOUTUBE_CHANUKAH_TRACKS.length + COLLIVE_DANCE_TRACKS.length} tracks,
+              Dance Mixes, Direct Downloads Studio, SoundCloud &amp; search in Advanced Mode.
+            </p>
+            <button
+              type="button"
+              onClick={onSwitchToAdvanced}
+              className="inline-flex items-center justify-center px-3.5 min-h-[40px] py-2 text-xs font-medium rounded-lg border border-[#1D3B6E]/30 bg-white text-[#1D3B6E] hover:bg-[#1D3B6E] hover:text-[#F9F6F0] transition-colors whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-auto"
+            >
+              Switch to Advanced Mode
+            </button>
+          </div>
+        )}
+
         {/* ============================================================ */}
         {/* MODE 2: 4 IN-SITE CHANUKAH DANCE TRACK WIDGETS (2x2 GRID)    */}
         {/* ============================================================ */}
-        {musicSource === 'dance' && (
+        {effectiveMusicSource === 'dance' && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {COLLIVE_DANCE_TRACKS.map((track) => (
               <DanceTrackWidgetCard
@@ -1695,7 +1761,7 @@ export function ChabadMusicPlayer({
         {/* ============================================================ */}
         {/* MODE 3: DIRECT DOWNLOADS & OFFLINE CHANUKAH JINGLES STUDIO   */}
         {/* ============================================================ */}
-        {musicSource === 'downloads' && (
+        {effectiveMusicSource === 'downloads' && (
           <div className="space-y-10">
             {/* Hosted MP3 & Direct Media Downloads */}
             <div className="space-y-4">
@@ -1763,7 +1829,7 @@ export function ChabadMusicPlayer({
         {/* ============================================================ */}
         {/* MODE 4: SOUNDCLOUD CHANUKA PLAYLIST WIDGET (CHONY MILECKI)   */}
         {/* ============================================================ */}
-        {musicSource === 'soundcloud' && (
+        {effectiveMusicSource === 'soundcloud' && (
           <div className="bg-white rounded-2xl border border-[#E2DBD0] overflow-hidden">
             <div className="px-6 py-5 border-b border-[#E2DBD0] bg-[#F9F6F0]/60">
               <p className="text-xs text-[#57534E] mb-1">

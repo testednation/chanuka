@@ -190,28 +190,55 @@ export const YOUTUBE_CHANUKAH_TRACKS: YouTubeChanukahTrack[] = [
       'High-energy club and party dance remix of Yoni Z’s hit song “Happy Chanukah” produced by ZELIG.',
   },
   {
-    id: 'ci-davidov-brothers-mitzvah-tank-5784',
-    videoId: 'tY_9Lv8P8dw',
-    title: 'Mitzvah Tank Chanukah Mashup (5784)',
-    hebrewTitle: 'מַחֲרוֹזֶת חֲנֻכָּה · הָאַחִים דָּוִידוֹב',
-    artist: 'Davidov Brothers (Shneor & Yosef Davidov)',
-    category: 'Chabadinfo · Mitzvah Tank Track',
-    sourceLabel: 'Chabadinfo · Music',
-    styleTag: 'chabadinfo',
-    description:
-      'Electronic Mitzvah Tank Chanukah track by Shneor and Yosef Davidov crafted for menorah parades, street outreach, and holiday dancing.',
-  },
-  {
     id: 'ci-davidov-brothers-mitzvah-tank-latest',
     videoId: 'LsVu3K9xRVs',
-    title: 'Upbeat Mitzvah Tank Chanukah Mashup (5787)',
-    hebrewTitle: 'מַחֲרוֹזֶת טַנְק הַמִּצְווֹת',
-    artist: 'Davidov Brothers',
-    category: 'Chabadinfo · Mitzvah Tank Track',
-    sourceLabel: 'Chabadinfo · Music Audio',
+    title: 'Chanukah Mashup 5787 (Mitzvah Tank Track)',
+    hebrewTitle: 'מַחֲרוֹזֶת חֲנֻכָּה תשפ״ז',
+    artist: 'Davidov Brothers · Legutature Music',
+    category: 'Davidov Brothers · Built-In MP3',
+    sourceLabel: 'Direct MP3 Included · 32.5 MB',
     styleTag: 'chabadinfo',
     description:
-      'High-tempo Mitzvah Tank Chanukah celebration mashup from the Davidov Brothers—continuing their annual upbeat Chanukah street-dance series.',
+      'High-tempo 5787 Chanukah celebration mashup—stream right inside the built-in MP3 player or download the full MP3 file directly.',
+    localMp3Url:
+      'https://drive.usercontent.google.com/download?id=1NvV3oF_AjP3iECQcvkW3R9NLU-qbUiq6&export=download&confirm=t',
+    localMp3Filename: 'Davidov-Brothers-Chanukah-Mashup-5787.mp3',
+    defaultStageMode: 'mp3',
+    featured: true,
+  },
+  {
+    id: 'ci-davidov-brothers-mitzvah-tank-5786',
+    videoId: '9B0SEow4bjc',
+    title: 'Chanukah Mashup 5786 (מחרוזת חנוכה מקפיץ)',
+    hebrewTitle: 'מַחֲרוֹזֶת חֲנֻכָּה מַקְפִּיץ תשפ״ו',
+    artist: 'Davidov Brothers · Legutature Music',
+    category: 'Davidov Brothers · Built-In MP3',
+    sourceLabel: 'Direct MP3 Included · 31.6 MB',
+    styleTag: 'chabadinfo',
+    description:
+      'Energetic 5786 Chanukah mashup medley (מחרוזת חנוכה מקפיץ)—playable natively inside the built-in MP3 player with 1-click MP3 download.',
+    localMp3Url:
+      'https://drive.usercontent.google.com/download?id=1U5p-TrCl5HuBU-gUIoz7eDrU0BOAuNUt&export=download&confirm=t',
+    localMp3Filename: 'Davidov-Brothers-Chanukah-Mashup-5786.mp3',
+    defaultStageMode: 'mp3',
+    featured: true,
+  },
+  {
+    id: 'ci-davidov-brothers-mitzvah-tank-5784',
+    videoId: 'tY_9Lv8P8dw',
+    title: 'Chanukah Mashup 5784 — Davidov Brothers (320k)',
+    hebrewTitle: 'מַחֲרוֹזֶת חֲנֻכָּה תשפ״ד · הָאַחִים דָּוִידוֹב',
+    artist: 'Davidov Brothers (Shneor & Yosef Davidov)',
+    category: 'Davidov Brothers · 320k MP3',
+    sourceLabel: 'Chabadinfo · Direct 320k MP3 (44.6 MB)',
+    styleTag: 'chabadinfo',
+    description:
+      'Electronic 320kbps Mitzvah Tank Chanukah mashup by Shneor and Yosef Davidov for menorah parades, street outreach, and holiday dancing—playable natively with direct MP3 download.',
+    localMp3Url:
+      'https://drive.usercontent.google.com/download?id=1h8PCGVhDb8UAVu9hq5KxsvDv9G5a9rvt&export=download&confirm=t',
+    localMp3Filename: 'Davidov-Brothers-Chanukah-Mashup-5784-320k.mp3',
+    defaultStageMode: 'mp3',
+    featured: true,
   },
   {
     id: 'ci-michal-azulai-davidi-nachshon-yevanim',
@@ -692,7 +719,62 @@ export interface DirectDownloadItem {
   isVideo?: boolean;
 }
 
+export const BEGINNER_ESSENTIAL_TRACK_IDS: string[] = [
+  'ci-davidov-brothers-mitzvah-tank-latest',
+  'ci-davidov-brothers-mitzvah-tank-5786',
+  'ci-davidov-brothers-mitzvah-tank-5784',
+  'ci-yoni-z-happy-chanukah',
+  'ci-berel-faiden-spread-the-light',
+  'ci-avi-soli-simcha-friedman-sevivon',
+  'co-hanukkah-songs-collection',
+  'co-kids-jewish-music',
+  'yt-chanukah-upmix',
+  'yt-ybc-those-were-the-nights',
+];
+
 export const HOSTED_DIRECT_DOWNLOADS: DirectDownloadItem[] = [
+  {
+    id: 'dl-davidov-5787',
+    title: 'Chanukah Mashup 5787',
+    hebrewTitle: 'מַחֲרוֹזֶת חֲנֻכָּה תשפ״ז',
+    artist: 'Davidov Brothers · Legutature Music',
+    sourceLabel: 'Direct MP3 · High Quality',
+    formatLabel: 'MP3 Audio',
+    sizeHint: '32.5 MB',
+    description:
+      'Full 5787 Chanukah dance mashup MP3—stream natively inside the player or save directly to your device.',
+    audioUrl:
+      'https://drive.usercontent.google.com/download?id=1NvV3oF_AjP3iECQcvkW3R9NLU-qbUiq6&export=download&confirm=t',
+    filename: 'Davidov-Brothers-Chanukah-Mashup-5787.mp3',
+  },
+  {
+    id: 'dl-davidov-5786',
+    title: 'Chanukah Mashup 5786 (מחרוזת חנוכה מקפיץ)',
+    hebrewTitle: 'מַחֲרוֹזֶת חֲנֻכָּה מַקְפִּיץ תשפ״ו',
+    artist: 'Davidov Brothers · Legutature Music',
+    sourceLabel: 'Direct MP3 · High Quality',
+    formatLabel: 'MP3 Audio',
+    sizeHint: '31.6 MB',
+    description:
+      'Full 5786 upbeat Chanukah mashup medley (מחרוזת חנוכה מקפיץ)—play right here or download the MP3 directly.',
+    audioUrl:
+      'https://drive.usercontent.google.com/download?id=1U5p-TrCl5HuBU-gUIoz7eDrU0BOAuNUt&export=download&confirm=t',
+    filename: 'Davidov-Brothers-Chanukah-Mashup-5786.mp3',
+  },
+  {
+    id: 'dl-davidov-5784',
+    title: 'Chanukah Mashup 5784 — Davidov Brothers (320k)',
+    hebrewTitle: 'מַחֲרוֹזֶת חֲנֻכָּה תשפ״ד · הָאַחִים דָּוִידוֹב',
+    artist: 'Davidov Brothers (Shneor & Yosef Davidov)',
+    sourceLabel: 'Direct 320k MP3 · Mitzvah Tank',
+    formatLabel: 'MP3 320kbps',
+    sizeHint: '44.6 MB',
+    description:
+      'Studio 320kbps Mitzvah Tank Chanukah mashup by the Davidov Brothers—built for menorah parades, parties, and offline listening.',
+    audioUrl:
+      'https://drive.usercontent.google.com/download?id=1h8PCGVhDb8UAVu9hq5KxsvDv9G5a9rvt&export=download&confirm=t',
+    filename: 'Davidov-Brothers-Chanukah-Mashup-5784-320k.mp3',
+  },
   {
     id: 'dl-ashi-seper',
     title: 'Light Up the Night! (Chanukah 5785)',

@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { X, BookOpen, ArrowRight, Home, Layers, ScrollText, Search } from 'lucide-react';
+import { X, BookOpen, ArrowRight, Home, Layers, ScrollText, Search, Sparkles } from 'lucide-react';
 import {
+  BEGINNER_CHAPTER_IDS,
   CHAPTER_LIST,
   ChapterId,
+  ExperienceMode,
   LayoutMode,
   getNavigationCopy,
 } from '../data/siteNavigation';
@@ -33,8 +35,10 @@ interface TableOfContentsDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   activeChapter: ChapterId;
+  experienceMode: ExperienceMode;
   layoutMode: LayoutMode;
   onSelectChapter: (chapter: ChapterId) => void;
+  onChangeExperienceMode: (mode: ExperienceMode) => void;
   onChangeLayoutMode: (mode: LayoutMode) => void;
 }
 
@@ -76,12 +80,18 @@ export function TableOfContentsDrawer({
   isOpen,
   onClose,
   activeChapter,
+  experienceMode,
   layoutMode,
   onSelectChapter,
+  onChangeExperienceMode,
   onChangeLayoutMode,
 }: TableOfContentsDrawerProps) {
   const { t, lang, langMeta } = useLanguage();
   const copy = getNavigationCopy(lang);
+  const isBeginner = experienceMode === 'beginner';
+  const drawerChapters = isBeginner
+    ? CHAPTER_LIST.filter((ch) => BEGINNER_CHAPTER_IDS.includes(ch.id))
+    : CHAPTER_LIST;
   const [query, setQuery] = useState<string>('');
   const [highlightedIndex, setHighlightedIndex] = useState<number>(0);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
@@ -581,9 +591,10 @@ export function TableOfContentsDrawer({
               />
 
               {/* Numbered Chapters */}
-              {CHAPTER_LIST.map((ch) => {
+              {drawerChapters.map((ch, idx) => {
                 const info = copy.chapters[ch.id];
                 const isActive = activeChapter === ch.id;
+                const displayNumber = isBeginner ? `0${idx + 1}` : ch.number;
                 return (
                   <div
                     key={ch.id}
@@ -608,7 +619,7 @@ export function TableOfContentsDrawer({
                               : 'var(--theme-secondary, #B86F14)',
                           }}
                         >
-                          {ch.number}
+                          {displayNumber}
                         </span>
                         <div className="min-w-0">
                           <p
@@ -629,15 +640,37 @@ export function TableOfContentsDrawer({
                         } ${langMeta.dir === 'rtl' ? 'rotate-180' : ''}`}
                       />
                     </button>
-                    <ShareModuleButton
-                      target={{ chapter: ch.id, anchor: ch.anchorId }}
-                      title={info.title}
-                      variant="icon"
-                      className="shrink-0"
-                    />
+                    {!isBeginner && (
+                      <ShareModuleButton
+                        target={{ chapter: ch.id, anchor: ch.anchorId }}
+                        title={info.title}
+                        variant="icon"
+                        className="shrink-0"
+                      />
+                    )}
                   </div>
                 );
               })}
+
+              {isBeginner && (
+                <div
+                  className="mt-3 pt-3 border-t px-2 space-y-2"
+                  style={{ borderColor: 'var(--theme-border, #E2DBD0)' }}
+                >
+                  <p className="text-xs text-[#57534E] leading-relaxed">
+                    {copy.advancedUnlockNote}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => onChangeExperienceMode('advanced')}
+                    className="w-full inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 py-2 text-xs font-medium rounded-lg border bg-white text-[#1D3B6E] hover:bg-[#1D3B6E] hover:text-[#F9F6F0] transition-colors cursor-pointer"
+                    style={{ borderColor: 'var(--theme-border, #D6CEBE)' }}
+                  >
+                    <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                    <span>{copy.switchToAdvanced}</span>
+                  </button>
+                </div>
+              )}
             </>
           ) : flatResults.length === 0 ? (
             <div className="py-10 px-4 text-center space-y-3">
@@ -747,58 +780,107 @@ export function TableOfContentsDrawer({
           )}
         </nav>
 
-        {/* Footer: Quick Page View Switcher */}
+        {/* Footer: Experience Mode + Quick Page View Switcher */}
         <div
-          className="px-4 py-3.5 border-t shrink-0 pb-safe"
+          className="px-4 py-3.5 border-t shrink-0 pb-safe space-y-3"
           style={{
             borderColor: 'var(--theme-border, #E2DBD0)',
             backgroundColor: 'var(--theme-surface, #EFEAE0)',
           }}
         >
-          <p className="text-[11px] font-medium text-[#57534E] mb-2">{copy.layoutModeTitle}</p>
-          <div
-            className="grid grid-cols-2 gap-1 p-1 bg-white/80 rounded-lg border"
-            style={{ borderColor: 'var(--theme-border, #E2DBD0)' }}
-            role="group"
-            aria-label={copy.layoutModeTitle}
-          >
-            <button
-              type="button"
-              onClick={() => onChangeLayoutMode('focused')}
-              aria-pressed={layoutMode === 'focused'}
-              className={`inline-flex items-center justify-center gap-1.5 min-h-[38px] px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
-                layoutMode === 'focused'
-                  ? 'text-[#F9F6F0]'
-                  : 'text-[#57534E] hover:text-[#1C1917]'
-              }`}
-              style={
-                layoutMode === 'focused'
-                  ? { backgroundColor: 'var(--theme-accent, #1D3B6E)' }
-                  : undefined
-              }
+          <div>
+            <p className="text-[11px] font-medium text-[#57534E] mb-1.5">{copy.modeLabel}</p>
+            <div
+              className="grid grid-cols-2 gap-1 p-1 bg-white/80 rounded-lg border"
+              style={{ borderColor: 'var(--theme-border, #E2DBD0)' }}
+              role="group"
+              aria-label={copy.modeLabel}
             >
-              <Layers className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">{copy.layoutFocused}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onChangeLayoutMode('scroll')}
-              aria-pressed={layoutMode === 'scroll'}
-              className={`inline-flex items-center justify-center gap-1.5 min-h-[38px] px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
-                layoutMode === 'scroll'
-                  ? 'text-[#F9F6F0]'
-                  : 'text-[#57534E] hover:text-[#1C1917]'
-              }`}
-              style={
-                layoutMode === 'scroll'
-                  ? { backgroundColor: 'var(--theme-accent, #1D3B6E)' }
-                  : undefined
-              }
-            >
-              <ScrollText className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">{copy.layoutScroll}</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => onChangeExperienceMode('beginner')}
+                aria-pressed={experienceMode === 'beginner'}
+                className={`inline-flex items-center justify-center min-h-[36px] px-2 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                  experienceMode === 'beginner'
+                    ? 'text-[#F9F6F0]'
+                    : 'text-[#57534E] hover:text-[#1C1917]'
+                }`}
+                style={
+                  experienceMode === 'beginner'
+                    ? { backgroundColor: 'var(--theme-accent, #1D3B6E)' }
+                    : undefined
+                }
+              >
+                <span className="truncate">{copy.modeBeginner}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onChangeExperienceMode('advanced')}
+                aria-pressed={experienceMode === 'advanced'}
+                className={`inline-flex items-center justify-center min-h-[36px] px-2 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                  experienceMode === 'advanced'
+                    ? 'text-[#F9F6F0]'
+                    : 'text-[#57534E] hover:text-[#1C1917]'
+                }`}
+                style={
+                  experienceMode === 'advanced'
+                    ? { backgroundColor: 'var(--theme-accent, #1D3B6E)' }
+                    : undefined
+                }
+              >
+                <span className="truncate">{copy.modeAdvanced}</span>
+              </button>
+            </div>
           </div>
+
+          {!isBeginner && (
+            <div>
+              <p className="text-[11px] font-medium text-[#57534E] mb-1.5">{copy.layoutModeTitle}</p>
+              <div
+                className="grid grid-cols-2 gap-1 p-1 bg-white/80 rounded-lg border"
+                style={{ borderColor: 'var(--theme-border, #E2DBD0)' }}
+                role="group"
+                aria-label={copy.layoutModeTitle}
+              >
+                <button
+                  type="button"
+                  onClick={() => onChangeLayoutMode('focused')}
+                  aria-pressed={layoutMode === 'focused'}
+                  className={`inline-flex items-center justify-center gap-1.5 min-h-[36px] px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                    layoutMode === 'focused'
+                      ? 'text-[#F9F6F0]'
+                      : 'text-[#57534E] hover:text-[#1C1917]'
+                  }`}
+                  style={
+                    layoutMode === 'focused'
+                      ? { backgroundColor: 'var(--theme-accent, #1D3B6E)' }
+                      : undefined
+                  }
+                >
+                  <Layers className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">{copy.layoutFocused}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onChangeLayoutMode('scroll')}
+                  aria-pressed={layoutMode === 'scroll'}
+                  className={`inline-flex items-center justify-center gap-1.5 min-h-[36px] px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                    layoutMode === 'scroll'
+                      ? 'text-[#F9F6F0]'
+                      : 'text-[#57534E] hover:text-[#1C1917]'
+                  }`}
+                  style={
+                    layoutMode === 'scroll'
+                      ? { backgroundColor: 'var(--theme-accent, #1D3B6E)' }
+                      : undefined
+                  }
+                >
+                  <ScrollText className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">{copy.layoutScroll}</span>
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

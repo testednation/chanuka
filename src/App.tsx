@@ -11,6 +11,7 @@ import {
   List,
   ScrollText,
   Printer,
+  Sparkles,
 } from 'lucide-react';
 import { playCandleChime } from './audio/candleChime';
 import {
@@ -23,8 +24,10 @@ import {
   SiteFontId,
 } from './data/chanukahData';
 import {
+  BEGINNER_CHAPTER_IDS,
   CHAPTER_LIST,
   ChapterId,
+  ExperienceMode,
   LayoutMode,
   SITE_THEMES,
   SiteThemeId,
@@ -66,6 +69,7 @@ const STORAGE_HEBREW_FONT = 'ohr-chanukah-hebrew-font';
 const STORAGE_FONT_SCALE = 'ohr-chanukah-font-scale';
 const STORAGE_THEME = 'ohr-chanukah-theme';
 const STORAGE_LAYOUT_MODE = 'ohr-chanukah-layout-mode';
+const STORAGE_EXPERIENCE_MODE = 'ohr-chanukah-experience-mode';
 
 function readStoredSiteFont(): SiteFontId {
   try {
@@ -117,6 +121,20 @@ function readStoredLayoutMode(): LayoutMode {
   return 'focused';
 }
 
+function readStoredExperienceMode(): ExperienceMode {
+  try {
+    const val = localStorage.getItem(STORAGE_EXPERIENCE_MODE) as ExperienceMode | null;
+    if (val === 'beginner' || val === 'advanced') return val;
+  } catch {
+    // Ignore storage access restrictions
+  }
+  return 'beginner';
+}
+
+function isAdvancedOnlyChapter(chapter: ChapterId): boolean {
+  return chapter !== 'home' && !BEGINNER_CHAPTER_IDS.includes(chapter);
+}
+
 export default function App() {
   const { t, lang, langMeta } = useLanguage();
   const navCopy = getNavigationCopy(lang);
@@ -128,6 +146,14 @@ export default function App() {
     initialDeepLinkRef.current = parseShareTargetFromUrl();
   }
   const initialTarget = initialDeepLinkRef.current;
+
+  // Experience level: Simple (Beginner) default vs Advanced (Expert)
+  const [experienceMode, setExperienceMode] = useState<ExperienceMode>(() => {
+    if (initialTarget && isAdvancedOnlyChapter(initialTarget.chapter)) {
+      return 'advanced';
+    }
+    return readStoredExperienceMode();
+  });
 
   // Navigation: Focused chapter mode (simple & uncluttered default) or All on One Page
   const [layoutMode, setLayoutMode] = useState<LayoutMode>(() => readStoredLayoutMode());
@@ -196,6 +222,7 @@ export default function App() {
 
   useEffect(() => {
     try {
+      localStorage.setItem(STORAGE_EXPERIENCE_MODE, experienceMode);
       localStorage.setItem(STORAGE_THEME, theme);
       localStorage.setItem(STORAGE_LAYOUT_MODE, layoutMode);
       localStorage.setItem(STORAGE_SITE_FONT, siteFont);
@@ -204,7 +231,7 @@ export default function App() {
     } catch {
       // Ignore storage access restrictions
     }
-  }, [theme, layoutMode, siteFont, hebrewFont, fontScale]);
+  }, [experienceMode, theme, layoutMode, siteFont, hebrewFont, fontScale]);
 
   const handleResetStyle = useCallback(() => {
     setTheme('parchment');
@@ -218,9 +245,12 @@ export default function App() {
     setPreviewFontScale(null);
   }, []);
 
+  const isBeginner = experienceMode === 'beginner';
+  const effectiveLayoutMode: LayoutMode = isBeginner ? 'focused' : layoutMode;
+
   // Track visible section only when in continuous scroll mode
   useEffect(() => {
-    if (layoutMode !== 'scroll') return;
+    if (effectiveLayoutMode !== 'scroll') return;
 
     const anchorMap: Array<{ id: string; chapter: ChapterId }> = [
       { id: 'top', chapter: 'home' },
@@ -261,13 +291,16 @@ export default function App() {
 
     elements.forEach((item) => observer.observe(item.el));
     return () => observer.disconnect();
-  }, [layoutMode]);
+  }, [effectiveLayoutMode]);
 
   const handlePlayChime = useCallback((step: number) => {
     playCandleChime(step);
   }, []);
 
   const applyDeepLinkTarget = useCallback((target: ShareTarget) => {
+    if (isAdvancedOnlyChapter(target.chapter)) {
+      setExperienceMode('advanced');
+    }
     setActiveChapter(target.chapter);
     setScrollActiveChapter(target.chapter);
     if (target.day) setRequestedDailyDay(target.day);
@@ -294,7 +327,7 @@ export default function App() {
   useEffect(() => {
     if (!pendingScrollAnchor) return;
     const isChapterTopInFocused =
-      layoutMode === 'focused' &&
+      effectiveLayoutMode === 'focused' &&
       CHAPTER_LIST.some((c) => c.anchorId === pendingScrollAnchor);
 
     const timer = window.setTimeout(() => {
@@ -310,7 +343,7 @@ export default function App() {
     }, 90);
 
     return () => window.clearTimeout(timer);
-  }, [pendingScrollAnchor, activeChapter, layoutMode]);
+  }, [pendingScrollAnchor, activeChapter, effectiveLayoutMode]);
 
   // React to browser Back/Forward or pasted #hash deep links
   useEffect(() => {
@@ -333,6 +366,9 @@ export default function App() {
 
   const navigateToChapter = useCallback(
     (chapter: ChapterId) => {
+      if (isAdvancedOnlyChapter(chapter)) {
+        setExperienceMode('advanced');
+      }
       setActiveChapter(chapter);
       setRequestedSub(null);
       const meta = CHAPTER_LIST.find((c) => c.id === chapter);
@@ -342,7 +378,7 @@ export default function App() {
           : { chapter, anchor: meta?.anchorId }
       );
 
-      if (layoutMode === 'focused') {
+      if (effectiveLayoutMode === 'focused') {
         window.scrollTo({ top: 0, behavior: 'smooth' });
         return;
       }
@@ -359,7 +395,7 @@ export default function App() {
         }
       }
     },
-    [layoutMode]
+    [effectiveLayoutMode]
   );
 
   const handlePlayTrackById = useCallback(
@@ -368,6 +404,18 @@ export default function App() {
       navigateToChapter('music');
     },
     [navigateToChapter]
+  );
+
+  const handleChangeExperienceMode = useCallback(
+    (mode: ExperienceMode) => {
+      setExperienceMode(mode);
+      if (mode === 'beginner' && isAdvancedOnlyChapter(activeChapter)) {
+        setActiveChapter('home');
+        syncBrowserUrlToTarget({ chapter: 'home' });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    },
+    [activeChapter]
   );
 
   const handleChangeLayoutMode = useCallback((mode: LayoutMode) => {
@@ -408,18 +456,22 @@ export default function App() {
     return () => window.removeEventListener(OPEN_CHANUKAH_DAY_EVENT, handleOpenDay);
   }, [navigateToChapter]);
 
-  const highlightedChapter = layoutMode === 'focused' ? activeChapter : scrollActiveChapter;
+  const visibleChapters = isBeginner
+    ? CHAPTER_LIST.filter((ch) => BEGINNER_CHAPTER_IDS.includes(ch.id))
+    : CHAPTER_LIST;
+  const highlightedChapter =
+    effectiveLayoutMode === 'focused' ? activeChapter : scrollActiveChapter;
   const currentChapterIndex =
     activeChapter === 'home'
       ? -1
-      : CHAPTER_LIST.findIndex((item) => item.id === activeChapter);
+      : visibleChapters.findIndex((item) => item.id === activeChapter);
   const currentChapterMeta =
-    currentChapterIndex >= 0 ? CHAPTER_LIST[currentChapterIndex] : null;
+    currentChapterIndex >= 0 ? visibleChapters[currentChapterIndex] : null;
   const prevChapterMeta =
-    currentChapterIndex > 0 ? CHAPTER_LIST[currentChapterIndex - 1] : null;
+    currentChapterIndex > 0 ? visibleChapters[currentChapterIndex - 1] : null;
   const nextChapterMeta =
-    currentChapterIndex >= 0 && currentChapterIndex < CHAPTER_LIST.length - 1
-      ? CHAPTER_LIST[currentChapterIndex + 1]
+    currentChapterIndex >= 0 && currentChapterIndex < visibleChapters.length - 1
+      ? visibleChapters[currentChapterIndex + 1]
       : null;
 
   const isRtl = langMeta.dir === 'rtl';
@@ -429,7 +481,7 @@ export default function App() {
       className="min-h-screen text-[#1C1917] flex flex-col transition-colors duration-200"
       style={{ backgroundColor: 'var(--theme-bg, #F9F6F0)' }}
     >
-      {/* Clean 3-Zone Top Bar: Brand · 5 Concise Single-Line Links · Language & Style */}
+      {/* Clean 3-Zone Top Bar: Brand · Concise Single-Line Links · Language & Mode/Style */}
       <header
         className="no-print md:sticky md:top-0 z-30 backdrop-blur-sm border-b transition-colors"
         style={{
@@ -452,23 +504,31 @@ export default function App() {
             aria-label="Primary"
             className="hidden lg:flex items-center gap-6 text-sm font-medium text-[#57534E]"
           >
-            <button
-              type="button"
-              onClick={() => setTocOpen(true)}
-              className={`inline-flex items-center gap-1.5 hover:text-[#1C1917] underline-offset-4 hover:underline transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                highlightedChapter === 'home' ? 'text-[#1C1917] underline' : ''
-              }`}
-            >
-              <List className="w-3.5 h-3.5" aria-hidden="true" />
-              {navCopy.contentsLabel}
-            </button>
-            {(
-              [
-                { id: 'menorah', label: navCopy.chapters.menorah.shortTitle },
-                { id: 'siddur', label: navCopy.navBlessings },
-                { id: 'card', label: navCopy.navCard },
-                { id: 'music', label: navCopy.chapters.music.shortTitle },
-              ] as const
+            {!isBeginner && (
+              <button
+                type="button"
+                onClick={() => setTocOpen(true)}
+                className={`inline-flex items-center gap-1.5 hover:text-[#1C1917] underline-offset-4 hover:underline transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  highlightedChapter === 'home' ? 'text-[#1C1917] underline' : ''
+                }`}
+              >
+                <List className="w-3.5 h-3.5" aria-hidden="true" />
+                {navCopy.contentsLabel}
+              </button>
+            )}
+            {(isBeginner
+              ? ([
+                  { id: 'menorah', label: navCopy.chapters.menorah.shortTitle },
+                  { id: 'siddur', label: navCopy.navBlessings },
+                  { id: 'music', label: navCopy.chapters.music.shortTitle },
+                  { id: 'family', label: navCopy.chapters.family.shortTitle },
+                ] as const)
+              : ([
+                  { id: 'menorah', label: navCopy.chapters.menorah.shortTitle },
+                  { id: 'siddur', label: navCopy.navBlessings },
+                  { id: 'card', label: navCopy.navCard },
+                  { id: 'music', label: navCopy.chapters.music.shortTitle },
+                ] as const)
             ).map((item) => {
               const active = highlightedChapter === item.id;
               return (
@@ -487,40 +547,54 @@ export default function App() {
             })}
           </nav>
 
-          {/* Zone 3: Compact Mobile Contents + Language Flag Switcher + Style Menu */}
+          {/* Zone 3: Language Flag Switcher + Single Primary Utility */}
           <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setTocOpen(true)}
-              aria-label={navCopy.tableOfContents}
-              className="lg:hidden inline-flex items-center justify-center gap-1.5 px-2.5 min-h-[40px] text-xs font-medium text-[#1C1917] bg-white border rounded-lg hover:bg-black/5 transition-colors whitespace-nowrap shrink-0 cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-[#1D3B6E]"
-              style={{ borderColor: 'var(--theme-border, #E2DBD0)' }}
-            >
-              <List className="w-3.5 h-3.5 shrink-0" />
-              <span className="hidden sm:inline">{navCopy.contentsLabel}</span>
-            </button>
+            {!isBeginner && (
+              <button
+                type="button"
+                onClick={() => setTocOpen(true)}
+                aria-label={navCopy.tableOfContents}
+                className="lg:hidden inline-flex items-center justify-center gap-1.5 px-2.5 min-h-[40px] text-xs font-medium text-[#1C1917] bg-white border rounded-lg hover:bg-black/5 transition-colors whitespace-nowrap shrink-0 cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-[#1D3B6E]"
+                style={{ borderColor: 'var(--theme-border, #E2DBD0)' }}
+              >
+                <List className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden sm:inline">{navCopy.contentsLabel}</span>
+              </button>
+            )}
 
             <LanguageSwitcher />
 
-            <button
-              type="button"
-              onClick={() => setStyleMenuOpen(true)}
-              aria-label={navCopy.styleMenuTitle}
-              className="inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 min-h-[40px] md:min-h-[38px] text-xs sm:text-sm font-medium text-[#F9F6F0] rounded-lg active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D3B6E]"
-              style={{ backgroundColor: 'var(--theme-accent, #1D3B6E)' }}
-            >
-              <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
-              <span>{navCopy.styleButton}</span>
-            </button>
+            {isBeginner ? (
+              <button
+                type="button"
+                onClick={() => handleChangeExperienceMode('advanced')}
+                className="inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 min-h-[40px] md:min-h-[38px] text-xs sm:text-sm font-medium text-[#F9F6F0] rounded-lg active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D3B6E]"
+                style={{ backgroundColor: 'var(--theme-accent, #1D3B6E)' }}
+              >
+                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                <span>Advanced</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setStyleMenuOpen(true)}
+                aria-label={navCopy.styleMenuTitle}
+                className="inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 min-h-[40px] md:min-h-[38px] text-xs sm:text-sm font-medium text-[#F9F6F0] rounded-lg active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D3B6E]"
+                style={{ backgroundColor: 'var(--theme-accent, #1D3B6E)' }}
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+                <span>{navCopy.styleButton}</span>
+              </button>
+            )}
           </div>
         </div>
       </header>
 
       <main id="top" className="flex-1">
         {/* ================================================================ */}
-        {/* FOCUSED CHAPTER BREADCRUMB (Only shown inside chapters 01–07)    */}
+        {/* FOCUSED CHAPTER BREADCRUMB                                       */}
         {/* ================================================================ */}
-        {layoutMode === 'focused' && currentChapterMeta && (
+        {effectiveLayoutMode === 'focused' && currentChapterMeta && (
           <div
             className="no-print border-b"
             style={{
@@ -543,7 +617,7 @@ export default function App() {
                   className="font-mono tabular-nums font-semibold"
                   style={{ color: 'var(--theme-secondary, #B86F14)' }}
                 >
-                  {currentChapterMeta.number} / 0{CHAPTER_LIST.length}
+                  0{currentChapterIndex + 1} / 0{visibleChapters.length}
                 </span>
                 <span aria-hidden="true">·</span>
                 <span className="font-medium text-[#1C1917] truncate">
@@ -552,20 +626,41 @@ export default function App() {
               </div>
 
               <div className="flex items-center gap-4 shrink-0">
-                <ShareModuleButton
-                  target={{ chapter: currentChapterMeta.id, anchor: currentChapterMeta.anchorId }}
-                  title={navCopy.chapters[currentChapterMeta.id].title}
-                  variant="subtle"
-                />
-                <button
-                  type="button"
-                  onClick={() => setTocOpen(true)}
-                  className="inline-flex items-center gap-1.5 font-medium hover:underline whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1D3B6E] rounded-xs"
-                  style={{ color: 'var(--theme-accent, #1D3B6E)' }}
-                >
-                  <List className="w-3.5 h-3.5" />
-                  <span>{navCopy.allChapters}</span>
-                </button>
+                {isBeginner ? (
+                  <button
+                    type="button"
+                    onClick={() => handleChangeExperienceMode('advanced')}
+                    className="inline-flex items-center gap-1.5 font-medium hover:underline whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1D3B6E] rounded-xs"
+                    style={{ color: 'var(--theme-accent, #1D3B6E)' }}
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>{navCopy.switchToAdvanced}</span>
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => handleChangeExperienceMode('beginner')}
+                      className="hidden md:inline-flex items-center gap-1 text-[#57534E] hover:text-[#1C1917] font-medium whitespace-nowrap cursor-pointer"
+                    >
+                      {navCopy.switchToBeginner}
+                    </button>
+                    <ShareModuleButton
+                      target={{ chapter: currentChapterMeta.id, anchor: currentChapterMeta.anchorId }}
+                      title={navCopy.chapters[currentChapterMeta.id].title}
+                      variant="subtle"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setTocOpen(true)}
+                      className="inline-flex items-center gap-1.5 font-medium hover:underline whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1D3B6E] rounded-xs"
+                      style={{ color: 'var(--theme-accent, #1D3B6E)' }}
+                    >
+                      <List className="w-3.5 h-3.5" />
+                      <span>{navCopy.allChapters}</span>
+                    </button>
+                  </>
+                )}
               </div>
             </div>
           </div>
@@ -574,7 +669,7 @@ export default function App() {
         {/* ================================================================ */}
         {/* OVERVIEW & TABLE OF CONTENTS (Calm, Simple Landing View)         */}
         {/* ================================================================ */}
-        {(layoutMode === 'scroll' || activeChapter === 'home') && (
+        {(effectiveLayoutMode === 'scroll' || activeChapter === 'home') && (
           <section className="no-print pt-8 pb-12 sm:pt-12 sm:pb-16 lg:pt-16 lg:pb-20">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
               {/* Serene 2-Column Editorial Hero */}
@@ -631,39 +726,82 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Clean Book-Style Table of Contents */}
+              {/* Clean Book-Style Table of Contents + Simple/Advanced Switcher */}
               <div
                 id="table-of-contents"
                 className="mt-12 sm:mt-16 pt-10 border-t"
                 style={{ borderColor: 'var(--theme-border, #E2DBD0)' }}
               >
-                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6 sm:mb-8">
+                <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-6 sm:mb-8">
                   <div>
                     <h2 className="text-2xl sm:text-3xl font-serif font-medium text-[#1C1917] tracking-tight">
-                      {navCopy.tableOfContents}
+                      {isBeginner ? navCopy.beginnerEssentialsHeading : navCopy.tableOfContents}
                     </h2>
-                    <p className="mt-1 text-sm text-[#57534E]">{navCopy.contentsSubtitle}</p>
+                    <p className="mt-1 text-sm text-[#57534E]">
+                      {isBeginner ? navCopy.beginnerEssentialsSubtitle : navCopy.contentsSubtitle}
+                    </p>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-x-5 gap-y-2 self-start sm:self-auto">
-                    <PWAInstallButton variant="inline" />
-                    <button
-                      type="button"
-                      onClick={triggerPrintChanukahSchedule}
-                      className="inline-flex items-center gap-1.5 text-xs font-medium text-[#57534E] hover:text-[#1C1917] hover:underline whitespace-nowrap cursor-pointer py-1"
+                  <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 self-start lg:self-auto">
+                    {/* Clean 2-Option Experience Mode Toggle */}
+                    <div
+                      className="inline-flex items-center p-1 bg-white rounded-xl border gap-1"
+                      style={{ borderColor: 'var(--theme-border, #E2DBD0)' }}
+                      role="group"
+                      aria-label={navCopy.modeLabel}
                     >
-                      <Printer className="w-3.5 h-3.5" />
-                      <span>{getSchedulePrintButtonLabel(lang)}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setStyleMenuOpen(true)}
-                      className="inline-flex items-center gap-1.5 text-xs font-medium hover:underline whitespace-nowrap cursor-pointer py-1"
-                      style={{ color: 'var(--theme-accent, #1D3B6E)' }}
-                    >
-                      <SlidersHorizontal className="w-3.5 h-3.5" />
-                      <span>{navCopy.styleMenuTitle}</span>
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => handleChangeExperienceMode('beginner')}
+                        aria-pressed={isBeginner}
+                        className={`px-3 min-h-[38px] py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer touch-manipulation ${
+                          isBeginner ? 'text-[#F9F6F0]' : 'text-[#57534E] hover:text-[#1C1917]'
+                        }`}
+                        style={
+                          isBeginner ? { backgroundColor: 'var(--theme-accent, #1D3B6E)' } : undefined
+                        }
+                      >
+                        {navCopy.modeBeginner}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleChangeExperienceMode('advanced')}
+                        aria-pressed={!isBeginner}
+                        className={`px-3 min-h-[38px] py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer touch-manipulation ${
+                          !isBeginner ? 'text-[#F9F6F0]' : 'text-[#57534E] hover:text-[#1C1917]'
+                        }`}
+                        style={
+                          !isBeginner
+                            ? { backgroundColor: 'var(--theme-accent, #1D3B6E)' }
+                            : undefined
+                        }
+                      >
+                        {navCopy.modeAdvanced}
+                      </button>
+                    </div>
+
+                    {!isBeginner && (
+                      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                        <PWAInstallButton variant="inline" />
+                        <button
+                          type="button"
+                          onClick={triggerPrintChanukahSchedule}
+                          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#57534E] hover:text-[#1C1917] hover:underline whitespace-nowrap cursor-pointer py-1"
+                        >
+                          <Printer className="w-3.5 h-3.5" />
+                          <span>{getSchedulePrintButtonLabel(lang)}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setStyleMenuOpen(true)}
+                          className="inline-flex items-center gap-1.5 text-xs font-medium hover:underline whitespace-nowrap cursor-pointer py-1"
+                          style={{ color: 'var(--theme-accent, #1D3B6E)' }}
+                        >
+                          <SlidersHorizontal className="w-3.5 h-3.5" />
+                          <span>{navCopy.styleMenuTitle}</span>
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -671,8 +809,9 @@ export default function App() {
                   className="grid grid-cols-1 md:grid-cols-2 gap-x-10 border-t"
                   style={{ borderColor: 'var(--theme-border, #E2DBD0)' }}
                 >
-                  {CHAPTER_LIST.map((ch) => {
+                  {visibleChapters.map((ch, idx) => {
                     const info = navCopy.chapters[ch.id];
+                    const displayNum = isBeginner ? `0${idx + 1}` : ch.number;
                     return (
                       <li
                         key={ch.id}
@@ -689,7 +828,7 @@ export default function App() {
                               className="text-xs font-mono tabular-nums font-semibold shrink-0"
                               style={{ color: 'var(--theme-secondary, #B86F14)' }}
                             >
-                              {ch.number}
+                              {displayNum}
                             </span>
                             <div className="min-w-0">
                               <h3 className="text-base sm:text-lg font-serif font-medium text-[#1C1917] group-hover:text-[#1D3B6E] transition-colors leading-snug">
@@ -706,16 +845,37 @@ export default function App() {
                             }`}
                           />
                         </button>
-                        <ShareModuleButton
-                          target={{ chapter: ch.id, anchor: ch.anchorId }}
-                          title={info.title}
-                          variant="icon"
-                          className="shrink-0"
-                        />
+                        {!isBeginner && (
+                          <ShareModuleButton
+                            target={{ chapter: ch.id, anchor: ch.anchorId }}
+                            title={info.title}
+                            variant="icon"
+                            className="shrink-0"
+                          />
+                        )}
                       </li>
                     );
                   })}
                 </ol>
+
+                {/* Quiet Beginner Unlock Row for All 9 Expert Chapters */}
+                {isBeginner && (
+                  <div className="mt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs sm:text-sm text-[#57534E]">
+                    <p>{navCopy.advancedUnlockNote}</p>
+                    <button
+                      type="button"
+                      onClick={() => handleChangeExperienceMode('advanced')}
+                      className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[40px] py-2 text-xs font-medium rounded-lg border bg-white hover:bg-[#1D3B6E] hover:text-[#F9F6F0] transition-colors whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-auto"
+                      style={{
+                        borderColor: 'var(--theme-border, #D6CEBE)',
+                        color: 'var(--theme-accent, #1D3B6E)',
+                      }}
+                    >
+                      <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                      <span>{navCopy.switchToAdvanced}</span>
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           </section>
@@ -724,13 +884,13 @@ export default function App() {
         {/* ================================================================ */}
         {/* CHAPTERS 01–03: MENORAH · SIDDUR · BLESSING CARD STUDIO          */}
         {/* ================================================================ */}
-        {(layoutMode === 'scroll' ||
+        {(effectiveLayoutMode === 'scroll' ||
           activeChapter === 'menorah' ||
           activeChapter === 'siddur' ||
           activeChapter === 'card') && (
           <InteractiveMenorah
             sectionView={
-              layoutMode === 'scroll'
+              effectiveLayoutMode === 'scroll'
                 ? 'all'
                 : activeChapter === 'menorah' ||
                   activeChapter === 'siddur' ||
@@ -738,6 +898,8 @@ export default function App() {
                 ? activeChapter
                 : 'all'
             }
+            experienceMode={experienceMode}
+            onSwitchToAdvanced={() => handleChangeExperienceMode('advanced')}
             onOpenChapter={navigateToChapter}
             onPlayTrack={handlePlayTrackById}
             onPlayChime={handlePlayChime}
@@ -758,17 +920,19 @@ export default function App() {
         {/* ================================================================ */}
         {/* CHAPTER 04: CHABAD & YESHIVISH MUSIC PLAYER                      */}
         {/* ================================================================ */}
-        {(layoutMode === 'scroll' || activeChapter === 'music') && (
+        {(effectiveLayoutMode === 'scroll' || activeChapter === 'music') && (
           <div className="no-print">
             <ChabadMusicPlayer
               isActiveSection={
-                layoutMode === 'focused'
+                effectiveLayoutMode === 'focused'
                   ? activeChapter === 'music'
                   : scrollActiveChapter === 'music'
               }
               shortcutsDisabled={styleMenuOpen || tocOpen}
               requestedSub={requestedSub}
               requestedTrackId={requestedMusicTrackId}
+              experienceMode={experienceMode}
+              onSwitchToAdvanced={() => handleChangeExperienceMode('advanced')}
             />
           </div>
         )}
@@ -776,7 +940,7 @@ export default function App() {
         {/* ================================================================ */}
         {/* CHAPTER 05: EIGHT DAYS OF DAILY LIGHT                            */}
         {/* ================================================================ */}
-        {(layoutMode === 'scroll' || activeChapter === 'daily') && (
+        {(effectiveLayoutMode === 'scroll' || activeChapter === 'daily') && (
           <div className="no-print">
             <DailyInspiration requestedDay={requestedDailyDay} />
           </div>
@@ -785,31 +949,31 @@ export default function App() {
         {/* ================================================================ */}
         {/* CHAPTER 06: FAMILY TABLE — DREIDEL, STORY & TRIVIA               */}
         {/* ================================================================ */}
-        {(layoutMode === 'scroll' || activeChapter === 'family') && (
+        {(effectiveLayoutMode === 'scroll' || activeChapter === 'family') && (
           <FamilyTableHub requestedTab={requestedFamilyTab} />
         )}
 
         {/* ================================================================ */}
         {/* CHAPTER 07: CHANUKAH KITCHEN RECIPE CARDS                        */}
         {/* ================================================================ */}
-        {(layoutMode === 'scroll' || activeChapter === 'kitchen') && (
+        {(effectiveLayoutMode === 'scroll' || activeChapter === 'kitchen') && (
           <ChanukahKitchen requestedRecipeId={requestedRecipeId} />
         )}
 
         {/* ================================================================ */}
         {/* CHAPTER 08: KIDS COLORING BOOK WORKSHEETS                        */}
         {/* ================================================================ */}
-        {(layoutMode === 'scroll' || activeChapter === 'coloring') && <ColoringStudio />}
+        {(effectiveLayoutMode === 'scroll' || activeChapter === 'coloring') && <ColoringStudio />}
 
         {/* ================================================================ */}
         {/* CHAPTER 09: CONTACT & DOWNLOAD                                   */}
         {/* ================================================================ */}
-        {(layoutMode === 'scroll' || activeChapter === 'contact') && <ContactFeedback />}
+        {(effectiveLayoutMode === 'scroll' || activeChapter === 'contact') && <ContactFeedback />}
 
         {/* ================================================================ */}
         {/* QUIET PREVIOUS / NEXT CHAPTER FOOTER (Focused Mode)              */}
         {/* ================================================================ */}
-        {layoutMode === 'focused' && currentChapterMeta && (
+        {effectiveLayoutMode === 'focused' && currentChapterMeta && (
           <div
             className="no-print border-t"
             style={{ borderColor: 'var(--theme-border, #E2DBD0)' }}
@@ -840,15 +1004,17 @@ export default function App() {
                 </button>
               )}
 
-              <button
-                type="button"
-                onClick={() => setTocOpen(true)}
-                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#57534E] hover:text-[#1C1917] border rounded-lg bg-white transition-colors cursor-pointer"
-                style={{ borderColor: 'var(--theme-border, #E2DBD0)' }}
-              >
-                <List className="w-3.5 h-3.5" />
-                {navCopy.tableOfContents}
-              </button>
+              {!isBeginner && (
+                <button
+                  type="button"
+                  onClick={() => setTocOpen(true)}
+                  className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#57534E] hover:text-[#1C1917] border rounded-lg bg-white transition-colors cursor-pointer"
+                  style={{ borderColor: 'var(--theme-border, #E2DBD0)' }}
+                >
+                  <List className="w-3.5 h-3.5" />
+                  {navCopy.tableOfContents}
+                </button>
+              )}
 
               {nextChapterMeta ? (
                 <button
@@ -895,45 +1061,75 @@ export default function App() {
           </div>
 
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-[#57534E]">
-            <button
-              type="button"
-              onClick={() => setTocOpen(true)}
-              className="hover:text-[#1C1917] transition-colors py-1 cursor-pointer"
-            >
-              {navCopy.tableOfContents}
-            </button>
-            <button
-              type="button"
-              onClick={() => setStyleMenuOpen(true)}
-              className="hover:text-[#1C1917] transition-colors py-1 cursor-pointer"
-            >
-              {navCopy.styleMenuTitle}
-            </button>
-            <button
-              type="button"
-              onClick={triggerPrintChanukahSchedule}
-              className="inline-flex items-center gap-1.5 hover:text-[#1C1917] transition-colors py-1 whitespace-nowrap cursor-pointer"
-            >
-              <Printer className="w-3.5 h-3.5" />
-              {getSchedulePrintButtonLabel(lang)}
-            </button>
-            <button
-              type="button"
-              onClick={() => navigateToChapter('contact')}
-              className="hover:text-[#1C1917] transition-colors py-1 cursor-pointer"
-            >
-              {t.nav.contact}
-            </button>
-            <PWAInstallButton variant="inline" />
-            <a
-              href="/ohr-chanukah-app.zip"
-              download="ohr-chanukah-app.zip"
-              className="inline-flex items-center gap-1.5 hover:underline py-1 whitespace-nowrap"
-              style={{ color: 'var(--theme-accent, #1D3B6E)' }}
-            >
-              <Download className="w-3.5 h-3.5" />
-              {t.footer.downloadApp}
-            </a>
+            {isBeginner ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => handleChangeExperienceMode('advanced')}
+                  className="inline-flex items-center gap-1.5 hover:underline py-1 cursor-pointer"
+                  style={{ color: 'var(--theme-accent, #1D3B6E)' }}
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  {navCopy.switchToAdvanced}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigateToChapter('contact')}
+                  className="hover:text-[#1C1917] transition-colors py-1 cursor-pointer"
+                >
+                  {t.nav.contact}
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => handleChangeExperienceMode('beginner')}
+                  className="hover:text-[#1C1917] transition-colors py-1 cursor-pointer"
+                >
+                  {navCopy.switchToBeginner}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTocOpen(true)}
+                  className="hover:text-[#1C1917] transition-colors py-1 cursor-pointer"
+                >
+                  {navCopy.tableOfContents}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStyleMenuOpen(true)}
+                  className="hover:text-[#1C1917] transition-colors py-1 cursor-pointer"
+                >
+                  {navCopy.styleMenuTitle}
+                </button>
+                <button
+                  type="button"
+                  onClick={triggerPrintChanukahSchedule}
+                  className="inline-flex items-center gap-1.5 hover:text-[#1C1917] transition-colors py-1 whitespace-nowrap cursor-pointer"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  {getSchedulePrintButtonLabel(lang)}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigateToChapter('contact')}
+                  className="hover:text-[#1C1917] transition-colors py-1 cursor-pointer"
+                >
+                  {t.nav.contact}
+                </button>
+                <PWAInstallButton variant="inline" />
+                <a
+                  href="/ohr-chanukah-app.zip"
+                  download="ohr-chanukah-app.zip"
+                  className="inline-flex items-center gap-1.5 hover:underline py-1 whitespace-nowrap"
+                  style={{ color: 'var(--theme-accent, #1D3B6E)' }}
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  {t.footer.downloadApp}
+                </a>
+              </>
+            )}
           </div>
         </div>
       </footer>
@@ -943,15 +1139,19 @@ export default function App() {
         isOpen={tocOpen}
         onClose={() => setTocOpen(false)}
         activeChapter={highlightedChapter}
+        experienceMode={experienceMode}
         layoutMode={layoutMode}
         onSelectChapter={navigateToChapter}
+        onChangeExperienceMode={handleChangeExperienceMode}
         onChangeLayoutMode={handleChangeLayoutMode}
       />
 
-      {/* Unified Style Menu Drawer (Theme, Layout Simplicity, Site & Hebrew Fonts, Reading Size) */}
+      {/* Unified Style Menu Drawer (Experience Mode, Theme, Layout, Fonts, Reading Size) */}
       <StyleMenu
         isOpen={styleMenuOpen}
         onClose={() => setStyleMenuOpen(false)}
+        experienceMode={experienceMode}
+        onChangeExperienceMode={handleChangeExperienceMode}
         theme={theme}
         previewTheme={previewTheme}
         onChangeTheme={setTheme}
@@ -973,7 +1173,6 @@ export default function App() {
         onResetDefaults={handleResetStyle}
       />
 
-
       {/* Mobile Bottom Thumb-Zone Tab Bar (Strictly < 15% mobile viewport height) */}
       <nav
         aria-label="Mobile quick navigation"
@@ -983,15 +1182,23 @@ export default function App() {
           borderColor: 'var(--theme-border, #E2DBD0)',
         }}
       >
-        <div className="grid grid-cols-5 items-center h-[60px] px-1">
-          {(
-            [
-              { id: 'home', label: navCopy.contentsLabel, icon: BookOpen },
-              { id: 'menorah', label: t.nav.mobileMenorah, icon: Flame },
-              { id: 'siddur', label: navCopy.navBlessings, icon: ScrollText },
-              { id: 'music', label: t.nav.mobileMusic, icon: Music },
-              { id: 'coloring', label: t.nav.mobileColor, icon: Palette },
-            ] as const
+        <div
+          className={`grid ${isBeginner ? 'grid-cols-4' : 'grid-cols-5'} items-center h-[60px] px-1`}
+        >
+          {(isBeginner
+            ? ([
+                { id: 'home', label: navCopy.contentsLabel, icon: BookOpen },
+                { id: 'menorah', label: t.nav.mobileMenorah, icon: Flame },
+                { id: 'siddur', label: navCopy.navBlessings, icon: ScrollText },
+                { id: 'music', label: t.nav.mobileMusic, icon: Music },
+              ] as const)
+            : ([
+                { id: 'home', label: navCopy.contentsLabel, icon: BookOpen },
+                { id: 'menorah', label: t.nav.mobileMenorah, icon: Flame },
+                { id: 'siddur', label: navCopy.navBlessings, icon: ScrollText },
+                { id: 'music', label: t.nav.mobileMusic, icon: Music },
+                { id: 'coloring', label: t.nav.mobileColor, icon: Palette },
+              ] as const)
           ).map((item) => {
             const Icon = item.icon;
             const active = highlightedChapter === item.id;

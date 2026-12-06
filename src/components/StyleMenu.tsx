@@ -1,5 +1,15 @@
 import { useEffect, useState } from 'react';
-import { X, RotateCcw, SlidersHorizontal, Check, Eye, Layers, ScrollText } from 'lucide-react';
+import {
+  X,
+  RotateCcw,
+  SlidersHorizontal,
+  Check,
+  Eye,
+  Layers,
+  ScrollText,
+  Compass,
+  Sparkles,
+} from 'lucide-react';
 import {
   FONT_SCALES,
   FONT_SCALE_ORDER,
@@ -12,6 +22,7 @@ import {
   SiteFontId,
 } from '../data/chanukahData';
 import {
+  ExperienceMode,
   LayoutMode,
   SITE_THEMES,
   SITE_THEME_ORDER,
@@ -23,6 +34,8 @@ import { useLanguage } from '../i18n/LanguageContext';
 interface StyleMenuProps {
   isOpen: boolean;
   onClose: () => void;
+  experienceMode: ExperienceMode;
+  onChangeExperienceMode: (mode: ExperienceMode) => void;
   theme: SiteThemeId;
   previewTheme: SiteThemeId | null;
   onChangeTheme: (theme: SiteThemeId) => void;
@@ -47,6 +60,8 @@ interface StyleMenuProps {
 export function StyleMenu({
   isOpen,
   onClose,
+  experienceMode,
+  onChangeExperienceMode,
   theme,
   previewTheme,
   onChangeTheme,
@@ -262,6 +277,76 @@ export function StyleMenu({
 
           {activeTab === 'appearance' ? (
             <>
+              {/* 0. Experience Level: Simple (Beginner) vs Advanced (Expert) */}
+              <div className="space-y-2.5">
+                <h3 className="font-sans text-xs font-semibold uppercase tracking-wider text-[#57534E]">
+                  {copy.modeLabel}
+                </h3>
+                <div className="grid grid-cols-1 gap-2">
+                  {(
+                    [
+                      {
+                        id: 'beginner',
+                        title: copy.modeBeginner,
+                        desc: copy.modeBeginnerDesc,
+                        icon: Compass,
+                      },
+                      {
+                        id: 'advanced',
+                        title: copy.modeAdvanced,
+                        desc: copy.modeAdvancedDesc,
+                        icon: Sparkles,
+                      },
+                    ] as const
+                  ).map((opt) => {
+                    const Icon = opt.icon;
+                    const active = experienceMode === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => onChangeExperienceMode(opt.id)}
+                        aria-pressed={active}
+                        className={`w-full flex items-start gap-3 px-3.5 py-3 rounded-xl border text-start transition-colors cursor-pointer touch-manipulation ${
+                          active ? 'bg-white shadow-xs' : 'bg-white/50 hover:bg-white'
+                        }`}
+                        style={{
+                          borderColor: active
+                            ? 'var(--theme-accent, #1D3B6E)'
+                            : 'var(--theme-border, #E2DBD0)',
+                        }}
+                      >
+                        <span
+                          className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5"
+                          style={{
+                            backgroundColor: active
+                              ? 'var(--theme-accent, #1D3B6E)'
+                              : 'var(--theme-surface, #EFEAE0)',
+                            color: active ? '#F9F6F0' : '#57534E',
+                          }}
+                        >
+                          <Icon className="w-4 h-4" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-sm font-medium text-[#1C1917]">{opt.title}</span>
+                            {active && (
+                              <Check
+                                className="w-4 h-4 shrink-0"
+                                style={{ color: 'var(--theme-accent, #1D3B6E)' }}
+                              />
+                            )}
+                          </div>
+                          <p className="text-xs text-[#57534E] mt-0.5 leading-relaxed">
+                            {opt.desc}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               {/* 1. Layout Simplicity / Page View */}
               <div className="space-y-2.5">
                 <h3 className="font-sans text-xs font-semibold uppercase tracking-wider text-[#57534E]">

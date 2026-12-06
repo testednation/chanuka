@@ -14,6 +14,8 @@ export type ChapterId =
 
 export type LayoutMode = 'focused' | 'scroll';
 
+export type ExperienceMode = 'beginner' | 'advanced';
+
 export type SiteThemeId = 'parchment' | 'minimal' | 'sky' | 'sage';
 
 export interface SiteThemeConfig {
@@ -105,6 +107,13 @@ export const CHAPTER_LIST: ChapterMeta[] = [
   { id: 'contact', number: '09', anchorId: 'contact' },
 ];
 
+export const BEGINNER_CHAPTER_IDS: Array<Exclude<ChapterId, 'home'>> = [
+  'menorah',
+  'siddur',
+  'music',
+  'family',
+];
+
 export interface NavigationCopy {
   contentsLabel: string;
   tableOfContents: string;
@@ -137,6 +146,16 @@ export interface NavigationCopy {
   searchClear: string;
   searchChaptersHeading: string;
   searchContentHeading: string;
+  modeLabel: string;
+  modeBeginner: string;
+  modeBeginnerDesc: string;
+  modeAdvanced: string;
+  modeAdvancedDesc: string;
+  switchToAdvanced: string;
+  switchToBeginner: string;
+  beginnerEssentialsHeading: string;
+  beginnerEssentialsSubtitle: string;
+  advancedUnlockNote: string;
   chapters: Record<
     Exclude<ChapterId, 'home'>,
     {
@@ -180,6 +199,18 @@ const NAV_COPY: Record<SiteLangId, NavigationCopy> = {
     searchClear: 'Clear search',
     searchChaptersHeading: 'Chapters',
     searchContentHeading: 'Matching Content',
+    modeLabel: 'Experience Level',
+    modeBeginner: 'Simple (Beginner)',
+    modeBeginnerDesc: '4 essential chapters with calm, step-by-step guidance',
+    modeAdvanced: 'Advanced (Expert)',
+    modeAdvancedDesc: 'All 9 chapters, Zmanim, 4 Nusach customs, Printable Cards & full music archive',
+    switchToAdvanced: 'Switch to Advanced Mode',
+    switchToBeginner: 'Back to Simple Mode',
+    beginnerEssentialsHeading: 'Start Here — 4 Chanukah Essentials',
+    beginnerEssentialsSubtitle:
+      'Everything you need to light the menorah, say the blessings, enjoy music, and play dreidel.',
+    advancedUnlockNote:
+      'Want local lighting times (Zmanim), Nusach customs, 10-language printable cards, recipes, daily Chassidus, or coloring sheets?',
     chapters: {
       menorah: {
         title: 'Interactive Menorah & Times',
@@ -260,6 +291,18 @@ const NAV_COPY: Record<SiteLangId, NavigationCopy> = {
     searchClear: 'נקה חיפוש',
     searchChaptersHeading: 'פרקים',
     searchContentHeading: 'תכנים תואמים',
+    modeLabel: 'רמת תצוגה',
+    modeBeginner: 'פשוט (מתחילים)',
+    modeBeginnerDesc: '4 פרקי יסוד נקיים עם הדרכה ברורה צעד אחר צעד',
+    modeAdvanced: 'מתקדם (מומחים)',
+    modeAdvancedDesc: 'כל 9 הפרקים, זמנים, 4 נוסחאות, כרטיסים להדפסה וארכיון מוזיקה מלא',
+    switchToAdvanced: 'עבור למצב מתקדם',
+    switchToBeginner: 'חזרה למצב פשוט',
+    beginnerEssentialsHeading: 'מתחילים כאן — 4 יסודות החנוכה',
+    beginnerEssentialsSubtitle:
+      'כל מה שצריך להדלקת נרות, אמירת הברכות, מוזיקה שמחה ומשחק סביבון.',
+    advancedUnlockNote:
+      'מחפשים זמני הדלקה, שינוי נוסח, כרטיסי ברכות להדפסה, מתכונים, אור יומי או דפי צביעה?',
     chapters: {
       menorah: {
         title: 'חנוכייה אינטראקטיבית',
@@ -340,6 +383,18 @@ const NAV_COPY: Record<SiteLangId, NavigationCopy> = {
     searchClear: 'Effacer la recherche',
     searchChaptersHeading: 'Chapitres',
     searchContentHeading: 'Contenus correspondants',
+    modeLabel: 'Mode du guide',
+    modeBeginner: 'Simple (Débutant)',
+    modeBeginnerDesc: '4 chapitres essentiels avec un guidage clair étape par étape',
+    modeAdvanced: 'Avancé (Expert)',
+    modeAdvancedDesc: 'Les 9 chapitres, horaires Zmanim, 4 rites, cartes imprimables et archive musicale',
+    switchToAdvanced: 'Passer en mode Avancé',
+    switchToBeginner: 'Retour au mode Simple',
+    beginnerEssentialsHeading: 'L’essentiel de Hanoucca en 4 étapes',
+    beginnerEssentialsSubtitle:
+      'Tout le nécessaire pour allumer la ménorah, réciter les bénédictions, écouter des chants et jouer à la toupie.',
+    advancedUnlockNote:
+      'Besoin des horaires locaux (Zmanim), des rites (Noussa’h), des cartes imprimables, recettes, textes ou coloriages ?',
     chapters: {
       menorah: {
         title: 'Ménorah interactive',
@@ -420,6 +475,18 @@ const NAV_COPY: Record<SiteLangId, NavigationCopy> = {
     searchClear: 'Limpiar búsqueda',
     searchChaptersHeading: 'Capítulos',
     searchContentHeading: 'Contenido relacionado',
+    modeLabel: 'Nivel de vista',
+    modeBeginner: 'Simple (Principiante)',
+    modeBeginnerDesc: '4 capítulos esenciales con guía tranquila paso a paso',
+    modeAdvanced: 'Avanzado (Experto)',
+    modeAdvancedDesc: 'Los 9 capítulos, horarios Zmanim, 4 costumbres, tarjetas imprimibles y archivo musical',
+    switchToAdvanced: 'Cambiar a modo Avanzado',
+    switchToBeginner: 'Volver a modo Simple',
+    beginnerEssentialsHeading: 'Empieza aquí — 4 esenciales de Jánuca',
+    beginnerEssentialsSubtitle:
+      'Todo lo necesario para encender la menorá, decir las bendiciones, escuchar música y jugar al dreidel.',
+    advancedUnlockNote:
+      '¿Buscas horarios locales (Zmanim), ritos (Nusaj), tarjetas imprimibles, recetas, reflexiones diarias o láminas para colorear?',
     chapters: {
       menorah: {
         title: 'Menorá interactiva',
@@ -500,6 +567,18 @@ const NAV_COPY: Record<SiteLangId, NavigationCopy> = {
     searchClear: 'Очистить поиск',
     searchChaptersHeading: 'Главы',
     searchContentHeading: 'Найденные материалы',
+    modeLabel: 'Режим сайта',
+    modeBeginner: 'Простой (Новичок)',
+    modeBeginnerDesc: '4 главных раздела со спокойным пошаговым руководством',
+    modeAdvanced: 'Продвинутый (Эксперт)',
+    modeAdvancedDesc: 'Все 9 разделов, зманим, 4 нусаха, карточки для печати и полный архив музыки',
+    switchToAdvanced: 'Перейти в продвинутый режим',
+    switchToBeginner: 'Вернуться в простой режим',
+    beginnerEssentialsHeading: 'Начните здесь — 4 основы Хануки',
+    beginnerEssentialsSubtitle:
+      'Всё необходимое, чтобы зажечь менору, прочитать благословения, послушать музыку и поиграть в дрейдл.',
+    advancedUnlockNote:
+      'Нужны местное время зажигания (зманим), выбор нусаха, карточки для печати, рецепты, уроки на каждый день или раскраски?',
     chapters: {
       menorah: {
         title: 'Интерактивная менора',

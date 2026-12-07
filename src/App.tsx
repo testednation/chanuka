@@ -614,7 +614,7 @@ export default function App() {
               />
               <p className="text-xs sm:text-sm font-serif text-[#1C1917] leading-snug">
                 Светлой памяти ·{' '}
-                <span className="italic">In loving memory of Tabya bas Dina Cheivekman</span>
+                <span className="italic">In loving memory of Tanya bas Dina Cheivekman</span>
               </p>
             </div>
           </div>
@@ -1089,7 +1089,7 @@ export default function App() {
             {lang === 'ru' && (
               <p className="text-xs font-serif text-[#44403C] mt-1.5">
                 Светлой памяти ·{' '}
-                <span className="italic">In loving memory of Tabya bas Dina Cheivekman</span>
+                <span className="italic">In loving memory of Tanya bas Dina Cheivekman</span>
               </p>
             )}
           </div>

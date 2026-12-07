@@ -622,7 +622,7 @@ export const YOUTUBE_CHANUKAH_TRACKS: YouTubeChanukahTrack[] = [
     videoId: 'lZZhbEI2qfA',
     title: 'Haneiros Halalu — Chabad Lubavitch Niggun',
     hebrewTitle: 'הַנֵּרוֹת הַלָּלוּ',
-    artist: 'Tali Yess · Chabad Tradition',
+    artist: 'Tali Yess · Jewish Tradition',
     category: 'Chabad Candle Lighting',
     styleTag: 'chabad',
     description:

@@ -17,7 +17,7 @@ export const COLORING_WORKSHEETS: ColoringWorksheetMeta[] = [
     subtitle: 'Straight diagonal branches with 8 lights & center Shamash',
     ageNote: 'All ages',
     funFact:
-      'Fun Fact: Maimonides (the Rambam) drew the Temple Menorah with straight diagonal branches reaching upward to the light — the exact shape used in Chabad tradition!',
+      'Fun Fact: Maimonides (the Rambam) drew the Temple Menorah with straight diagonal branches reaching upward to the light — the exact shape used in Jewish tradition!',
   },
   {
     id: 'spinning-dreidel',

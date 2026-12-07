@@ -267,7 +267,7 @@ export const TRANSLATIONS: Record<SiteLangId, SiteTranslations> = {
       mobileContact: 'Contact',
     },
     hero: {
-      kicker: '25 Kislev – 2 Tevet · Festival of Lights · Chabad Tradition',
+      kicker: '25 Kislev – 2 Tevet · Festival of Lights · Jewish Tradition',
       headline: 'Add a Little Light, Dispel Much Darkness',
       description:
         'A warm family companion for the eight nights of Chanukah. Follow an interactive straight-branched Rambam Menorah guide, play classic Chabad niggunim, read daily Chassidic reflections, and print coloring worksheets for children.',
@@ -518,7 +518,7 @@ export const TRANSLATIONS: Record<SiteLangId, SiteTranslations> = {
       mobileContact: 'קשר',
     },
     hero: {
-      kicker: 'כ״ה כסלו – ב׳ טבת · חג האורים · מסורת חב״ד',
+      kicker: 'כ״ה כסלו – ב׳ טבת · חג האורים · מסורת יהודית',
       headline: 'מעט מן האור דוחה הרבה מן החושך',
       description:
         'מדריך משפחתי מאיר לשמונת ימי החנוכה. עקבו אחר מנורת הרמב״ם האינטראקטיבית, האזינו לניגוני חב״ד ושירי חנוכה, קראו תובנות חסידיות יומיות והדפיסו דפי צביעה לילדים.',
@@ -766,7 +766,7 @@ export const TRANSLATIONS: Record<SiteLangId, SiteTranslations> = {
       mobileContact: 'Contact',
     },
     hero: {
-      kicker: '25 Kislev – 2 Tévet · Fête des Lumières · Tradition Habad',
+      kicker: '25 Kislev – 2 Tévet · Fête des Lumières · Tradition juive',
       headline: 'Un peu de lumière repousse beaucoup d’obscurité',
       description:
         'Un compagnon familial chaleureux pour les huit nuits de Hanoucca. Suivez le guide interactif de la Ménorah du Rambam, écoutez des nigounim Habad, lisez une pensée hassidique quotidienne et imprimez des coloriages pour les enfants.',
@@ -1017,7 +1017,7 @@ export const TRANSLATIONS: Record<SiteLangId, SiteTranslations> = {
       mobileContact: 'Contacto',
     },
     hero: {
-      kicker: '25 de Kislev – 2 de Tevet · Fiesta de las Luces · Tradición Jabad',
+      kicker: '25 de Kislev – 2 de Tevet · Fiesta de las Luces · Tradición judía',
       headline: 'Añade un poco de luz, disipa mucha oscuridad',
       description:
         'Un cálido compañero familiar para las ocho noches de Jánuca. Sigue la guía interactiva de la Menorá recta del Rambam, escucha nigunim de Jabad, lee reflexiones jasídicas diarias e imprime láminas para colorear.',
@@ -1268,7 +1268,7 @@ export const TRANSLATIONS: Record<SiteLangId, SiteTranslations> = {
       mobileContact: 'Связь',
     },
     hero: {
-      kicker: '25 Кислева – 2 Тевета · Праздник Света · Традиция Хабад',
+      kicker: '25 Кислева – 2 Тевета · Праздник Света · Еврейская традиция',
       headline: 'Немного света рассеивает много тьмы',
       description:
         'Тёплый семейный путеводитель на восемь ночей Хануки. Интерактивная Менора Рамбама, классические нигуны Хабада, ежедневные хасидские размышления и раскраски для детей.',

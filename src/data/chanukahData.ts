@@ -715,7 +715,7 @@ export const DAILY_INSIGHTS: DailyInsight[] = [
     openingParagraph:
       'On the fifth night of Chanukah, something subtle and decisive happens on the menorah: for the first time, more than half of the eight branches are burning. Light is no longer a fragile minority—it has become the majority.',
     bodyParagraphs: [
-      'In Chabad tradition, the fifth night holds special prominence for giving Chanukah Gelt (money gifts) to children—even more generously than on other nights. Why? Because the fifth night never falls on Shabbat, allowing parents and grandparents to place real coins in a child’s hand right beside the glowing menorah.',
+      'In Jewish tradition, the fifth night holds special prominence for giving Chanukah Gelt (money gifts) to children—even more generously than on other nights. Why? Because the fifth night never falls on Shabbat, allowing parents and grandparents to place real coins in a child’s hand right beside the glowing menorah.',
       'Giving Chanukah Gelt is far more than a sweet treat. It empowers children to become givers themselves. When a child drops a coin from their own Chanukah Gelt into a Tzedakah box, they discover early that true wealth is measured by how much light we can share.',
     ],
     pullQuote:

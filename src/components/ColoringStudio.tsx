@@ -13,6 +13,7 @@ import {
   ColoringWorksheetArtwork,
 } from './ColoringWorksheetsArt';
 import { useLanguage } from '../i18n/LanguageContext';
+import { ShareModuleButton } from './ShareModuleButton';
 
 interface PaletteColor {
   name: string;
@@ -368,6 +369,11 @@ export function ColoringStudio() {
 
             {/* Print & Export Actions */}
             <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2 sm:gap-2.5">
+              <ShareModuleButton
+                target={{ chapter: 'coloring', anchor: 'kids-coloring' }}
+                title={t.coloring.heading}
+                variant="subtle"
+              />
               <button
                 type="button"
                 onClick={() => handlePrint('blank')}

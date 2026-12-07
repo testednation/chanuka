@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Mail, Send, Check, Copy, Download } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
+import { ShareModuleButton } from './ShareModuleButton';
 
 const RECIPIENT_EMAIL = 'ishapacha770@gmail.com';
 
@@ -137,6 +138,13 @@ export function ContactFeedback() {
               <p className="mt-2.5 sm:mt-3 text-sm sm:text-base text-[#57534E] leading-relaxed">
                 {t.contact.description}
               </p>
+              <div className="mt-3">
+                <ShareModuleButton
+                  target={{ chapter: 'contact', anchor: 'contact' }}
+                  title={t.contact.heading}
+                  variant="subtle"
+                />
+              </div>
             </div>
 
             <div className="pt-6 border-t border-[#E2DBD0] space-y-3">

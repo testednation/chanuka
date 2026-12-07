@@ -24,7 +24,8 @@ export function ShareModuleButton({
 
   const handleClick = async (e: MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
-    const result = await shareOrCopyModule(target, copy.shareSheetTitle(title), title);
+    const resolvedTarget: ShareTarget = { ...target, lang: target.lang ?? lang };
+    const result = await shareOrCopyModule(resolvedTarget, copy.shareSheetTitle(title), title);
     if (result === 'copied' || result === 'shared') {
       setStatus('copied');
       window.setTimeout(() => setStatus('idle'), 2200);

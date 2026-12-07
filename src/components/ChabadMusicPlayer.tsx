@@ -1554,103 +1554,110 @@ export function ChabadMusicPlayer({
             </p>
           </div>
 
-          {!isBeginner && (
           <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 w-full lg:w-auto">
-            {/* Segmented Source Switcher */}
-            <div
-              className="grid grid-cols-2 sm:inline-flex items-center p-1 bg-white rounded-xl border border-[#E2DBD0] w-full sm:w-auto gap-1"
-              role="tablist"
-              aria-label="Choose music widget view"
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={musicSource === 'youtube'}
-                onClick={() => {
-                  setActiveAudioId(null);
-                  setMusicSource('youtube');
-                }}
-                className={`inline-flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 min-h-[44px] sm:min-h-0 py-2.5 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer touch-manipulation ${
-                  musicSource === 'youtube'
-                    ? 'bg-[#1D3B6E] text-[#F9F6F0]'
-                    : 'text-[#57534E] hover:text-[#1C1917]'
-                }`}
+            {!isBeginner && (
+              /* Segmented Source Switcher */
+              <div
+                className="grid grid-cols-2 sm:inline-flex items-center p-1 bg-white rounded-xl border border-[#E2DBD0] w-full sm:w-auto gap-1"
+                role="tablist"
+                aria-label="Choose music widget view"
               >
-                <Radio className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                <span>Music Widgets</span>
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={musicSource === 'dance'}
-                onClick={() => {
-                  setActiveAudioId(null);
-                  setMusicSource('dance');
-                }}
-                className={`inline-flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 min-h-[44px] sm:min-h-0 py-2.5 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer touch-manipulation ${
-                  musicSource === 'dance'
-                    ? 'bg-[#1D3B6E] text-[#F9F6F0]'
-                    : 'text-[#57534E] hover:text-[#1C1917]'
-                }`}
-              >
-                <Flame className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                <span className="sm:hidden">{t.music.tabDanceMobile}</span>
-                <span className="hidden sm:inline">{t.music.tabDance}</span>
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={musicSource === 'downloads'}
-                onClick={() => {
-                  setActiveAudioId(null);
-                  setMusicSource('downloads');
-                }}
-                className={`inline-flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 min-h-[44px] sm:min-h-0 py-2.5 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer touch-manipulation ${
-                  musicSource === 'downloads'
-                    ? 'bg-[#1D3B6E] text-[#F9F6F0]'
-                    : 'text-[#57534E] hover:text-[#1C1917]'
-                }`}
-              >
-                <Download className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                <span>Direct Downloads</span>
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={musicSource === 'soundcloud'}
-                onClick={() => {
-                  setActiveAudioId(null);
-                  setMusicSource('soundcloud');
-                }}
-                className={`inline-flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 min-h-[44px] sm:min-h-0 py-2.5 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer touch-manipulation ${
-                  musicSource === 'soundcloud'
-                    ? 'bg-[#1D3B6E] text-[#F9F6F0]'
-                    : 'text-[#57534E] hover:text-[#1C1917]'
-                }`}
-              >
-                <ListMusic className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                <span className="sm:hidden">{t.music.tabSoundcloudMobile}</span>
-                <span className="hidden sm:inline">{t.music.tabSoundcloud}</span>
-              </button>
-            </div>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={musicSource === 'youtube'}
+                  onClick={() => {
+                    setActiveAudioId(null);
+                    setMusicSource('youtube');
+                  }}
+                  className={`inline-flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 min-h-[44px] sm:min-h-0 py-2.5 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer touch-manipulation ${
+                    musicSource === 'youtube'
+                      ? 'bg-[#1D3B6E] text-[#F9F6F0]'
+                      : 'text-[#57534E] hover:text-[#1C1917]'
+                  }`}
+                >
+                  <Radio className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                  <span>Music Widgets</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={musicSource === 'dance'}
+                  onClick={() => {
+                    setActiveAudioId(null);
+                    setMusicSource('dance');
+                  }}
+                  className={`inline-flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 min-h-[44px] sm:min-h-0 py-2.5 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer touch-manipulation ${
+                    musicSource === 'dance'
+                      ? 'bg-[#1D3B6E] text-[#F9F6F0]'
+                      : 'text-[#57534E] hover:text-[#1C1917]'
+                  }`}
+                >
+                  <Flame className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                  <span className="sm:hidden">{t.music.tabDanceMobile}</span>
+                  <span className="hidden sm:inline">{t.music.tabDance}</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={musicSource === 'downloads'}
+                  onClick={() => {
+                    setActiveAudioId(null);
+                    setMusicSource('downloads');
+                  }}
+                  className={`inline-flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 min-h-[44px] sm:min-h-0 py-2.5 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer touch-manipulation ${
+                    musicSource === 'downloads'
+                      ? 'bg-[#1D3B6E] text-[#F9F6F0]'
+                      : 'text-[#57534E] hover:text-[#1C1917]'
+                  }`}
+                >
+                  <Download className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                  <span>Direct Downloads</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={musicSource === 'soundcloud'}
+                  onClick={() => {
+                    setActiveAudioId(null);
+                    setMusicSource('soundcloud');
+                  }}
+                  className={`inline-flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 min-h-[44px] sm:min-h-0 py-2.5 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer touch-manipulation ${
+                    musicSource === 'soundcloud'
+                      ? 'bg-[#1D3B6E] text-[#F9F6F0]'
+                      : 'text-[#57534E] hover:text-[#1C1917]'
+                  }`}
+                >
+                  <ListMusic className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                  <span className="sm:hidden">{t.music.tabSoundcloudMobile}</span>
+                  <span className="hidden sm:inline">{t.music.tabSoundcloud}</span>
+                </button>
+              </div>
+            )}
 
-            <div className="flex justify-end">
+            <div className="flex justify-start sm:justify-end">
               <ShareModuleButton
-                target={{ chapter: 'music', sub: musicSource, anchor: 'chabad-music' }}
-                title={`${t.music.heading} · ${
-                  musicSource === 'dance'
-                    ? t.music.tabDance
-                    : musicSource === 'youtube'
-                      ? 'Music Widgets'
-                      : musicSource === 'downloads'
-                        ? 'Direct Downloads'
-                        : t.music.tabSoundcloud
-                }`}
-                variant="subtle"
+                target={{
+                  chapter: 'music',
+                  sub: effectiveMusicSource,
+                  track: effectiveMusicSource === 'youtube' ? selectedYtTrack.id : undefined,
+                  anchor: 'chabad-music',
+                }}
+                title={
+                  effectiveMusicSource === 'youtube'
+                    ? `${t.music.heading} · ${selectedYtTrack.title}`
+                    : `${t.music.heading} · ${
+                        effectiveMusicSource === 'dance'
+                          ? t.music.tabDance
+                          : effectiveMusicSource === 'downloads'
+                            ? 'Direct Downloads'
+                            : t.music.tabSoundcloud
+                      }`
+                }
+                variant={isBeginner ? 'button' : 'subtle'}
               />
             </div>
           </div>
-          )}
         </div>
 
         {/* ============================================================ */}

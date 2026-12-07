@@ -138,14 +138,17 @@ function isAdvancedOnlyChapter(chapter: ChapterId): boolean {
 export default function App() {
   const { t, lang, langMeta } = useLanguage();
   const navCopy = getNavigationCopy(lang);
-  const [requestedMusicTrackId, setRequestedMusicTrackId] = useState<string | null>(null);
 
-  // Parse initial deep-link URL (?section=...&sub=...&day=...&night=...&recipe=...#anchor)
+  // Parse initial deep-link URL (?section=...&sub=...&track=...&day=...&night=...&recipe=...&lang=...#anchor)
   const initialDeepLinkRef = useRef<ShareTarget | null | undefined>(undefined);
   if (initialDeepLinkRef.current === undefined) {
     initialDeepLinkRef.current = parseShareTargetFromUrl();
   }
   const initialTarget = initialDeepLinkRef.current;
+
+  const [requestedMusicTrackId, setRequestedMusicTrackId] = useState<string | null>(
+    () => initialTarget?.track ?? null
+  );
 
   // Experience level: Simple (Beginner) default vs Advanced (Expert)
   const [experienceMode, setExperienceMode] = useState<ExperienceMode>(() => {
@@ -311,6 +314,7 @@ export default function App() {
         setRequestedFamilyTab(target.sub);
       }
     }
+    if (target.track) setRequestedMusicTrackId(target.track);
     if (target.recipe) setRequestedRecipeId(target.recipe);
 
     const anchor =
@@ -374,8 +378,8 @@ export default function App() {
       const meta = CHAPTER_LIST.find((c) => c.id === chapter);
       syncBrowserUrlToTarget(
         chapter === 'home'
-          ? { chapter: 'home' }
-          : { chapter, anchor: meta?.anchorId }
+          ? { chapter: 'home', lang }
+          : { chapter, anchor: meta?.anchorId, lang }
       );
 
       if (effectiveLayoutMode === 'focused') {
@@ -395,7 +399,7 @@ export default function App() {
         }
       }
     },
-    [effectiveLayoutMode]
+    [effectiveLayoutMode, lang]
   );
 
   const handlePlayTrackById = useCallback(
@@ -411,11 +415,11 @@ export default function App() {
       setExperienceMode(mode);
       if (mode === 'beginner' && isAdvancedOnlyChapter(activeChapter)) {
         setActiveChapter('home');
-        syncBrowserUrlToTarget({ chapter: 'home' });
+        syncBrowserUrlToTarget({ chapter: 'home', lang });
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     },
-    [activeChapter]
+    [activeChapter, lang]
   );
 
   const handleChangeLayoutMode = useCallback((mode: LayoutMode) => {
@@ -592,6 +596,31 @@ export default function App() {
 
       <main id="top" className="flex-1">
         {/* ================================================================ */}
+        {/* RUSSIAN PAGE MEMORIAL DEDICATION                                 */}
+        {/* ================================================================ */}
+        {lang === 'ru' && (
+          <div
+            className="no-print border-b"
+            style={{
+              backgroundColor: 'var(--theme-bg, #F9F6F0)',
+              borderColor: 'var(--theme-border, #E2DBD0)',
+            }}
+          >
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex items-center justify-center gap-2 text-center">
+              <Flame
+                className="w-3.5 h-3.5 shrink-0"
+                style={{ color: 'var(--theme-secondary, #B86F14)' }}
+                aria-hidden="true"
+              />
+              <p className="text-xs sm:text-sm font-serif text-[#1C1917] leading-snug">
+                Светлой памяти ·{' '}
+                <span className="italic">In loving memory of Tabya bas Dina Cheivekman</span>
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* ================================================================ */}
         {/* FOCUSED CHAPTER BREADCRUMB                                       */}
         {/* ================================================================ */}
         {effectiveLayoutMode === 'focused' && currentChapterMeta && (
@@ -625,12 +654,18 @@ export default function App() {
                 </span>
               </div>
 
-              <div className="flex items-center gap-4 shrink-0">
+              <div className="flex items-center gap-3 sm:gap-4 shrink-0">
+                <ShareModuleButton
+                  target={{ chapter: currentChapterMeta.id, anchor: currentChapterMeta.anchorId }}
+                  title={navCopy.chapters[currentChapterMeta.id].title}
+                  variant="subtle"
+                />
+
                 {isBeginner ? (
                   <button
                     type="button"
                     onClick={() => handleChangeExperienceMode('advanced')}
-                    className="inline-flex items-center gap-1.5 font-medium hover:underline whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1D3B6E] rounded-xs"
+                    className="hidden sm:inline-flex items-center gap-1.5 font-medium hover:underline whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1D3B6E] rounded-xs"
                     style={{ color: 'var(--theme-accent, #1D3B6E)' }}
                   >
                     <Sparkles className="w-3.5 h-3.5" />
@@ -645,11 +680,6 @@ export default function App() {
                     >
                       {navCopy.switchToBeginner}
                     </button>
-                    <ShareModuleButton
-                      target={{ chapter: currentChapterMeta.id, anchor: currentChapterMeta.anchorId }}
-                      title={navCopy.chapters[currentChapterMeta.id].title}
-                      variant="subtle"
-                    />
                     <button
                       type="button"
                       onClick={() => setTocOpen(true)}
@@ -845,14 +875,12 @@ export default function App() {
                             }`}
                           />
                         </button>
-                        {!isBeginner && (
-                          <ShareModuleButton
-                            target={{ chapter: ch.id, anchor: ch.anchorId }}
-                            title={info.title}
-                            variant="icon"
-                            className="shrink-0"
-                          />
-                        )}
+                        <ShareModuleButton
+                          target={{ chapter: ch.id, anchor: ch.anchorId }}
+                          title={info.title}
+                          variant="icon"
+                          className="shrink-0"
+                        />
                       </li>
                     );
                   })}
@@ -1058,6 +1086,12 @@ export default function App() {
               {t.footer.greeting} ·{' '}
               <span className="font-hebrew text-sm text-[#1C1917]">חֲנֻכָּה שָׂמֵחַ</span>
             </p>
+            {lang === 'ru' && (
+              <p className="text-xs font-serif text-[#44403C] mt-1.5">
+                Светлой памяти ·{' '}
+                <span className="italic">In loving memory of Tabya bas Dina Cheivekman</span>
+              </p>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-[#57534E]">

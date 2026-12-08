@@ -613,7 +613,7 @@ export default function App() {
                 aria-hidden="true"
               />
               <p className="text-xs sm:text-sm font-serif text-[#1C1917] leading-snug">
-                Светлой памяти Тани бат Зины Хейвекман
+                Светлой памяти Тани бат Зины Шейвехман
               </p>
             </div>
           </div>
@@ -1087,7 +1087,7 @@ export default function App() {
             </p>
             {lang === 'ru' && (
               <p className="text-xs font-serif text-[#44403C] mt-1.5">
-                Светлой памяти Тани бат Зины Хейвекман
+                Светлой памяти Тани бат Зины Шейвехман
               </p>
             )}
           </div>

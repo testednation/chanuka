@@ -355,14 +355,16 @@
 
   .print-blessing-card,
   .print-chanukah-schedule,
-  .print-recipe-card {
+  .print-recipe-card,
+  .print-pocket-blessings {
     display: none !important;
   }
 
   body[data-print-target="blessing-card"] .print-only-sheet,
   body[data-print-target="blessing-card"] .print-only-book,
   body[data-print-target="blessing-card"] .print-chanukah-schedule,
-  body[data-print-target="blessing-card"] .print-recipe-card {
+  body[data-print-target="blessing-card"] .print-recipe-card,
+  body[data-print-target="blessing-card"] .print-pocket-blessings {
     display: none !important;
   }
 
@@ -377,7 +379,8 @@
   body[data-print-target="chanukah-schedule"] .print-only-sheet,
   body[data-print-target="chanukah-schedule"] .print-only-book,
   body[data-print-target="chanukah-schedule"] .print-blessing-card,
-  body[data-print-target="chanukah-schedule"] .print-recipe-card {
+  body[data-print-target="chanukah-schedule"] .print-recipe-card,
+  body[data-print-target="chanukah-schedule"] .print-pocket-blessings {
     display: none !important;
   }
 
@@ -389,10 +392,28 @@
     print-color-adjust: exact;
   }
 
+  body[data-print-target="pocket-blessings"] main,
+  body[data-print-target="pocket-blessings"] .print-only-sheet,
+  body[data-print-target="pocket-blessings"] .print-only-book,
+  body[data-print-target="pocket-blessings"] .print-blessing-card,
+  body[data-print-target="pocket-blessings"] .print-chanukah-schedule,
+  body[data-print-target="pocket-blessings"] .print-recipe-card {
+    display: none !important;
+  }
+
+  body[data-print-target="pocket-blessings"] .print-pocket-blessings {
+    display: block !important;
+    width: 100%;
+    background: #ffffff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
   body[data-print-target="recipe-card"] .print-only-sheet,
   body[data-print-target="recipe-card"] .print-only-book,
   body[data-print-target="recipe-card"] .print-blessing-card,
-  body[data-print-target="recipe-card"] .print-chanukah-schedule {
+  body[data-print-target="recipe-card"] .print-chanukah-schedule,
+  body[data-print-target="recipe-card"] .print-pocket-blessings {
     display: none !important;
   }
 

@@ -12,6 +12,11 @@ import {
   ScrollText,
   Printer,
   Sparkles,
+  Play,
+  Pause,
+  SkipBack,
+  SkipForward,
+  X,
 } from 'lucide-react';
 import { playCandleChime } from './audio/candleChime';
 import {
@@ -35,7 +40,11 @@ import {
 } from './data/siteNavigation';
 import { SafeImage } from './components/SafeImage';
 import { InteractiveMenorah } from './components/InteractiveMenorah';
-import { ChabadMusicPlayer } from './components/ChabadMusicPlayer';
+import {
+  ChabadMusicPlayer,
+  type MiniPlayerController,
+  type MiniPlayerState,
+} from './components/ChabadMusicPlayer';
 import { DailyInspiration } from './components/DailyInspiration';
 import { ColoringStudio } from './components/ColoringStudio';
 import { ContactFeedback } from './components/ContactFeedback';
@@ -47,6 +56,8 @@ import { ShareModuleButton } from './components/ShareModuleButton';
 import { StyleMenu } from './components/StyleMenu';
 import { TableOfContentsDrawer } from './components/TableOfContentsDrawer';
 import { LanguageSwitcher } from './components/LanguageSwitcher';
+import { TonightLightingBanner } from './components/TonightLightingBanner';
+import { PocketBlessingPrintView } from './components/PocketBlessingPrintView';
 import {
   ChanukahSchedulePrintView,
   getSchedulePrintButtonLabel,
@@ -202,6 +213,16 @@ export default function App() {
   const [fontScale, setFontScale] = useState<FontScaleId>(() => readStoredFontScale());
   const [previewFontScale, setPreviewFontScale] = useState<FontScaleId | null>(null);
   const [styleMenuOpen, setStyleMenuOpen] = useState<boolean>(false);
+
+  // Persistent Mini-Player state & controller bridge (keeps music playing across chapters)
+  const [miniPlayer, setMiniPlayer] = useState<MiniPlayerState>({
+    hasStarted: false,
+    isPlaying: false,
+    trackTitle: '',
+    trackArtist: '',
+    sleepRemainingSec: null,
+  });
+  const miniPlayerControllerRef = useRef<MiniPlayerController | null>(null);
 
   const effectiveTheme = SITE_THEMES[previewTheme ?? theme];
   const effectiveSiteFont = SITE_FONTS[previewSiteFont ?? siteFont];
@@ -576,7 +597,7 @@ export default function App() {
                 style={{ backgroundColor: 'var(--theme-accent, #1D3B6E)' }}
               >
                 <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                <span>Advanced</span>
+                <span>{navCopy.modeAdvanced}</span>
               </button>
             ) : (
               <button
@@ -618,6 +639,33 @@ export default function App() {
             </div>
           </div>
         )}
+
+        {/* ================================================================ */}
+        {/* AUTO-DETECTED TONIGHT'S LIGHTING & FAMILY 8-NIGHT CHECK-OFF      */}
+        {/* ================================================================ */}
+        <TonightLightingBanner
+          onOpenMenorahNight={(n) => {
+            setRequestedNight(n);
+            setRequestedSub(null);
+            navigateToChapter('menorah');
+          }}
+          onOpenGuidedFlow={(n) => {
+            setRequestedNight(n);
+            setRequestedSub('guided');
+            setActiveChapter('menorah');
+            if (effectiveLayoutMode === 'focused') {
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+          }}
+          onOpenShareCard={(n) => {
+            setRequestedNight(n);
+            setRequestedSub('share-card');
+            setActiveChapter('menorah');
+            if (effectiveLayoutMode === 'focused') {
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+          }}
+        />
 
         {/* ================================================================ */}
         {/* FOCUSED CHAPTER BREADCRUMB                                       */}
@@ -945,24 +993,31 @@ export default function App() {
         )}
 
         {/* ================================================================ */}
-        {/* CHAPTER 04: CHABAD & YESHIVISH MUSIC PLAYER                      */}
+        {/* CHAPTER 04: CHABAD & YESHIVISH MUSIC PLAYER (PERSISTENT ENGINE)  */}
         {/* ================================================================ */}
-        {(effectiveLayoutMode === 'scroll' || activeChapter === 'music') && (
-          <div className="no-print">
-            <ChabadMusicPlayer
-              isActiveSection={
-                effectiveLayoutMode === 'focused'
-                  ? activeChapter === 'music'
-                  : scrollActiveChapter === 'music'
-              }
-              shortcutsDisabled={styleMenuOpen || tocOpen}
-              requestedSub={requestedSub}
-              requestedTrackId={requestedMusicTrackId}
-              experienceMode={experienceMode}
-              onSwitchToAdvanced={() => handleChangeExperienceMode('advanced')}
-            />
-          </div>
-        )}
+        <div
+          className={
+            effectiveLayoutMode === 'scroll' || activeChapter === 'music'
+              ? 'no-print'
+              : 'hidden'
+          }
+          aria-hidden={effectiveLayoutMode === 'focused' && activeChapter !== 'music'}
+        >
+          <ChabadMusicPlayer
+            isActiveSection={
+              effectiveLayoutMode === 'focused'
+                ? activeChapter === 'music'
+                : scrollActiveChapter === 'music'
+            }
+            shortcutsDisabled={styleMenuOpen || tocOpen}
+            requestedSub={requestedSub}
+            requestedTrackId={requestedMusicTrackId}
+            experienceMode={experienceMode}
+            onSwitchToAdvanced={() => handleChangeExperienceMode('advanced')}
+            onMiniPlayerStateChange={setMiniPlayer}
+            miniPlayerControllerRef={miniPlayerControllerRef}
+          />
+        </div>
 
         {/* ================================================================ */}
         {/* CHAPTER 05: EIGHT DAYS OF DAILY LIGHT                            */}
@@ -1111,6 +1166,7 @@ export default function App() {
                 >
                   {t.nav.contact}
                 </button>
+                <PWAInstallButton variant="inline" />
               </>
             ) : (
               <>
@@ -1258,8 +1314,81 @@ export default function App() {
           })}
         </div>
       </nav>
-      {/* Dedicated Print-Only 8-Day Chanukah Schedule & Checklist View */}
+      {/* Persistent Compact Floating Mini-Player Bar (Visible while exploring other chapters) */}
+      {effectiveLayoutMode === 'focused' &&
+        activeChapter !== 'music' &&
+        miniPlayer.hasStarted &&
+        miniPlayer.trackTitle && (
+          <aside
+            aria-label="Now playing mini-player"
+            className="no-print fixed bottom-[68px] md:bottom-4 inset-x-3 md:inset-x-auto md:end-5 md:w-[380px] z-40 rounded-xl bg-[#111D36]/95 backdrop-blur-md text-[#F9F6F0] border border-white/15 shadow-xl px-3 py-2 flex items-center justify-between gap-2.5"
+          >
+            <button
+              type="button"
+              onClick={() => navigateToChapter('music')}
+              className="flex items-center gap-2.5 min-w-0 flex-1 text-start cursor-pointer"
+            >
+              <span className="w-8 h-8 rounded-lg bg-[#D98218] text-[#111827] flex items-center justify-center shrink-0">
+                <Music className="w-4 h-4" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-xs font-medium text-white truncate">
+                  {miniPlayer.trackTitle}
+                </span>
+                <span className="block text-[11px] text-[#CBD5E1] truncate tabular-nums">
+                  {miniPlayer.trackArtist}
+                  {miniPlayer.sleepRemainingSec !== null &&
+                    ` · ${Math.floor(miniPlayer.sleepRemainingSec / 60)}:${String(
+                      miniPlayer.sleepRemainingSec % 60
+                    ).padStart(2, '0')}`}
+                </span>
+              </span>
+            </button>
+
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={() => miniPlayerControllerRef.current?.prev()}
+                aria-label={t.music.previous}
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-[#CBD5E1] hover:text-white hover:bg-white/10 cursor-pointer"
+              >
+                <SkipBack className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => miniPlayerControllerRef.current?.togglePlay()}
+                aria-label={miniPlayer.isPlaying ? 'Pause' : 'Play'}
+                className="w-9 h-9 rounded-full bg-[#D98218] text-[#111827] hover:bg-[#E89B2D] flex items-center justify-center cursor-pointer"
+              >
+                {miniPlayer.isPlaying ? (
+                  <Pause className="w-4 h-4" />
+                ) : (
+                  <Play className="w-4 h-4 ms-0.5 fill-current" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => miniPlayerControllerRef.current?.next()}
+                aria-label={t.music.nextTrack}
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-[#CBD5E1] hover:text-white hover:bg-white/10 cursor-pointer"
+              >
+                <SkipForward className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => miniPlayerControllerRef.current?.stop()}
+                aria-label="Close mini-player"
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-[#94A3B8] hover:text-white hover:bg-white/10 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </aside>
+        )}
+
+      {/* Dedicated Print-Only 8-Day Chanukah Schedule & Foldable Pocket Blessing Card */}
       <ChanukahSchedulePrintView />
+      <PocketBlessingPrintView />
 
       {/* Offline Connectivity Banner */}
       <OfflineIndicator />

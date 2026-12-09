@@ -360,3 +360,76 @@ export function getNextLightingCountdown(
     seconds: 0,
   };
 }
+
+/**
+ * Detects tonight's Chanukah night (1–8) for Chanukah 5787 (Dec 4 – Dec 12, 2026)
+ * based on the user's local calendar date. Returns null outside Chanukah.
+ */
+export function detectChanukahNight(now: Date = new Date()): number | null {
+  const y = now.getFullYear();
+  const m = now.getMonth() + 1;
+  const d = now.getDate();
+  const iso = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  const match = CHANUKAH_5787_DATES.find((entry) => entry.isoDate === iso);
+  if (match) return match.day;
+  // Dec 12 daytime is still the 8th day of Chanukah (Zot Chanukah)
+  if (iso === '2026-12-12') return 8;
+  return null;
+}
+
+export function getDefaultChanukahNight(now: Date = new Date()): number {
+  return detectChanukahNight(now) ?? 1;
+}
+
+/* ============================================================================
+ * Family 8-Night Lighting Check-Off Persistence
+ * ========================================================================== */
+export const FAMILY_LIT_STORAGE_KEY = 'ohr-chanukah-family-lit-nights';
+export const FAMILY_LIT_CHANGED_EVENT = 'ohr-chanukah-family-lit-changed';
+
+export function loadFamilyLitNights(): number[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(FAMILY_LIT_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      return Array.from(
+        new Set(parsed.filter((n): n is number => typeof n === 'number' && n >= 1 && n <= 8))
+      ).sort((a, b) => a - b);
+    }
+  } catch {
+    // Ignore invalid storage
+  }
+  return [];
+}
+
+export function saveFamilyLitNights(nights: number[]): number[] {
+  const clean = Array.from(
+    new Set(nights.filter((n) => typeof n === 'number' && n >= 1 && n <= 8))
+  ).sort((a, b) => a - b);
+  if (typeof window !== 'undefined') {
+    try {
+      localStorage.setItem(FAMILY_LIT_STORAGE_KEY, JSON.stringify(clean));
+      window.dispatchEvent(new CustomEvent(FAMILY_LIT_CHANGED_EVENT, { detail: clean }));
+    } catch {
+      // Ignore storage restrictions
+    }
+  }
+  return clean;
+}
+
+export function toggleFamilyLitNight(night: number): number[] {
+  const current = loadFamilyLitNights();
+  const next = current.includes(night)
+    ? current.filter((n) => n !== night)
+    : [...current, night];
+  return saveFamilyLitNights(next);
+}
+
+export function markFamilyNightLit(night: number): number[] {
+  const current = loadFamilyLitNights();
+  if (current.includes(night)) return current;
+  return saveFamilyLitNights([...current, night]);
+}
+

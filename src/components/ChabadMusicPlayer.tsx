@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import {
   Play,
   Pause,
@@ -23,8 +23,11 @@ import {
   Headphones,
   Repeat,
   Repeat1,
+  Heart,
+  Timer,
 } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
+import type { SiteLangId } from '../i18n/translations';
 import { ShareModuleButton } from './ShareModuleButton';
 import {
   BEGINNER_ESSENTIAL_TRACK_IDS,
@@ -58,6 +61,21 @@ export {
   type YouTubeChanukahTrack,
 };
 
+export interface MiniPlayerState {
+  hasStarted: boolean;
+  isPlaying: boolean;
+  trackTitle: string;
+  trackArtist: string;
+  sleepRemainingSec: number | null;
+}
+
+export interface MiniPlayerController {
+  togglePlay: () => void;
+  next: () => void;
+  prev: () => void;
+  stop: () => void;
+}
+
 interface ChabadMusicPlayerProps {
   isActiveSection?: boolean;
   shortcutsDisabled?: boolean;
@@ -65,6 +83,8 @@ interface ChabadMusicPlayerProps {
   requestedTrackId?: string | null;
   experienceMode?: ExperienceMode;
   onSwitchToAdvanced?: () => void;
+  onMiniPlayerStateChange?: (state: MiniPlayerState) => void;
+  miniPlayerControllerRef?: MutableRefObject<MiniPlayerController | null>;
 }
 
 interface LocalAudioFile {
@@ -75,6 +95,7 @@ interface LocalAudioFile {
 type PlaybackFlowMode = 'continuous' | 'loop-track' | 'off';
 
 const STORAGE_PLAYBACK_FLOW = 'ohr-chanukah-playback-flow';
+const STORAGE_FAVORITE_TRACKS = 'ohr-chanukah-favorite-tracks';
 
 function readStoredPlaybackFlow(): PlaybackFlowMode {
   try {
@@ -87,6 +108,163 @@ function readStoredPlaybackFlow(): PlaybackFlowMode {
   }
   return 'continuous';
 }
+
+function readStoredFavorites(): string[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_FAVORITE_TRACKS);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      return parsed.filter((id): id is string => typeof id === 'string');
+    }
+  } catch {
+    // Ignore storage access restrictions
+  }
+  return [];
+}
+
+const MUSIC_UI_COPY: Record<
+  SiteLangId,
+  {
+    audioDeckLabel: string;
+    playingAudio: string;
+    readyToPlay: string;
+    play: string;
+    pause: string;
+    continuous: string;
+    loop: string;
+    video: string;
+    musicPlayer: string;
+    favorites: string;
+    eveningMix: string;
+    playEveningMix: string;
+    allSongs: string;
+    noFavoritesYet: string;
+    starTip: string;
+    sleepTimer: string;
+    timerOff: string;
+    nowPlaying: string;
+    addFavorite: string;
+    removeFavorite: string;
+    beginnerSubtitle: string;
+  }
+> = {
+  en: {
+    audioDeckLabel: 'Audio Music Player',
+    playingAudio: 'Playing audio',
+    readyToPlay: 'Ready to play',
+    play: 'Play',
+    pause: 'Pause',
+    continuous: 'Continuous',
+    loop: 'Loop',
+    video: 'Video',
+    musicPlayer: 'Music Player',
+    favorites: 'Evening Mix',
+    eveningMix: 'Tonight’s Mix',
+    playEveningMix: 'Play Evening Mix',
+    allSongs: 'All Songs',
+    noFavoritesYet: 'No favorite songs saved yet.',
+    starTip: 'Tap the heart on any song to build your family lighting mix.',
+    sleepTimer: 'Timer',
+    timerOff: 'Off',
+    nowPlaying: 'Now',
+    addFavorite: 'Save to Evening Mix',
+    removeFavorite: 'Remove from Evening Mix',
+    beginnerSubtitle: 'Listen to essential Chanukah favorites right here — with continuous playback, Evening Mix favorites, and sleep timer.',
+  },
+  he: {
+    audioDeckLabel: 'נגן מוזיקה',
+    playingAudio: 'מתנגן עכשיו',
+    readyToPlay: 'מוכן לניגון',
+    play: 'נגן',
+    pause: 'השהה',
+    continuous: 'רציף',
+    loop: 'חזרה',
+    video: 'וידאו',
+    musicPlayer: 'נגן מוזיקה',
+    favorites: 'מועדפים',
+    eveningMix: 'מיקס להדלקה',
+    playEveningMix: 'נגן מיקס להדלקה',
+    allSongs: 'כל השירים',
+    noFavoritesYet: 'עדיין לא נשמרו שירים מועדפים.',
+    starTip: 'לחצו על הלב ליד כל שיר כדי להוסיף למיקס הערב.',
+    sleepTimer: 'טיימר',
+    timerOff: 'כבוי',
+    nowPlaying: 'עכשיו',
+    addFavorite: 'הוספה למועדפים',
+    removeFavorite: 'הסרה ממועדפים',
+    beginnerSubtitle: 'האזינו לניגוני חנוכה אהובים — עם ניגון רציף, רשימת מועדפים וטיימר כיבוי.',
+  },
+  fr: {
+    audioDeckLabel: 'Lecteur audio',
+    playingAudio: 'Lecture en cours',
+    readyToPlay: 'Prêt à lire',
+    play: 'Lire',
+    pause: 'Pause',
+    continuous: 'En continu',
+    loop: 'Boucle',
+    video: 'Vidéo',
+    musicPlayer: 'Lecteur audio',
+    favorites: 'Favoris',
+    eveningMix: 'Mix du soir',
+    playEveningMix: 'Lancer le mix du soir',
+    allSongs: 'Tous les titres',
+    noFavoritesYet: 'Aucun favori enregistré.',
+    starTip: 'Appuyez sur le cœur d’un titre pour créer votre playlist d’allumage.',
+    sleepTimer: 'Minuteur',
+    timerOff: 'Arrêt',
+    nowPlaying: 'En cours',
+    addFavorite: 'Ajouter aux favoris',
+    removeFavorite: 'Retirer des favoris',
+    beginnerSubtitle: 'Écoutez les incontournables de Hanoukka — avec lecture continue, favoris et minuteur.',
+  },
+  es: {
+    audioDeckLabel: 'Reproductor de audio',
+    playingAudio: 'Reproduciendo',
+    readyToPlay: 'Listo para reproducir',
+    play: 'Reproducir',
+    pause: 'Pausa',
+    continuous: 'Continuo',
+    loop: 'Repetir',
+    video: 'Video',
+    musicPlayer: 'Reproductor',
+    favorites: 'Favoritos',
+    eveningMix: 'Mix de la noche',
+    playEveningMix: 'Reproducir Mix',
+    allSongs: 'Todas',
+    noFavoritesYet: 'Aún no hay canciones favoritas.',
+    starTip: 'Toca el corazón en cualquier canción para armar tu lista familiar.',
+    sleepTimer: 'Temporizador',
+    timerOff: 'No',
+    nowPlaying: 'Ahora',
+    addFavorite: 'Guardar en favoritos',
+    removeFavorite: 'Quitar de favoritos',
+    beginnerSubtitle: 'Escucha los clásicos de Jánuka — con reproducción continua, favoritos y temporizador.',
+  },
+  ru: {
+    audioDeckLabel: 'Аудиоплеер',
+    playingAudio: 'Играет музыка',
+    readyToPlay: 'Готов к воспроизведению',
+    play: 'Слушать',
+    pause: 'Пауза',
+    continuous: 'Подряд',
+    loop: 'Повтор',
+    video: 'Видео',
+    musicPlayer: 'Плеер',
+    favorites: 'Избранное',
+    eveningMix: 'Вечерний микс',
+    playEveningMix: 'Включить вечерний микс',
+    allSongs: 'Все песни',
+    noFavoritesYet: 'В избранном пока нет песен.',
+    starTip: 'Нажмите на сердечко рядом с песней, чтобы собрать семейный плейлист.',
+    sleepTimer: 'Таймер',
+    timerOff: 'Выкл',
+    nowPlaying: 'Сейчас',
+    addFavorite: 'В избранное',
+    removeFavorite: 'Убрать из избранного',
+    beginnerSubtitle: 'Слушайте любимые ханукальные мелодии — с непрерывным воспроизведением, избранным и таймером сна.',
+  },
+};
 
 const KBD_CLASS =
   'inline-flex items-center justify-center px-1.5 py-0.5 text-[11px] font-mono font-medium leading-none rounded border border-[#D6CEBE] bg-[#F9F6F0] text-[#1C1917] shadow-[0_1px_0_#D6CEBE]';
@@ -1073,8 +1251,11 @@ export function ChabadMusicPlayer({
   requestedTrackId,
   experienceMode = 'advanced',
   onSwitchToAdvanced,
+  onMiniPlayerStateChange,
+  miniPlayerControllerRef,
 }: ChabadMusicPlayerProps) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const ui = MUSIC_UI_COPY[lang] ?? MUSIC_UI_COPY.en;
   const isBeginner = experienceMode === 'beginner';
 
   const beginnerTracks = useMemo(
@@ -1105,6 +1286,10 @@ export function ChabadMusicPlayer({
   // Main Widget Stage state
   const [ytStyleFilter, setYtStyleFilter] = useState<YouTubeStyleFilter>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [favoriteIds, setFavoriteIds] = useState<string[]>(() => readStoredFavorites());
+  const [showFavoritesOnly, setShowFavoritesOnly] = useState<boolean>(false);
+  const [sleepRemainingSec, setSleepRemainingSec] = useState<number | null>(null);
+  const [hasStartedPlayback, setHasStartedPlayback] = useState<boolean>(false);
   const [selectedYtTrack, setSelectedYtTrack] = useState<YouTubeChanukahTrack>(
     () => beginnerTracks[0] ?? YOUTUBE_CHANUKAH_TRACKS[0]
   );
@@ -1142,6 +1327,20 @@ export function ChabadMusicPlayer({
       // Ignore storage access restrictions
     }
   }, [playbackFlow]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_FAVORITE_TRACKS, JSON.stringify(favoriteIds));
+    } catch {
+      // Ignore storage access restrictions
+    }
+  }, [favoriteIds]);
+
+  const toggleFavoriteTrack = useCallback((trackId: string) => {
+    setFavoriteIds((prev) =>
+      prev.includes(trackId) ? prev.filter((id) => id !== trackId) : [...prev, trackId]
+    );
+  }, []);
 
   useEffect(() => {
     if (
@@ -1411,7 +1610,12 @@ export function ChabadMusicPlayer({
     setMusicSource('youtube');
   }, []);
 
-  const displayedTracks = isBeginner ? beginnerTracks : filteredYtTracks;
+  const baseTracks = isBeginner ? beginnerTracks : filteredYtTracks;
+  const favoriteTracks = useMemo(
+    () => YOUTUBE_CHANUKAH_TRACKS.filter((tr) => favoriteIds.includes(tr.id)),
+    [favoriteIds]
+  );
+  const displayedTracks = showFavoritesOnly ? favoriteTracks : baseTracks;
   const effectiveMusicSource: MusicSourceTab = isBeginner ? 'youtube' : musicSource;
 
   const handleSelectYtOffset = useCallback(
@@ -1440,6 +1644,93 @@ export function ChabadMusicPlayer({
       handleSelectYtOffset(1, true);
     }
   }, [handleSelectYtOffset]);
+
+  const handlePlayEveningMix = useCallback(() => {
+    if (favoriteTracks.length === 0) return;
+    setShowFavoritesOnly(true);
+    setPlaybackFlow('continuous');
+    setHasStartedPlayback(true);
+    handleSelectYt(favoriteTracks[0], true);
+  }, [favoriteTracks, handleSelectYt]);
+
+  // Mark playback as started once user hits play or auto-plays
+  useEffect(() => {
+    if (ytIsPlaying || activeAudioId) {
+      setHasStartedPlayback(true);
+    }
+  }, [ytIsPlaying, activeAudioId]);
+
+  // Sleep / Lighting Timer countdown (auto-pauses cleanly at 0:00)
+  useEffect(() => {
+    if (sleepRemainingSec === null) return;
+    if (sleepRemainingSec <= 0) {
+      pendingPlayRef.current = false;
+      sendYoutubeCommand('pauseVideo');
+      setYtIsPlaying(false);
+      setActiveAudioId(null);
+      setSleepRemainingSec(null);
+      announceShortcut('Sleep timer ended · Playback paused');
+      return;
+    }
+    const id = window.setInterval(() => {
+      setSleepRemainingSec((prev) => (prev !== null ? Math.max(0, prev - 1) : null));
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [sleepRemainingSec, sendYoutubeCommand, announceShortcut]);
+
+  // Report live mini-player state & expose imperative controls to App shell
+  useEffect(() => {
+    onMiniPlayerStateChange?.({
+      hasStarted: hasStartedPlayback,
+      isPlaying: ytIsPlaying || Boolean(activeAudioId),
+      trackTitle: selectedYtTrack.title,
+      trackArtist: selectedYtTrack.artist,
+      sleepRemainingSec,
+    });
+  }, [
+    onMiniPlayerStateChange,
+    hasStartedPlayback,
+    ytIsPlaying,
+    activeAudioId,
+    selectedYtTrack.title,
+    selectedYtTrack.artist,
+    sleepRemainingSec,
+  ]);
+
+  useEffect(() => {
+    if (!miniPlayerControllerRef) return;
+    miniPlayerControllerRef.current = {
+      togglePlay: () => {
+        if (isYoutubeStageMode) {
+          handleToggleYtPlay();
+        } else {
+          setAutoPlayOnSelect(true);
+          pendingPlayRef.current = true;
+          setStageMode('audio');
+        }
+      },
+      next: () => {
+        handleSelectYtOffset(1, true);
+      },
+      prev: () => {
+        handleSelectYtOffset(-1, true);
+      },
+      stop: () => {
+        pendingPlayRef.current = false;
+        sendYoutubeCommand('pauseVideo');
+        setYtIsPlaying(false);
+        setActiveAudioId(null);
+        setHasStartedPlayback(false);
+        setSleepRemainingSec(null);
+      },
+    };
+  }, [
+    miniPlayerControllerRef,
+    isYoutubeStageMode,
+    handleToggleYtPlay,
+    handleSelectYtOffset,
+    sendYoutubeCommand,
+  ]);
 
   // Keyboard shortcuts when main widget tab is active
   useEffect(() => {
@@ -1698,7 +1989,11 @@ export function ChabadMusicPlayer({
                             : 'bg-white text-[#57534E] border border-[#E2DBD0] hover:text-[#1C1917]'
                         }`}
                       >
-                        {STAGE_MODE_LABELS[m]}
+                        {m === 'audio'
+                          ? ui.musicPlayer
+                          : m === 'video'
+                            ? ui.video
+                            : STAGE_MODE_LABELS[m]}
                       </button>
                     ))}
                   </div>
@@ -1772,17 +2067,41 @@ export function ChabadMusicPlayer({
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <span className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-widest text-[#FDE68A] font-medium">
                               <Headphones className="w-3.5 h-3.5" aria-hidden="true" />
-                              <span>Audio Music Player</span>
+                              <span>{ui.audioDeckLabel}</span>
                             </span>
-                            <a
-                              href={`https://music.youtube.com/watch?v=${selectedYtTrack.videoId}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 text-xs font-medium text-[#CBD5E1] hover:text-white transition-colors whitespace-nowrap"
-                            >
-                              <span>YouTube Music</span>
-                              <ExternalLink className="w-3.5 h-3.5" />
-                            </a>
+                            <div className="flex items-center gap-3">
+                              <button
+                                type="button"
+                                onClick={() => toggleFavoriteTrack(selectedYtTrack.id)}
+                                aria-pressed={favoriteIds.includes(selectedYtTrack.id)}
+                                aria-label={
+                                  favoriteIds.includes(selectedYtTrack.id)
+                                    ? ui.removeFavorite
+                                    : ui.addFavorite
+                                }
+                                className={`inline-flex items-center gap-1 text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                                  favoriteIds.includes(selectedYtTrack.id)
+                                    ? 'text-[#F59E0B]'
+                                    : 'text-[#CBD5E1] hover:text-white'
+                                }`}
+                              >
+                                <Heart
+                                  className={`w-3.5 h-3.5 ${
+                                    favoriteIds.includes(selectedYtTrack.id) ? 'fill-current' : ''
+                                  }`}
+                                />
+                                <span>{ui.favorites}</span>
+                              </button>
+                              <a
+                                href={`https://music.youtube.com/watch?v=${selectedYtTrack.videoId}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-xs font-medium text-[#CBD5E1] hover:text-white transition-colors whitespace-nowrap"
+                              >
+                                <span>YouTube Music</span>
+                                <ExternalLink className="w-3.5 h-3.5" />
+                              </a>
+                            </div>
                           </div>
 
                           <p className="text-lg sm:text-xl font-serif font-medium text-white truncate mt-1">
@@ -1815,8 +2134,10 @@ export function ChabadMusicPlayer({
                               />
                             ))}
                           </div>
-                          <span className="text-[11px] font-medium text-[#CBD5E1]">
-                            {ytIsPlaying ? 'Playing audio' : 'Ready to play'}
+                          <span className="text-[11px] font-medium text-[#CBD5E1] tabular-nums">
+                            {ytIsPlaying ? ui.playingAudio : ui.readyToPlay}
+                            {sleepRemainingSec !== null &&
+                              ` · ${ui.sleepTimer} ${formatAudioSeconds(sleepRemainingSec)}`}
                           </span>
                         </div>
 
@@ -1826,8 +2147,8 @@ export function ChabadMusicPlayer({
                             onClick={handleToggleYtPlay}
                             aria-label={
                               ytIsPlaying
-                                ? `Pause ${selectedYtTrack.title}`
-                                : `Play ${selectedYtTrack.title}`
+                                ? `${ui.pause} ${selectedYtTrack.title}`
+                                : `${ui.play} ${selectedYtTrack.title}`
                             }
                             className="w-12 h-12 rounded-full bg-[#D98218] text-[#111827] hover:bg-[#E89B2D] flex items-center justify-center shrink-0 cursor-pointer transition-colors shadow-xs touch-manipulation"
                           >
@@ -1883,7 +2204,7 @@ export function ChabadMusicPlayer({
                             className="hidden sm:inline-flex items-center gap-1.5 px-3 min-h-[38px] text-xs font-medium rounded-lg border border-white/20 bg-white/10 text-white hover:bg-white/20 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                           >
                             <Video className="w-3.5 h-3.5" />
-                            <span>Video</span>
+                            <span>{ui.video}</span>
                           </button>
                         </div>
                       </div>
@@ -2074,7 +2395,7 @@ export function ChabadMusicPlayer({
                           ) : (
                             <Play className="w-3.5 h-3.5 shrink-0" />
                           )}
-                          <span>{ytIsPlaying ? 'Pause' : 'Play'}</span>
+                          <span>{ytIsPlaying ? ui.pause : ui.play}</span>
                         </button>
                       )}
 
@@ -2120,7 +2441,7 @@ export function ChabadMusicPlayer({
                           }`}
                         >
                           <Repeat className="w-3.5 h-3.5 shrink-0" />
-                          <span>Continuous</span>
+                          <span>{ui.continuous}</span>
                         </button>
 
                         <button
@@ -2143,8 +2464,52 @@ export function ChabadMusicPlayer({
                           }`}
                         >
                           <Repeat1 className="w-3.5 h-3.5 shrink-0" />
-                          <span>Loop</span>
+                          <span>{ui.loop}</span>
                         </button>
+                      </div>
+
+                      {/* Sleep / Lighting Timer (Off · 15m · 30m · 60m) */}
+                      <div
+                        className="inline-flex items-center gap-1 rounded-xl sm:rounded-lg border border-[#D6CEBE] bg-[#F9F6F0] px-2 min-h-[44px] sm:min-h-[38px]"
+                        role="group"
+                        aria-label={ui.sleepTimer}
+                      >
+                        <Timer className="w-3.5 h-3.5 text-[#B86F14] shrink-0" aria-hidden="true" />
+                        <span className="text-[11px] font-medium text-[#57534E] me-0.5 tabular-nums">
+                          {sleepRemainingSec !== null
+                            ? formatAudioSeconds(sleepRemainingSec)
+                            : ui.sleepTimer}
+                        </span>
+                        {([0, 15, 30, 60] as const).map((mins) => {
+                          const isSelected =
+                            (mins === 0 && sleepRemainingSec === null) ||
+                            (mins > 0 &&
+                              sleepRemainingSec !== null &&
+                              Math.ceil(sleepRemainingSec / 60) <= mins &&
+                              Math.ceil(sleepRemainingSec / 60) >
+                                (mins === 15 ? 0 : mins === 30 ? 15 : 30));
+                          return (
+                            <button
+                              key={mins}
+                              type="button"
+                              onClick={() => {
+                                setSleepRemainingSec(mins === 0 ? null : mins * 60);
+                                announceShortcut(
+                                  mins === 0
+                                    ? 'Sleep timer off'
+                                    : `Sleep timer set for ${mins} minutes`
+                                );
+                              }}
+                              className={`px-1.5 py-1 text-[11px] font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                                isSelected
+                                  ? 'bg-[#1D3B6E] text-[#F9F6F0]'
+                                  : 'text-[#57534E] hover:text-[#1C1917]'
+                              }`}
+                            >
+                              {mins === 0 ? ui.timerOff : `${mins}m`}
+                            </button>
+                          );
+                        })}
                       </div>
                     </div>
 
@@ -2263,7 +2628,53 @@ export function ChabadMusicPlayer({
                   <Music2 className="w-5 h-5 text-[#B86F14] shrink-0" strokeWidth={1.6} />
                 </div>
 
-                {!isBeginner && (
+                {/* All Songs vs Evening Mix Favorites Switcher (Works in Beginner & Advanced) */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div
+                    className="inline-flex items-center p-1 bg-[#F9F6F0] rounded-lg border border-[#E2DBD0] gap-1"
+                    role="group"
+                    aria-label={ui.eveningMix}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setShowFavoritesOnly(false)}
+                      className={`px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                        !showFavoritesOnly
+                          ? 'bg-[#1D3B6E] text-[#F9F6F0]'
+                          : 'text-[#57534E] hover:text-[#1C1917]'
+                      }`}
+                    >
+                      {ui.allSongs} ({baseTracks.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowFavoritesOnly(true)}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                        showFavoritesOnly
+                          ? 'bg-[#B86F14] text-white'
+                          : 'text-[#57534E] hover:text-[#1C1917]'
+                      }`}
+                    >
+                      <Heart className="w-3 h-3 fill-current" />
+                      <span>
+                        {ui.eveningMix} ({favoriteTracks.length})
+                      </span>
+                    </button>
+                  </div>
+
+                  {favoriteTracks.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={handlePlayEveningMix}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg bg-[#1D3B6E] text-[#F9F6F0] hover:bg-[#13284D] transition-colors whitespace-nowrap cursor-pointer"
+                    >
+                      <Play className="w-3 h-3 fill-current" />
+                      <span>{ui.playEveningMix}</span>
+                    </button>
+                  )}
+                </div>
+
+                {!isBeginner && !showFavoritesOnly && (
                   <>
                     {/* Quick Search Input */}
                     <div className="relative">
@@ -2339,23 +2750,40 @@ export function ChabadMusicPlayer({
               </div>
 
               {displayedTracks.length === 0 ? (
-                <div className="p-8 text-center text-sm text-[#57534E]">
-                  No tracks match “{searchQuery}”.
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSearchQuery('');
-                      setYtStyleFilter('all');
-                    }}
-                    className="block mx-auto mt-2 text-xs font-medium text-[#1D3B6E] underline cursor-pointer"
-                  >
-                    Reset filters
-                  </button>
+                <div className="p-8 text-center text-sm text-[#57534E] space-y-2">
+                  {showFavoritesOnly ? (
+                    <>
+                      <p className="font-medium text-[#1C1917]">{ui.noFavoritesYet}</p>
+                      <p className="text-xs text-[#57534E]">{ui.starTip}</p>
+                      <button
+                        type="button"
+                        onClick={() => setShowFavoritesOnly(false)}
+                        className="inline-block mt-1 text-xs font-medium text-[#1D3B6E] underline cursor-pointer"
+                      >
+                        {ui.allSongs}
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <p>No tracks match “{searchQuery}”.</p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSearchQuery('');
+                          setYtStyleFilter('all');
+                        }}
+                        className="block mx-auto mt-2 text-xs font-medium text-[#1D3B6E] underline cursor-pointer"
+                      >
+                        Reset filters
+                      </button>
+                    </>
+                  )}
                 </div>
               ) : (
                 <ul className="divide-y divide-[#EFEAE0] flex-1 max-h-[420px] lg:max-h-[540px] overflow-y-auto">
                   {displayedTracks.map((track, idx) => {
                     const active = track.id === selectedYtTrack.id;
+                    const isFav = favoriteIds.includes(track.id);
                     const num = idx + 1 < 10 ? `0${idx + 1}` : `${idx + 1}`;
                     const dlTag = track.localMp3Url
                       ? 'MP3'
@@ -2365,14 +2793,17 @@ export function ChabadMusicPlayer({
                           ? 'WAV'
                           : null;
                     return (
-                      <li key={track.id}>
+                      <li
+                        key={track.id}
+                        className={`flex items-center transition-colors ${
+                          active ? 'bg-[#F9F6F0]' : 'hover:bg-[#F9F6F0]/60'
+                        }`}
+                      >
                         <button
                           type="button"
                           onClick={() => handleSelectYt(track, true)}
                           aria-current={active ? 'true' : undefined}
-                          className={`w-full text-left px-4 sm:px-5 min-h-[60px] py-3 flex items-center justify-between gap-3 transition-colors cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#1D3B6E] ${
-                            active ? 'bg-[#F9F6F0]' : 'hover:bg-[#F9F6F0]/60'
-                          }`}
+                          className="flex-1 min-w-0 text-start px-4 sm:px-5 min-h-[60px] py-3 flex items-center justify-between gap-3 cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#1D3B6E]"
                         >
                           <div className="flex items-center gap-3 min-w-0">
                             <span
@@ -2409,9 +2840,25 @@ export function ChabadMusicPlayer({
                               </span>
                             )}
                             {active && (
-                              <span className="text-xs font-medium text-[#B86F14]">Now</span>
+                              <span className="text-xs font-medium text-[#B86F14]">
+                                {ui.nowPlaying}
+                              </span>
                             )}
                           </div>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => toggleFavoriteTrack(track.id)}
+                          aria-pressed={isFav}
+                          aria-label={isFav ? ui.removeFavorite : ui.addFavorite}
+                          className={`min-w-[44px] min-h-[44px] me-1.5 flex items-center justify-center rounded-lg transition-colors cursor-pointer touch-manipulation ${
+                            isFav
+                              ? 'text-[#B86F14]'
+                              : 'text-[#A8A29E] hover:text-[#1C1917]'
+                          }`}
+                        >
+                          <Heart className={`w-4 h-4 ${isFav ? 'fill-current' : ''}`} />
                         </button>
                       </li>
                     );

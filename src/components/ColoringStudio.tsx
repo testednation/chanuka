@@ -48,18 +48,53 @@ interface FreehandStroke {
   isEraser: boolean;
 }
 
+const STORAGE_COLORING_FILLS = 'ohr-chanukah-coloring-fills';
+const STORAGE_COLORING_STROKES = 'ohr-chanukah-coloring-strokes';
+
 export function ColoringStudio() {
   const { t } = useLanguage();
   const [selectedId, setSelectedId] = useState<string>(COLORING_WORKSHEETS[0].id);
   const [tool, setTool] = useState<ToolMode>('fill');
   const [activeColor, setActiveColor] = useState<string>(CRAYON_PALETTE[2].hex);
   const [brushSize, setBrushSize] = useState<number>(12);
-  const [fillsBySheet, setFillsBySheet] = useState<Record<string, Record<string, string>>>({});
-  const [strokesBySheet, setStrokesBySheet] = useState<Record<string, FreehandStroke[]>>({});
+  const [fillsBySheet, setFillsBySheet] = useState<Record<string, Record<string, string>>>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_COLORING_FILLS);
+      if (saved) return JSON.parse(saved);
+    } catch {
+      // Ignore storage errors
+    }
+    return {};
+  });
+  const [strokesBySheet, setStrokesBySheet] = useState<Record<string, FreehandStroke[]>>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_COLORING_STROKES);
+      if (saved) return JSON.parse(saved);
+    } catch {
+      // Ignore storage errors
+    }
+    return {};
+  });
   const [historyBySheet, setHistoryBySheet] = useState<
     Record<string, Array<{ type: 'fill'; regionId: string; prevColor?: string } | { type: 'stroke' }>>
   >({});
-  const [printMode, setPrintMode] = useState<'blank' | 'colored' | 'all-blank'>('blank');
+  const [printMode, setPrintMode] = useState<'blank' | 'colored' | 'all-blank' | 'all-colored'>('blank');
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_COLORING_FILLS, JSON.stringify(fillsBySheet));
+    } catch {
+      // Ignore storage quota restrictions
+    }
+  }, [fillsBySheet]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_COLORING_STROKES, JSON.stringify(strokesBySheet));
+    } catch {
+      // Ignore storage quota restrictions
+    }
+  }, [strokesBySheet]);
 
   const svgRef = useRef<SVGSVGElement | null>(null);
   const drawCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -213,7 +248,7 @@ export function ColoringStudio() {
     setHistoryBySheet((prev) => ({ ...prev, [selectedId]: [] }));
   };
 
-  const handlePrint = (mode: 'blank' | 'colored' | 'all-blank') => {
+  const handlePrint = (mode: 'blank' | 'colored' | 'all-blank' | 'all-colored') => {
     delete document.body.dataset.printTarget;
     setPrintMode(mode);
     window.setTimeout(() => {
@@ -666,6 +701,14 @@ export function ColoringStudio() {
                   <Printer className="w-3.5 h-3.5" />
                   Print Colored Artwork
                 </button>
+                <button
+                  type="button"
+                  onClick={() => handlePrint('all-colored')}
+                  className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-[#B86F14] text-white text-xs font-medium hover:bg-[#9C5C0E] transition-colors cursor-pointer"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  Print Keepsake Packet (Saved Colors)
+                </button>
               </div>
             </div>
           </div>
@@ -673,14 +716,14 @@ export function ColoringStudio() {
       </section>
 
       {/* Dedicated Full-Page Print Sheet(s) (Only Visible in @media print) */}
-      {printMode === 'all-blank' ? (
+      {printMode === 'all-blank' || printMode === 'all-colored' ? (
         <div className="hidden print-only-book">
           {COLORING_WORKSHEETS.map((sheet) => (
             <div key={`print-${sheet.id}`} className="print-only-sheet p-4">
               <div className="w-full flex items-baseline justify-between border-b-2 border-[#1A1714] pb-3 mb-4">
                 <div>
                   <p className="text-xs uppercase tracking-widest text-[#44403C]">
-                    Ohr Chanukah · Kids Coloring Book
+                    Ohr Chanukah · {printMode === 'all-colored' ? 'Kids Chanukah Keepsake Packet' : 'Kids Coloring Book'}
                   </p>
                   <h1 className="text-2xl font-serif font-bold text-[#000000]">
                     {sheet.title}
@@ -694,9 +737,9 @@ export function ColoringStudio() {
               <div className="w-full flex-1 flex items-center justify-center">
                 <ColoringWorksheetArtwork
                   worksheetId={sheet.id}
-                  regionColors={{}}
+                  regionColors={printMode === 'all-colored' ? (fillsBySheet[sheet.id] ?? {}) : {}}
                   interactive={false}
-                  forceBlank
+                  forceBlank={printMode === 'all-blank'}
                   className="w-full max-h-[7.6in] h-auto"
                 />
               </div>

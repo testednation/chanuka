@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Flame, Minus, Plus, Sun, X, Eye } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Flame, Minus, Plus, Sun, X, Eye, Moon } from 'lucide-react';
 import { HEBREW_FONTS, HebrewFontId, NusachId } from '../data/chanukahData';
 import { useLanguage } from '../i18n/LanguageContext';
 import type { SiteLangId } from '../i18n/translations';
@@ -21,6 +21,8 @@ interface AtTheMenorahModalProps {
   onToggleShehecheyanu: () => void;
 }
 
+type CandleContrastTheme = 'midnight' | 'candlelight';
+
 const MODAL_COPY: Record<
   SiteLangId,
   {
@@ -32,6 +34,12 @@ const MODAL_COPY: Record<
     translation: string;
     afterFirstCandle: string;
     close: string;
+    compact: string;
+    comfortable: string;
+    largePrint: string;
+    midnightTheme: string;
+    candlelightTheme: string;
+    pinchHint: string;
   }
 > = {
   en: {
@@ -43,6 +51,12 @@ const MODAL_COPY: Record<
     translation: 'Translation',
     afterFirstCandle: 'Recite after kindling the first candle',
     close: 'Close',
+    compact: 'Compact',
+    comfortable: 'Comfortable',
+    largePrint: 'Large Print',
+    midnightTheme: 'Midnight',
+    candlelightTheme: 'Warm Candlelight',
+    pinchHint: 'Pinch to zoom text',
   },
   he: {
     title: 'ליד החנוכייה — מצב קריאה לילי',
@@ -53,6 +67,12 @@ const MODAL_COPY: Record<
     translation: 'תרגום',
     afterFirstCandle: 'אומרים לאחר הדלקת הנר הראשון',
     close: 'סגירה',
+    compact: 'קומפקטי',
+    comfortable: 'נוח',
+    largePrint: 'אותיות גדולות',
+    midnightTheme: 'כחול לילה',
+    candlelightTheme: 'אור נרות חם',
+    pinchHint: 'ניתן להגדיל בצביטה',
   },
   fr: {
     title: 'Devant la Ménorah — Mode lecture nocturne',
@@ -63,6 +83,12 @@ const MODAL_COPY: Record<
     translation: 'Traduction',
     afterFirstCandle: 'À réciter après la première bougie',
     close: 'Fermer',
+    compact: 'Compact',
+    comfortable: 'Confort',
+    largePrint: 'Grands caractères',
+    midnightTheme: 'Minuit',
+    candlelightTheme: 'Lueur chaude',
+    pinchHint: 'Pincez pour zoomer',
   },
   es: {
     title: 'Junto a la Janukiá — Modo lectura nocturna',
@@ -73,6 +99,12 @@ const MODAL_COPY: Record<
     translation: 'Traducción',
     afterFirstCandle: 'Recitar tras encender la primera vela',
     close: 'Cerrar',
+    compact: 'Compacto',
+    comfortable: 'Cómodo',
+    largePrint: 'Letra grande',
+    midnightTheme: 'Medianoche',
+    candlelightTheme: 'Luz cálida',
+    pinchHint: 'Pellizca para ampliar',
   },
   ru: {
     title: 'У Ханукии — Ночной режим чтения',
@@ -83,6 +115,12 @@ const MODAL_COPY: Record<
     translation: 'Перевод',
     afterFirstCandle: 'Читают после зажигания первой свечи',
     close: 'Закрыть',
+    compact: 'Компактный',
+    comfortable: 'Обычный',
+    largePrint: 'Крупный шрифт',
+    midnightTheme: 'Ночной синий',
+    candlelightTheme: 'Тёплый свет свечи',
+    pinchHint: 'Увеличивайте текст жестом двумя пальцами',
   },
 };
 
@@ -99,10 +137,14 @@ export function AtTheMenorahModal({
   const { lang } = useLanguage();
   const copy = MODAL_COPY[lang] ?? MODAL_COPY.en;
 
-  const [scaleStep, setScaleStep] = useState<number>(1); // 0 = normal, 1 = large, 2 = xl
+  const [zoomScale, setZoomScale] = useState<number>(1.1); // 0.85 to 1.65 (supports presets + pinch-to-zoom)
+  const [contrastTheme, setContrastTheme] = useState<CandleContrastTheme>('candlelight');
   const [showTranslit, setShowTranslit] = useState<boolean>(true);
   const [showTranslation, setShowTranslation] = useState<boolean>(lang !== 'he');
   const [wakeLocked, setWakeLocked] = useState<boolean>(false);
+
+  const pinchStartDistRef = useRef<number | null>(null);
+  const pinchStartScaleRef = useRef<number>(1.1);
 
   // Screen Wake Lock API: keep screen lit while standing beside the menorah
   useEffect(() => {
@@ -165,32 +207,67 @@ export function AtTheMenorahModal({
   const localizedHaneirot = getLocalizedHaneirot(nusach, lang);
   const hebrewFontClass = HEBREW_FONTS[hebrewFont].className;
 
-  const hebrewSizeClass =
-    scaleStep === 0
-      ? 'text-2xl sm:text-3xl leading-[1.95]'
-      : scaleStep === 1
-      ? 'text-3xl sm:text-4xl leading-[1.95]'
-      : 'text-4xl sm:text-5xl leading-[1.9]';
+  const isWarm = contrastTheme === 'candlelight';
 
-  const translitSizeClass =
-    scaleStep === 0 ? 'text-sm sm:text-base' : scaleStep === 1 ? 'text-base sm:text-lg' : 'text-lg sm:text-xl';
+  const handleTouchStart = (e: React.TouchEvent) => {
+    if (e.touches.length === 2) {
+      const dx = e.touches[0].clientX - e.touches[1].clientX;
+      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      pinchStartDistRef.current = Math.hypot(dx, dy);
+      pinchStartScaleRef.current = zoomScale;
+    }
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (e.touches.length === 2 && pinchStartDistRef.current) {
+      const dx = e.touches[0].clientX - e.touches[1].clientX;
+      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      const dist = Math.hypot(dx, dy);
+      const ratio = dist / pinchStartDistRef.current;
+      const clamped = Math.max(0.85, Math.min(1.65, Number((pinchStartScaleRef.current * ratio).toFixed(2))));
+      setZoomScale(clamped);
+    }
+  };
+
+  const handleTouchEnd = () => {
+    pinchStartDistRef.current = null;
+  };
+
+  const hebrewStyle = {
+    fontSize: `${(1.95 * zoomScale).toFixed(3)}rem`,
+    lineHeight: 1.95,
+  };
+  const translitStyle = {
+    fontSize: `${(1.02 * zoomScale).toFixed(3)}rem`,
+    lineHeight: 1.75,
+  };
+  const translationStyle = {
+    fontSize: `${(1.0 * zoomScale).toFixed(3)}rem`,
+    lineHeight: 1.75,
+  };
 
   return (
     <div
-      className={`no-print fixed inset-0 z-50 bg-[#0A1324] text-[#FBF8F1] flex flex-col ${hebrewFontClass}`}
+      className={`no-print fixed inset-0 z-50 flex flex-col transition-colors ${hebrewFontClass} ${
+        isWarm ? 'bg-[#130D07] text-[#FDE9C4]' : 'bg-[#0A1324] text-[#FBF8F1]'
+      }`}
       role="dialog"
       aria-modal="true"
       aria-label={copy.title}
     >
       {/* Top Candlelight Control Bar */}
-      <div className="shrink-0 px-4 sm:px-6 py-3.5 border-b border-white/10 bg-[#070E1C] flex flex-wrap items-center justify-between gap-3">
+      <div
+        className={`shrink-0 px-4 sm:px-6 py-3.5 border-b border-white/10 flex flex-wrap items-center justify-between gap-3 ${
+          isWarm ? 'bg-[#0D0804]' : 'bg-[#070E1C]'
+        }`}
+      >
         <div className="flex items-center gap-2.5 min-w-0">
           <Flame className="w-5 h-5 text-[#F59E0B] shrink-0" />
           <div className="min-w-0">
-            <h2 className="font-serif text-base sm:text-lg font-medium text-[#FBF8F1] truncate">
+            <h2 className="font-serif text-base sm:text-lg font-medium text-[#FFFDF7] truncate">
               {copy.title}
             </h2>
-            <p className="text-xs text-[#94A3B8] flex items-center gap-2">
+            <p className="text-xs text-[#CBD5E1]/80 flex flex-wrap items-center gap-x-2 gap-y-0.5">
               <span>{localizedNusach.label}</span>
               {wakeLocked && (
                 <>
@@ -201,11 +278,23 @@ export function AtTheMenorahModal({
                   </span>
                 </>
               )}
+              <span aria-hidden="true" className="hidden sm:inline">·</span>
+              <span className="hidden sm:inline">{copy.pinchHint}</span>
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Warm Candlelight vs Midnight Contrast Toggle */}
+          <button
+            type="button"
+            onClick={() => setContrastTheme((c) => (c === 'candlelight' ? 'midnight' : 'candlelight'))}
+            className="inline-flex items-center gap-1.5 px-3 min-h-[38px] rounded-lg border border-white/15 bg-white/5 hover:bg-white/15 text-xs font-medium text-[#FDE68A] transition-colors cursor-pointer whitespace-nowrap"
+          >
+            {isWarm ? <Flame className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+            <span>{isWarm ? copy.candlelightTheme : copy.midnightTheme}</span>
+          </button>
+
           <ShareModuleButton
             target={{ chapter: 'siddur', sub: 'night-mode', night }}
             title={`${copy.title} (${copy.nightLabel(night)})`}
@@ -216,18 +305,20 @@ export function AtTheMenorahModal({
           <div className="inline-flex items-center rounded-lg border border-white/15 bg-white/5 p-0.5">
             <button
               type="button"
-              onClick={() => setScaleStep((s) => Math.max(0, s - 1))}
-              disabled={scaleStep === 0}
+              onClick={() => setZoomScale((s) => Math.max(0.85, Number((s - 0.1).toFixed(2))))}
+              disabled={zoomScale <= 0.85}
               aria-label="Decrease text size"
               className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-md text-[#CBD5E1] hover:text-white hover:bg-white/10 disabled:opacity-35 cursor-pointer"
             >
               <Minus className="w-4 h-4" />
             </button>
-            <span className="px-2 text-xs font-mono text-[#FDE68A] select-none">A</span>
+            <span className="px-2 text-xs font-mono tabular-nums text-[#FDE68A] select-none">
+              {Math.round(zoomScale * 100)}%
+            </span>
             <button
               type="button"
-              onClick={() => setScaleStep((s) => Math.min(2, s + 1))}
-              disabled={scaleStep === 2}
+              onClick={() => setZoomScale((s) => Math.min(1.65, Number((s + 0.1).toFixed(2))))}
+              disabled={zoomScale >= 1.65}
               aria-label="Increase text size"
               className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-md text-[#CBD5E1] hover:text-white hover:bg-white/10 disabled:opacity-35 cursor-pointer"
             >
@@ -247,8 +338,12 @@ export function AtTheMenorahModal({
         </div>
       </div>
 
-      {/* Quick Night & Layer Bar */}
-      <div className="shrink-0 px-4 sm:px-6 py-2.5 border-b border-white/10 bg-[#0D1930] flex flex-wrap items-center justify-between gap-3">
+      {/* Quick Night, Reading Presets & Layer Bar */}
+      <div
+        className={`shrink-0 px-4 sm:px-6 py-2.5 border-b border-white/10 flex flex-wrap items-center justify-between gap-3 ${
+          isWarm ? 'bg-[#1A120A]' : 'bg-[#0D1930]'
+        }`}
+      >
         <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
           {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
             <button
@@ -267,6 +362,31 @@ export function AtTheMenorahModal({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-xs">
+          {/* One-tap Reading Size Presets */}
+          <div className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/5 p-0.5">
+            {(
+              [
+                { label: copy.compact, scale: 0.9 },
+                { label: copy.comfortable, scale: 1.1 },
+                { label: copy.largePrint, scale: 1.4 },
+              ] as const
+            ).map((preset) => {
+              const active = Math.abs(zoomScale - preset.scale) < 0.06;
+              return (
+                <button
+                  key={preset.label}
+                  type="button"
+                  onClick={() => setZoomScale(preset.scale)}
+                  className={`px-2 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                    active ? 'bg-[#D98218] text-[#111827]' : 'text-[#CBD5E1] hover:text-white'
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              );
+            })}
+          </div>
+
           {night > 1 && (
             <button
               type="button"
@@ -309,8 +429,13 @@ export function AtTheMenorahModal({
         </div>
       </div>
 
-      {/* Main High-Contrast Candlelight Reading Canvas */}
-      <div className="flex-1 overflow-y-auto px-5 sm:px-8 py-8 sm:py-10">
+      {/* Main High-Contrast Candlelight Reading Canvas (Supports 2-Finger Pinch-to-Zoom) */}
+      <div
+        className="flex-1 overflow-y-auto px-5 sm:px-8 py-8 sm:py-10"
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+      >
         <div className="max-w-3xl mx-auto space-y-10 pb-12">
           {/* Tonight's Blessings */}
           {localizedBlessings.map((blessing, idx) => (
@@ -325,13 +450,18 @@ export function AtTheMenorahModal({
                 <span className="text-xs text-[#94A3B8]">{copy.nightLabel(night)}</span>
               </div>
 
-              <p className={`font-hebrew text-[#FFFDF7] ${hebrewSizeClass}`} dir="rtl">
+              <p
+                className={`font-hebrew ${isWarm ? 'text-[#FFF6E5]' : 'text-[#FFFDF7]'}`}
+                style={hebrewStyle}
+                dir="rtl"
+              >
                 {blessing.hebrew}
               </p>
 
               {showTranslit && (
                 <p
-                  className={`text-[#FDE68A]/90 italic leading-relaxed ${translitSizeClass}`}
+                  className="text-[#FDE68A]/90 italic"
+                  style={translitStyle}
                   dir="ltr"
                 >
                   {blessing.transliteration}
@@ -339,7 +469,10 @@ export function AtTheMenorahModal({
               )}
 
               {showTranslation && blessing.translation && (
-                <p className="text-sm sm:text-base text-[#CBD5E1] leading-relaxed">
+                <p
+                  className={isWarm ? 'text-[#E7D3B4]' : 'text-[#CBD5E1]'}
+                  style={translationStyle}
+                >
                   {blessing.translation}
                 </p>
               )}
@@ -355,13 +488,18 @@ export function AtTheMenorahModal({
               <span className="text-xs text-[#94A3B8]">{copy.afterFirstCandle}</span>
             </div>
 
-            <p className={`font-hebrew text-[#FFFDF7] ${hebrewSizeClass}`} dir="rtl">
+            <p
+              className={`font-hebrew ${isWarm ? 'text-[#FFF6E5]' : 'text-[#FFFDF7]'}`}
+              style={hebrewStyle}
+              dir="rtl"
+            >
               {localizedHaneirot.hebrew}
             </p>
 
             {showTranslit && (
               <p
-                className={`text-[#FDE68A]/90 italic leading-relaxed ${translitSizeClass}`}
+                className="text-[#FDE68A]/90 italic"
+                style={translitStyle}
                 dir="ltr"
               >
                 {localizedHaneirot.transliteration}
@@ -369,7 +507,10 @@ export function AtTheMenorahModal({
             )}
 
             {showTranslation && localizedHaneirot.translation && (
-              <p className="text-sm sm:text-base text-[#CBD5E1] leading-relaxed">
+              <p
+                className={isWarm ? 'text-[#E7D3B4]' : 'text-[#CBD5E1]'}
+                style={translationStyle}
+              >
                 {localizedHaneirot.translation}
               </p>
             )}

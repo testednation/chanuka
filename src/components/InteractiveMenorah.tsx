@@ -13,6 +13,8 @@ import {
   Type,
   Moon,
   GraduationCap,
+  Printer,
+  Share2,
 } from 'lucide-react';
 import {
   HEBREW_FONTS,
@@ -29,7 +31,15 @@ import { HalachicQuickCheck } from './HalachicQuickCheck';
 import { AtTheMenorahModal } from './AtTheMenorahModal';
 import { BlessingReadAlong } from './BlessingReadAlong';
 import { ShareModuleButton } from './ShareModuleButton';
+import { GuidedLightingModal } from './GuidedLightingModal';
+import { TonightShareCardModal } from './TonightShareCardModal';
+import {
+  getPocketPrintLabel,
+  triggerPrintPocketBlessings,
+} from './PocketBlessingPrintView';
+import { getDefaultChanukahNight, markFamilyNightLit } from '../utils/zmanim';
 import { useLanguage } from '../i18n/LanguageContext';
+import type { SiteLangId } from '../i18n/translations';
 import {
   getLocalizedBlessings,
   getLocalizedCardCopy,
@@ -40,6 +50,101 @@ import {
   getLocalizedNusachInfo,
   getLocalizedPsalm30,
 } from '../i18n/liturgyTranslations';
+
+const TYPO_UI_COPY: Record<
+  SiteLangId,
+  {
+    title: string;
+    shortTitle: string;
+    fontSize: string;
+    tracking: string;
+    trackingFull: string;
+    leading: string;
+    leadingFull: string;
+    reset: string;
+    compact: string;
+    comfortable: string;
+    largePrint: string;
+    guidedFlow: string;
+    shareNightCard: string;
+  }
+> = {
+  en: {
+    title: 'Reading Typography · Font Size, Tracking & Leading',
+    shortTitle: 'Text Size, Tracking & Leading',
+    fontSize: 'Font Size',
+    tracking: 'Tracking',
+    trackingFull: 'Tracking (Letter Spacing)',
+    leading: 'Leading',
+    leadingFull: 'Leading (Line Spacing)',
+    reset: 'Reset',
+    compact: 'Compact',
+    comfortable: 'Comfortable',
+    largePrint: 'Large Print',
+    guidedFlow: 'Step-by-Step Guide',
+    shareNightCard: 'Share Night Card',
+  },
+  he: {
+    title: 'עיצוב קריאה · גודל גופן, ריווח אותיות ושורות',
+    shortTitle: 'גודל טקסט וריווח',
+    fontSize: 'גודל גופן',
+    tracking: 'ריווח אותיות',
+    trackingFull: 'ריווח אותיות',
+    leading: 'גובה שורה',
+    leadingFull: 'ריווח בין שורות',
+    reset: 'איפוס',
+    compact: 'קומפקטי',
+    comfortable: 'נוח',
+    largePrint: 'אותיות גדולות',
+    guidedFlow: 'מדריך צעד אחר צעד',
+    shareNightCard: 'כרטיס שיתוף לערב',
+  },
+  fr: {
+    title: 'Typographie · Taille, espacement et interligne',
+    shortTitle: 'Taille et espacement',
+    fontSize: 'Taille',
+    tracking: 'Approche',
+    trackingFull: 'Espacement des lettres',
+    leading: 'Interligne',
+    leadingFull: 'Interligne',
+    reset: 'Réinitialiser',
+    compact: 'Compact',
+    comfortable: 'Confort',
+    largePrint: 'Grands caractères',
+    guidedFlow: 'Guide pas à pas',
+    shareNightCard: 'Carte du soir',
+  },
+  es: {
+    title: 'Tipografía · Tamaño, espaciado e interlineado',
+    shortTitle: 'Tamaño y espaciado',
+    fontSize: 'Tamaño',
+    tracking: 'Espaciado',
+    trackingFull: 'Espaciado de letras',
+    leading: 'Interlineado',
+    leadingFull: 'Interlineado',
+    reset: 'Restablecer',
+    compact: 'Compacto',
+    comfortable: 'Cómodo',
+    largePrint: 'Letra grande',
+    guidedFlow: 'Guía paso a paso',
+    shareNightCard: 'Tarjeta de la noche',
+  },
+  ru: {
+    title: 'Типографика · Размер шрифта, трекинг и интерлиньяж',
+    shortTitle: 'Размер, трекинг и интерлиньяж',
+    fontSize: 'Размер шрифта',
+    tracking: 'Трекинг',
+    trackingFull: 'Трекинг (межбуквенный)',
+    leading: 'Интерлиньяж',
+    leadingFull: 'Интерлиньяж (межстрочный)',
+    reset: 'Сбросить',
+    compact: 'Компактный',
+    comfortable: 'Обычный',
+    largePrint: 'Крупный шрифт',
+    guidedFlow: 'Пошаговый режим',
+    shareNightCard: 'Открытка на вечер',
+  },
+};
 
 interface InteractiveMenorahProps {
   sectionView?: 'all' | 'menorah' | 'siddur' | 'card';
@@ -102,9 +207,12 @@ export function InteractiveMenorah({
   requestedNight,
 }: InteractiveMenorahProps) {
   const { t, lang } = useLanguage();
+  const typoUi = TYPO_UI_COPY[lang] ?? TYPO_UI_COPY.en;
   const isBeginner = experienceMode === 'beginner';
   const [night, setNight] = useState<number>(() =>
-    requestedNight && requestedNight >= 1 && requestedNight <= 8 ? requestedNight : 1
+    requestedNight && requestedNight >= 1 && requestedNight <= 8
+      ? requestedNight
+      : getDefaultChanukahNight()
   );
   const [nusach, setNusach] = useState<NusachId>('chabad');
   const [shamashLit, setShamashLit] = useState<boolean>(false);
@@ -125,6 +233,77 @@ export function InteractiveMenorah({
   const [readAlongOpen, setReadAlongOpen] = useState<boolean>(
     () => requestedSub === 'read-along'
   );
+  const [guidedFlowOpen, setGuidedFlowOpen] = useState<boolean>(
+    () => requestedSub === 'guided'
+  );
+  const [shareCardOpen, setShareCardOpen] = useState<boolean>(
+    () => requestedSub === 'share-card'
+  );
+
+  // Live Siddur & Brachos typography controls (larger mobile default + Font Size / Tracking / Leading sliders)
+  const [siddurFontScale, setSiddurFontScale] = useState<number>(() => {
+    try {
+      const saved = Number(localStorage.getItem('ohr-chanukah-siddur-font-scale'));
+      if (Number.isFinite(saved) && saved >= 85 && saved <= 160) return saved;
+    } catch {
+      // Ignore storage restrictions
+    }
+    return 100;
+  });
+  const [siddurTracking, setSiddurTracking] = useState<number>(() => {
+    try {
+      const saved = Number(localStorage.getItem('ohr-chanukah-siddur-tracking'));
+      if (Number.isFinite(saved) && saved >= -0.02 && saved <= 0.12) return saved;
+    } catch {
+      // Ignore storage restrictions
+    }
+    return 0;
+  });
+  const [siddurLeading, setSiddurLeading] = useState<number>(() => {
+    try {
+      const saved = Number(localStorage.getItem('ohr-chanukah-siddur-leading'));
+      if (Number.isFinite(saved) && saved >= 1.35 && saved <= 2.5) return saved;
+    } catch {
+      // Ignore storage restrictions
+    }
+    return 1.85;
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('ohr-chanukah-siddur-font-scale', String(siddurFontScale));
+      localStorage.setItem('ohr-chanukah-siddur-tracking', String(siddurTracking));
+      localStorage.setItem('ohr-chanukah-siddur-leading', String(siddurLeading));
+    } catch {
+      // Ignore storage restrictions
+    }
+  }, [siddurFontScale, siddurTracking, siddurLeading]);
+
+  const siddurTypoCustomized =
+    siddurFontScale !== 100 || siddurTracking !== 0 || siddurLeading !== 1.85;
+
+  const resetSiddurTypography = () => {
+    setSiddurFontScale(100);
+    setSiddurTracking(0);
+    setSiddurLeading(1.85);
+  };
+
+  const scaleFactor = siddurFontScale / 100;
+  const hebrewBrachaStyle: CSSProperties = {
+    fontSize: `${(1.65 * scaleFactor).toFixed(3)}rem`,
+    lineHeight: Number((siddurLeading + 0.25).toFixed(2)),
+    letterSpacing: `${siddurTracking.toFixed(2)}em`,
+  };
+  const translitBrachaStyle: CSSProperties = {
+    fontSize: `${(0.95 * scaleFactor).toFixed(3)}rem`,
+    lineHeight: Number((siddurLeading - 0.1).toFixed(2)),
+    letterSpacing: `${siddurTracking.toFixed(2)}em`,
+  };
+  const translationBrachaStyle: CSSProperties = {
+    fontSize: `${(1.08 * scaleFactor).toFixed(3)}rem`,
+    lineHeight: Number(siddurLeading.toFixed(2)),
+    letterSpacing: `${siddurTracking.toFixed(2)}em`,
+  };
 
   // Sync deep-linked night or sub-module when URL target changes
   useEffect(() => {
@@ -139,6 +318,10 @@ export function InteractiveMenorah({
       setNightModeOpen(true);
     } else if (requestedSub === 'read-along') {
       setReadAlongOpen(true);
+    } else if (requestedSub === 'guided') {
+      setGuidedFlowOpen(true);
+    } else if (requestedSub === 'share-card') {
+      setShareCardOpen(true);
     } else if (
       requestedSub === 'blessings' ||
       requestedSub === 'haneirot' ||
@@ -149,6 +332,13 @@ export function InteractiveMenorah({
       setSiddurPrayerTab(requestedSub);
     }
   }, [requestedSub]);
+
+  // Automatically record tonight in Family Check-Off when all candles for this night are lit
+  useEffect(() => {
+    if (shamashLit && litSlots.length === night) {
+      markFamilyNightLit(night);
+    }
+  }, [shamashLit, litSlots.length, night]);
 
   // Reset lighting state when night changes
   useEffect(() => {
@@ -993,6 +1183,24 @@ export function InteractiveMenorah({
 
                     <button
                       type="button"
+                      onClick={() => setGuidedFlowOpen(true)}
+                      className="inline-flex items-center justify-center gap-1.5 px-3 min-h-[44px] sm:min-h-0 py-2 text-xs font-medium rounded-xl sm:rounded-lg bg-white/10 text-[#FDE68A] hover:bg-white/15 transition-colors whitespace-nowrap cursor-pointer touch-manipulation"
+                    >
+                      <Flame className="w-3.5 h-3.5" />
+                      <span>{typoUi.guidedFlow}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setShareCardOpen(true)}
+                      className="inline-flex items-center justify-center gap-1.5 px-3 min-h-[44px] sm:min-h-0 py-2 text-xs font-medium rounded-xl sm:rounded-lg bg-white/10 text-[#F9F6F0] hover:bg-white/15 transition-colors whitespace-nowrap cursor-pointer touch-manipulation"
+                    >
+                      <Share2 className="w-3.5 h-3.5" />
+                      <span>{typoUi.shareNightCard}</span>
+                    </button>
+
+                    <button
+                      type="button"
                       onClick={handleReset}
                       className="inline-flex sm:hidden items-center justify-center gap-1.5 px-3 min-h-[44px] py-2 text-xs font-medium text-[#CBD5E1] bg-white/5 hover:text-white transition-colors rounded-xl hover:bg-white/10 whitespace-nowrap cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-white"
                     >
@@ -1133,14 +1341,22 @@ export function InteractiveMenorah({
                         {t.menorah.viewAllBlessings}
                       </button>
                     </div>
-                    <p className="font-hebrew text-lg leading-loose text-[#1C1917]" dir="rtl">
+                    <p
+                      className="font-hebrew text-[#1C1917]"
+                      style={hebrewBrachaStyle}
+                      dir="rtl"
+                    >
                       {localizedBlessings[0].hebrew}
                     </p>
-                    <p className="text-xs text-[#57534E] italic leading-relaxed" dir="ltr">
+                    <p
+                      className="text-[#57534E] italic"
+                      style={translitBrachaStyle}
+                      dir="ltr"
+                    >
                       {localizedBlessings[0].transliteration}
                     </p>
                     {localizedBlessings[0].translation && (
-                      <p className="text-xs text-[#44403C] leading-relaxed">
+                      <p className="text-[#292524]" style={translationBrachaStyle}>
                         {localizedBlessings[0].translation}
                       </p>
                     )}
@@ -1197,6 +1413,106 @@ export function InteractiveMenorah({
                     </div>
                   )}
 
+                  {/* Compact Font Size, Tracking & Leading Sliders + Reading Presets */}
+                  <div className="rounded-xl border border-[#E2DBD0] bg-[#F9F6F0] p-3.5 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1C1917]">
+                        <Type className="w-3.5 h-3.5 text-[#1D3B6E]" />
+                        <span>{typoUi.shortTitle}</span>
+                      </span>
+                      <div className="flex flex-wrap items-center gap-1">
+                        {(
+                          [
+                            { label: typoUi.compact, size: 90, track: 0, lead: 1.6 },
+                            { label: typoUi.comfortable, size: 105, track: 0, lead: 1.85 },
+                            { label: typoUi.largePrint, size: 135, track: 0.02, lead: 2.15 },
+                          ] as const
+                        ).map((preset) => {
+                          const active =
+                            siddurFontScale === preset.size &&
+                            Math.abs(siddurLeading - preset.lead) < 0.05;
+                          return (
+                            <button
+                              key={preset.label}
+                              type="button"
+                              onClick={() => {
+                                setSiddurFontScale(preset.size);
+                                setSiddurTracking(preset.track);
+                                setSiddurLeading(preset.lead);
+                              }}
+                              className={`px-2 py-1 text-[11px] font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                                active
+                                  ? 'bg-[#1D3B6E] text-[#F9F6F0]'
+                                  : 'bg-white text-[#57534E] border border-[#E2DBD0] hover:text-[#1C1917]'
+                              }`}
+                            >
+                              {preset.label}
+                            </button>
+                          );
+                        })}
+                        {siddurTypoCustomized && (
+                          <button
+                            type="button"
+                            onClick={resetSiddurTypography}
+                            className="inline-flex items-center gap-1 px-1.5 py-1 text-[11px] font-medium text-[#1D3B6E] hover:underline cursor-pointer"
+                          >
+                            <RotateCcw className="w-3 h-3" />
+                            <span>{typoUi.reset}</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <label className="block space-y-1">
+                        <span className="flex items-center justify-between text-[11px] font-medium text-[#57534E]">
+                          <span>{typoUi.fontSize}</span>
+                          <span className="tabular-nums text-[#1C1917]">{siddurFontScale}%</span>
+                        </span>
+                        <input
+                          type="range"
+                          min={85}
+                          max={160}
+                          step={5}
+                          value={siddurFontScale}
+                          onChange={(e) => setSiddurFontScale(Number(e.target.value))}
+                          className="w-full h-2 accent-[#1D3B6E] cursor-pointer touch-manipulation"
+                        />
+                      </label>
+                      <label className="block space-y-1">
+                        <span className="flex items-center justify-between text-[11px] font-medium text-[#57534E]">
+                          <span>{typoUi.tracking}</span>
+                          <span className="tabular-nums text-[#1C1917]">
+                            {siddurTracking > 0 ? `+${siddurTracking.toFixed(2)}` : siddurTracking.toFixed(2)}em
+                          </span>
+                        </span>
+                        <input
+                          type="range"
+                          min={-0.02}
+                          max={0.12}
+                          step={0.01}
+                          value={siddurTracking}
+                          onChange={(e) => setSiddurTracking(Number(e.target.value))}
+                          className="w-full h-2 accent-[#1D3B6E] cursor-pointer touch-manipulation"
+                        />
+                      </label>
+                      <label className="block space-y-1">
+                        <span className="flex items-center justify-between text-[11px] font-medium text-[#57534E]">
+                          <span>{typoUi.leading}</span>
+                          <span className="tabular-nums text-[#1C1917]">{siddurLeading.toFixed(2)}</span>
+                        </span>
+                        <input
+                          type="range"
+                          min={1.35}
+                          max={2.5}
+                          step={0.05}
+                          value={siddurLeading}
+                          onChange={(e) => setSiddurLeading(Number(e.target.value))}
+                          className="w-full h-2 accent-[#1D3B6E] cursor-pointer touch-manipulation"
+                        />
+                      </label>
+                    </div>
+                  </div>
+
                   {visibleBlessings.map((blessing, idx) => {
                     const effectiveView =
                       !hasSeparateTranslation && effectiveBlessingLang === 'english'
@@ -1205,7 +1521,7 @@ export function InteractiveMenorah({
                     return (
                       <div
                         key={blessing.id}
-                        className="pb-5 border-b border-[#EFEAE0] space-y-2.5"
+                        className="pb-5 border-b border-[#EFEAE0] space-y-3"
                       >
                         <div className="flex items-baseline justify-between gap-2">
                           <h3 className="text-base font-serif font-medium text-[#1C1917]">
@@ -1216,18 +1532,26 @@ export function InteractiveMenorah({
                           </span>
                         </div>
                         {(effectiveView === 'all' || effectiveView === 'hebrew') && (
-                          <p className="font-hebrew text-xl leading-loose text-[#1C1917]" dir="rtl">
+                          <p
+                            className="font-hebrew text-[#1C1917]"
+                            style={hebrewBrachaStyle}
+                            dir="rtl"
+                          >
                             {blessing.hebrew}
                           </p>
                         )}
                         {effectiveView === 'all' && (
-                          <p className="text-xs text-[#57534E] italic leading-relaxed" dir="ltr">
+                          <p
+                            className="text-[#57534E] italic"
+                            style={translitBrachaStyle}
+                            dir="ltr"
+                          >
                             {blessing.transliteration}
                           </p>
                         )}
                         {(effectiveView === 'all' || effectiveView === 'english') &&
                           blessing.translation && (
-                            <p className="text-sm text-[#44403C] leading-relaxed">
+                            <p className="text-[#292524]" style={translationBrachaStyle}>
                               {blessing.translation}
                             </p>
                           )}
@@ -1236,7 +1560,7 @@ export function InteractiveMenorah({
                   })}
 
                   {/* Haneirot Halalu */}
-                  <div className="pb-5 border-b border-[#EFEAE0] space-y-2.5">
+                  <div className="pb-5 border-b border-[#EFEAE0] space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <h3 className="text-base font-serif font-medium text-[#1C1917]">
                         {localizedHaneirot.title} ({localizedNusach.shortLabel})
@@ -1253,18 +1577,26 @@ export function InteractiveMenorah({
                     {(effectiveBlessingLang === 'all' ||
                       effectiveBlessingLang === 'hebrew' ||
                       !hasSeparateTranslation) && (
-                      <p className="font-hebrew text-lg leading-loose text-[#1C1917]" dir="rtl">
+                      <p
+                        className="font-hebrew text-[#1C1917]"
+                        style={hebrewBrachaStyle}
+                        dir="rtl"
+                      >
                         {localizedHaneirot.hebrew}
                       </p>
                     )}
                     {effectiveBlessingLang === 'all' && (
-                      <p className="text-xs text-[#57534E] italic leading-relaxed" dir="ltr">
+                      <p
+                        className="text-[#57534E] italic"
+                        style={translitBrachaStyle}
+                        dir="ltr"
+                      >
                         {localizedHaneirot.transliteration}
                       </p>
                     )}
                     {(effectiveBlessingLang === 'all' || effectiveBlessingLang === 'english') &&
                       localizedHaneirot.translation && (
-                        <p className="text-sm text-[#44403C] leading-relaxed">
+                        <p className="text-[#292524]" style={translationBrachaStyle}>
                           {localizedHaneirot.translation}
                         </p>
                       )}
@@ -1286,23 +1618,31 @@ export function InteractiveMenorah({
                       </button>
                     </div>
                     {localizedMaozTzur.stanzas.map((stanza) => (
-                      <div key={stanza.label} className="space-y-2">
+                      <div key={stanza.label} className="space-y-2.5">
                         <p className="text-xs font-medium text-[#57534E]">{stanza.label}</p>
                         {(effectiveBlessingLang === 'all' ||
                           effectiveBlessingLang === 'hebrew' ||
                           !hasSeparateTranslation) && (
-                          <p className="font-hebrew text-lg leading-loose text-[#1C1917]" dir="rtl">
+                          <p
+                            className="font-hebrew text-[#1C1917]"
+                            style={hebrewBrachaStyle}
+                            dir="rtl"
+                          >
                             {stanza.hebrew}
                           </p>
                         )}
                         {effectiveBlessingLang === 'all' && (
-                          <p className="text-xs text-[#57534E] italic leading-relaxed" dir="ltr">
+                          <p
+                            className="text-[#57534E] italic"
+                            style={translitBrachaStyle}
+                            dir="ltr"
+                          >
                             {stanza.transliteration}
                           </p>
                         )}
                         {(effectiveBlessingLang === 'all' || effectiveBlessingLang === 'english') &&
                           stanza.translation && (
-                            <p className="text-sm text-[#44403C] leading-relaxed">
+                            <p className="text-[#292524]" style={translationBrachaStyle}>
                               {stanza.translation}
                             </p>
                           )}
@@ -1556,6 +1896,15 @@ export function InteractiveMenorah({
                 <span>Read-Along Coach</span>
               </button>
 
+              <button
+                type="button"
+                onClick={() => triggerPrintPocketBlessings(nusach)}
+                className="inline-flex items-center gap-1.5 px-3 min-h-[38px] py-1.5 text-xs font-medium rounded-lg border bg-white text-[#1C1917] border-[#D6CEBE] hover:border-[#1D3B6E] transition-colors whitespace-nowrap cursor-pointer"
+              >
+                <Printer className="w-3.5 h-3.5 text-[#B86F14]" />
+                <span>{getPocketPrintLabel(lang)}</span>
+              </button>
+
               {!isBeginner && (
                 <>
                   <button
@@ -1582,6 +1931,121 @@ export function InteractiveMenorah({
           </div>
 
           {readAlongOpen && <BlessingReadAlong nusach={nusach} />}
+
+          {/* Live Brachos & Translation Typography Sliders + One-Tap Reading Presets */}
+          <div className="mb-6 rounded-2xl border border-[#E2DBD0] bg-white px-4 sm:px-5 py-4 space-y-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Type className="w-4 h-4 text-[#1D3B6E] shrink-0" aria-hidden="true" />
+                <span className="text-xs sm:text-sm font-medium text-[#1C1917]">
+                  {typoUi.title}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(
+                  [
+                    { label: typoUi.compact, size: 90, track: 0, lead: 1.6 },
+                    { label: typoUi.comfortable, size: 105, track: 0, lead: 1.85 },
+                    { label: typoUi.largePrint, size: 135, track: 0.02, lead: 2.15 },
+                  ] as const
+                ).map((preset) => {
+                  const active =
+                    siddurFontScale === preset.size &&
+                    Math.abs(siddurLeading - preset.lead) < 0.05;
+                  return (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() => {
+                        setSiddurFontScale(preset.size);
+                        setSiddurTracking(preset.track);
+                        setSiddurLeading(preset.lead);
+                      }}
+                      className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                        active
+                          ? 'bg-[#1D3B6E] text-[#F9F6F0]'
+                          : 'bg-[#F9F6F0] text-[#57534E] border border-[#E2DBD0] hover:text-[#1C1917]'
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  );
+                })}
+                {siddurTypoCustomized && (
+                  <button
+                    type="button"
+                    onClick={resetSiddurTypography}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md text-[#1D3B6E] hover:bg-[#F9F6F0] transition-colors cursor-pointer"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>{typoUi.reset}</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
+              <label className="block space-y-1.5">
+                <span className="flex items-center justify-between text-xs font-medium text-[#57534E]">
+                  <span>{typoUi.fontSize}</span>
+                  <span className="tabular-nums font-semibold text-[#1C1917]">
+                    {siddurFontScale}%
+                  </span>
+                </span>
+                <input
+                  type="range"
+                  min={85}
+                  max={160}
+                  step={5}
+                  value={siddurFontScale}
+                  onChange={(e) => setSiddurFontScale(Number(e.target.value))}
+                  aria-label="Adjust brachos and translation font size"
+                  className="w-full h-2 bg-[#EFEAE0] rounded-lg accent-[#1D3B6E] cursor-pointer touch-manipulation"
+                />
+              </label>
+
+              <label className="block space-y-1.5">
+                <span className="flex items-center justify-between text-xs font-medium text-[#57534E]">
+                  <span>{typoUi.trackingFull}</span>
+                  <span className="tabular-nums font-semibold text-[#1C1917]">
+                    {siddurTracking > 0
+                      ? `+${siddurTracking.toFixed(2)}`
+                      : siddurTracking.toFixed(2)}
+                    em
+                  </span>
+                </span>
+                <input
+                  type="range"
+                  min={-0.02}
+                  max={0.12}
+                  step={0.01}
+                  value={siddurTracking}
+                  onChange={(e) => setSiddurTracking(Number(e.target.value))}
+                  aria-label="Adjust letter spacing tracking"
+                  className="w-full h-2 bg-[#EFEAE0] rounded-lg accent-[#1D3B6E] cursor-pointer touch-manipulation"
+                />
+              </label>
+
+              <label className="block space-y-1.5">
+                <span className="flex items-center justify-between text-xs font-medium text-[#57534E]">
+                  <span>{typoUi.leadingFull}</span>
+                  <span className="tabular-nums font-semibold text-[#1C1917]">
+                    {siddurLeading.toFixed(2)}
+                  </span>
+                </span>
+                <input
+                  type="range"
+                  min={1.35}
+                  max={2.5}
+                  step={0.05}
+                  value={siddurLeading}
+                  onChange={(e) => setSiddurLeading(Number(e.target.value))}
+                  aria-label="Adjust line spacing leading"
+                  className="w-full h-2 bg-[#EFEAE0] rounded-lg accent-[#1D3B6E] cursor-pointer touch-manipulation"
+                />
+              </label>
+            </div>
+          </div>
 
           <div className="space-y-8">
             {/* Part 1: The Three Candle Lighting Blessings */}
@@ -1630,14 +2094,22 @@ export function InteractiveMenorah({
                         </p>
                       </div>
 
-                      <div className="lg:col-span-9 grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+                      <div className="lg:col-span-9 grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
                         {(effectiveView === 'all' || effectiveView === 'hebrew') && (
                           <div className={!showTranslationCol ? 'md:col-span-2' : ''}>
-                            <p className="font-hebrew text-lg sm:text-2xl leading-[1.95] sm:leading-[2] text-[#1C1917]" dir="rtl">
+                            <p
+                              className="font-hebrew text-[#1C1917]"
+                              style={hebrewBrachaStyle}
+                              dir="rtl"
+                            >
                               {blessing.hebrew}
                             </p>
                             {effectiveView === 'all' && (
-                              <p className="mt-2.5 text-xs text-[#57534E] italic leading-relaxed" dir="ltr">
+                              <p
+                                className="mt-3 text-[#57534E] italic"
+                                style={translitBrachaStyle}
+                                dir="ltr"
+                              >
                                 {blessing.transliteration}
                               </p>
                             )}
@@ -1645,11 +2117,15 @@ export function InteractiveMenorah({
                         )}
                         {showTranslationCol && (
                           <div className={effectiveView === 'english' ? 'md:col-span-2' : ''}>
-                            <p className="text-sm sm:text-base text-[#292524] leading-relaxed">
+                            <p className="text-[#292524]" style={translationBrachaStyle}>
                               {blessing.translation}
                             </p>
                             {effectiveView === 'english' && (
-                              <p className="mt-2 text-xs text-[#57534E] italic leading-relaxed" dir="ltr">
+                              <p
+                                className="mt-3 text-[#57534E] italic"
+                                style={translitBrachaStyle}
+                                dir="ltr"
+                              >
                                 {blessing.transliteration}
                               </p>
                             )}
@@ -1696,14 +2172,22 @@ export function InteractiveMenorah({
                   </div>
                 </div>
 
-                <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div className="p-4 sm:p-6 grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
                   {(effectiveView === 'all' || effectiveView === 'hebrew') && (
                     <div className={!showTranslationCol ? 'md:col-span-2' : ''}>
-                      <p className="font-hebrew text-xl leading-[2.05] text-[#1C1917]" dir="rtl">
+                      <p
+                        className="font-hebrew text-[#1C1917]"
+                        style={hebrewBrachaStyle}
+                        dir="rtl"
+                      >
                         {localizedHaneirot.hebrew}
                       </p>
                       {effectiveView === 'all' && (
-                        <p className="mt-3 text-xs text-[#57534E] italic leading-relaxed" dir="ltr">
+                        <p
+                          className="mt-3 text-[#57534E] italic"
+                          style={translitBrachaStyle}
+                          dir="ltr"
+                        >
                           {localizedHaneirot.transliteration}
                         </p>
                       )}
@@ -1711,11 +2195,15 @@ export function InteractiveMenorah({
                   )}
                   {showTranslationCol && (
                     <div className={effectiveView === 'english' ? 'md:col-span-2' : ''}>
-                      <p className="text-sm sm:text-base text-[#292524] leading-[1.85]">
+                      <p className="text-[#292524]" style={translationBrachaStyle}>
                         {localizedHaneirot.translation}
                       </p>
                       {effectiveView === 'english' && (
-                        <p className="mt-3 text-xs text-[#57534E] italic leading-relaxed" dir="ltr">
+                        <p
+                          className="mt-3 text-[#57534E] italic"
+                          style={translitBrachaStyle}
+                          dir="ltr"
+                        >
                           {localizedHaneirot.transliteration}
                         </p>
                       )}
@@ -1749,14 +2237,22 @@ export function InteractiveMenorah({
                   <span className="font-hebrew text-base text-[#1D3B6E]" dir="rtl">מִזְמוֹר שִׁיר חֲנֻכַּת הַבַּיִת</span>
                 </div>
 
-                <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div className="p-4 sm:p-6 grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
                   {(effectiveView === 'all' || effectiveView === 'hebrew') && (
                     <div className={!showTranslationCol ? 'md:col-span-2' : ''}>
-                      <p className="font-hebrew text-xl leading-[2.05] text-[#1C1917]" dir="rtl">
+                      <p
+                        className="font-hebrew text-[#1C1917]"
+                        style={hebrewBrachaStyle}
+                        dir="rtl"
+                      >
                         {localizedPsalm30.hebrew}
                       </p>
                       {effectiveView === 'all' && (
-                        <p className="mt-3 text-xs text-[#57534E] italic leading-relaxed" dir="ltr">
+                        <p
+                          className="mt-3 text-[#57534E] italic"
+                          style={translitBrachaStyle}
+                          dir="ltr"
+                        >
                           {localizedPsalm30.transliteration}
                         </p>
                       )}
@@ -1764,11 +2260,15 @@ export function InteractiveMenorah({
                   )}
                   {showTranslationCol && (
                     <div className={effectiveView === 'english' ? 'md:col-span-2' : ''}>
-                      <p className="text-sm sm:text-base text-[#292524] leading-[1.85]">
+                      <p className="text-[#292524]" style={translationBrachaStyle}>
                         {localizedPsalm30.translation}
                       </p>
                       {effectiveView === 'english' && (
-                        <p className="mt-3 text-xs text-[#57534E] italic leading-relaxed" dir="ltr">
+                        <p
+                          className="mt-3 text-[#57534E] italic"
+                          style={translitBrachaStyle}
+                          dir="ltr"
+                        >
                           {localizedPsalm30.transliteration}
                         </p>
                       )}
@@ -1812,18 +2312,26 @@ export function InteractiveMenorah({
                     Boolean(stanza.translation) &&
                     (effectiveView === 'all' || effectiveView === 'english');
                   return (
-                    <div key={stanza.label} className="p-6 space-y-3">
+                    <div key={stanza.label} className="p-4 sm:p-6 space-y-3">
                       <p className="text-xs font-medium text-[#B86F14]">
                         0{idx + 1} · {stanza.label}
                       </p>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6 items-start">
                         {(effectiveView === 'all' || effectiveView === 'hebrew') && (
                           <div className={!showTranslationCol ? 'md:col-span-2' : ''}>
-                            <p className="font-hebrew text-xl leading-[2] text-[#1C1917]" dir="rtl">
+                            <p
+                              className="font-hebrew text-[#1C1917]"
+                              style={hebrewBrachaStyle}
+                              dir="rtl"
+                            >
                               {stanza.hebrew}
                             </p>
                             {effectiveView === 'all' && (
-                              <p className="mt-2.5 text-xs text-[#57534E] italic leading-relaxed" dir="ltr">
+                              <p
+                                className="mt-3 text-[#57534E] italic"
+                                style={translitBrachaStyle}
+                                dir="ltr"
+                              >
                                 {stanza.transliteration}
                               </p>
                             )}
@@ -1831,11 +2339,15 @@ export function InteractiveMenorah({
                         )}
                         {showTranslationCol && (
                           <div className={effectiveView === 'english' ? 'md:col-span-2' : ''}>
-                            <p className="text-sm sm:text-base text-[#292524] leading-[1.8]">
+                            <p className="text-[#292524]" style={translationBrachaStyle}>
                               {stanza.translation}
                             </p>
                             {effectiveView === 'english' && (
-                              <p className="mt-2.5 text-xs text-[#57534E] italic leading-relaxed" dir="ltr">
+                              <p
+                                className="mt-3 text-[#57534E] italic"
+                                style={translitBrachaStyle}
+                                dir="ltr"
+                              >
                                 {stanza.transliteration}
                               </p>
                             )}
@@ -1904,6 +2416,22 @@ export function InteractiveMenorah({
         hebrewFont={previewHebrewFont ?? hebrewFont}
         includeShehecheyanu={includeShehecheyanu}
         onToggleShehecheyanu={() => setFirstTimeThisYear((v) => !v)}
+      />
+
+      <GuidedLightingModal
+        isOpen={guidedFlowOpen}
+        onClose={() => setGuidedFlowOpen(false)}
+        night={night}
+        onChangeNight={setNight}
+        nusach={nusach}
+        hebrewFont={previewHebrewFont ?? hebrewFont}
+        onPlayMaozTzur={() => onPlayTrack('maoz-tzur')}
+      />
+
+      <TonightShareCardModal
+        isOpen={shareCardOpen}
+        onClose={() => setShareCardOpen(false)}
+        night={night}
       />
     </section>
   );
